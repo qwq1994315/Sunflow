@@ -48,11 +48,16 @@ fi
 
 # ---------- 2. 拉取代码 ----------
 log "2/8 同步代码到 ${REPO_DIR}"
-if [ -d "${REPO_DIR}/.git" ]; then
-  git -C "$REPO_DIR" fetch --quiet origin "$BRANCH"
-  git -C "$REPO_DIR" reset --hard --quiet "origin/${BRANCH}"
+# 国内服务器常连不上 GitHub：若已通过 scp 上传代码包，直接用离线包，不再尝试 clone。
+if [ -f "${REPO_DIR}/docker-compose.host.yml" ] && [ -d "${REPO_DIR}/sunflow" ]; then
+  echo "    检测到已上传的代码包，使用离线模式（不访问 GitHub）"
 else
-  git clone --quiet --branch "$BRANCH" "$REPO_URL" "$REPO_DIR"
+  if [ -d "${REPO_DIR}/.git" ]; then
+    git -C "$REPO_DIR" fetch --quiet origin "$BRANCH"
+    git -C "$REPO_DIR" reset --hard --quiet "origin/${BRANCH}"
+  else
+    git clone --quiet --branch "$BRANCH" "$REPO_URL" "$REPO_DIR"
+  fi
 fi
 cd "$REPO_DIR"
 

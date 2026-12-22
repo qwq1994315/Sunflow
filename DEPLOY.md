@@ -14,6 +14,10 @@ AI-Native CRM 作品集的可上线交付物。架构是 **FastAPI 单体 + 原�
 服务器需安装 Docker 与 Compose 插件（`docker compose version` 可用），并放行 80 端口。
 出站需能访问 `dashscope.aliyuncs.com`（百炼北京地域）。
 
+国内云服务器（腾讯云/阿里云等）通常连不上 GitHub 与 Docker Hub：需配置腾讯云镜像加速、
+容器内 pip 国内源，并把代码送达方式换成本地打包上传。已实测的适配步骤见
+[`deploy/README.md`](deploy/README.md)「四·补充」。
+
 ## 二、一键部署
 
 ```bash

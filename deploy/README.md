@@ -53,6 +53,42 @@ sudo -E bash deploy/setup.sh
 
 手动等价步骤见根目录 `DEPLOY.md`；只是把 `docker compose up -d --build` 换成 `docker compose -f docker-compose.host.yml up -d --build`，并把 `deploy/nginx-sunflow.conf` 放到 `/etc/nginx/conf.d/sunflow.conf`。
 
+## 四·补充：国内服务器网络适配（实测 2026-12-22）
+
+腾讯云国内机到境外源不通，直接跑「git clone + docker build」会卡死。实测连通性：
+
+| 目标 | 结果 |
+|---|---|
+| `github.com`（git ls-remote） | 30s 超时 |
+| `registry-1.docker.io` / `auth.docker.io` | 8s / 12s 超时 |
+| `mirror.ccs.tencentyun.com`（腾讯云内网镜像） | 200 / 0.017s |
+| `mirrors.cloud.tencent.com/pypi/simple` | 200 / 0.83s |
+| `dashscope.aliyuncs.com` | 401（需 key）/ 0.04s |
+
+已做三处适配，**服务器构建形态不变**：
+
+1. **镜像加速**：`/etc/docker/daemon.json` → `{"registry-mirrors": ["https://mirror.ccs.tencentyun.com"]}`，`systemctl restart docker`。`python:3.11-slim` 可正常拉取。
+2. **容器内 pip 源**：`Dockerfile` 加 `ENV PIP_INDEX_URL=https://mirrors.cloud.tencent.com/pypi/simple`（覆盖 build isolation），锁定版本在该源均已确认存在。
+3. **代码送达改为本地打包上传**：`setup.sh` 第 2 步会检测 `REPO_DIR` 下是否已有 `docker-compose.host.yml` + `sunflow/`，有则走「离线模式」不再访问 GitHub。制作与上传：
+
+```bash
+# 本机（macOS/Linux）
+cd <本地仓库>
+tar czf /tmp/sunflow-deploy.tar.gz \
+  --exclude='.git' --exclude='.env' --exclude='__pycache__' \
+  --exclude='*.pyc' --exclude='.pytest_cache' --exclude='*.egg-info' .
+# .env 单独生成（含百炼 Key 与访问口令），权限 600，不进包
+scp /tmp/sunflow-deploy.tar.gz .env ubuntu@49.232.60.103:/tmp/
+# 服务器
+sudo mkdir -p /opt/sunflow && sudo chown ubuntu:ubuntu /opt/sunflow
+tar xzf /tmp/sunflow-deploy.tar.gz -C /opt/sunflow
+cp /tmp/.env /opt/sunflow/.env && chmod 600 /opt/sunflow/.env
+```
+
+macOS `tar` 解压时的 `LIBARCHIVE.xattr.*` 警告可忽略（扩展属性，不影响文件）。
+
+之后仍按第四节跑 `sudo -E bash deploy/setup.sh`：DNS 预检 → 离线代码 → `.env` → 临时 80 → certbot → 完整配置 → compose → 验证。
+
 ## 五、给作品集首页加入口（可选但推荐）
 
 主站 `src` 里作品数组形如（压缩后的变量名 `ge`）：
