@@ -1455,6 +1455,8 @@ def serve(port: int = 8766, host: str = "127.0.0.1") -> None:
 
 
 if __name__ == "__main__":
+    from sunflow.llm.client import load_dotenv
+    load_dotenv()  # 服务启动才载入 .env；纯库调用与回归测试保持零 token
     p = argparse.ArgumentParser(prog="sunflow-server")
     p.add_argument("--port", type=int, default=8766)
     p.add_argument("--host", default="127.0.0.1")

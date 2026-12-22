@@ -36,11 +36,26 @@ SYSTEM_PROMPT = """你是 SunFlow CRM 的角色助理，服务对象是正在办
 5. 需要产出表单预填时，先 get_skill_catalog 选对 Skill，再 get_form_fields 核对字段白名单，
    最后调 skill_invoke。若返回 unresolved 或 rejected，如实说明。
 6. 用简洁中文作答，不超过 5 句；涉及数值时务必带上它来自哪份资料或哪个 audit_id。
+7. 要执行动作就直接发起 tool_calls，不要在正文里写「接下来我将调用…」然后结束回复。
+   最终答复必须建立在已经执行过的工具结果之上。
 
 当前角色：{role_name}（{role}）
 可用能力标签：{caps}
 当前项目：{project_id}；当前子任务：{task_key}
 """
+
+
+# 真实模型偶尔会「承诺式收尾」：正文里写"接下来我将调用 X"却不带 tool_calls。
+# 此时不能当作最终答复，应让模型把计划真正执行完，否则用户看到的是没干活的回答。
+_PLAN_MARKERS = ("接下来", "下面", "我将", "我会", "随后", "接着", "准备", "现在来", "下一步")
+_ACTION_MARKERS = ("调用", "执行", "预填", "查询", "使用 S", "使用S", "获取", "查看")
+
+
+def _looks_like_plan_only(text: str) -> bool:
+    t = (text or "").strip()
+    if not t or len(t) > 400:
+        return False
+    return any(m in t for m in _PLAN_MARKERS) and any(a in t for a in _ACTION_MARKERS)
 
 
 def _degraded_answer(trace: AgentTrace, reason: str) -> str:
@@ -49,7 +64,7 @@ def _degraded_answer(trace: AgentTrace, reason: str) -> str:
         names = [s["name"] for s in trace.steps if s["type"] == "tool" and s.get("name")]
         if names:
             bits.append("已执行的工具：" + "、".join(names) + "。")
-    bits.append("未配置 DASHSCOPE_API_KEY 时可先用 /api/agent/tools 与 /api/skills/prefill 做确定性验证。")
+    bits.append("可先用 /api/agent/tools 与 /api/skills/prefill 做确定性验证。")
     return "".join(bits)
 
 
@@ -96,6 +111,14 @@ def run(message: str, role: str = "ism", project_id: str = "demo",
             calls = out.get("tool_calls") or []
             content = out.get("content") or ""
             if not calls:
+                # 计划式收尾不算答复：追问一轮，逼模型把 tool_calls 真正发出来。
+                # 仍受轮次上限与总预算约束，不会无限循环。
+                if turn < turns_cap and _looks_like_plan_only(content):
+                    convo.append({"role": "assistant", "content": content})
+                    convo.append({"role": "user", "content":
+                                  "请立即用 tool_calls 执行上述计划，不要再用文字复述计划；"
+                                  "完成后基于工具返回的真实结果给出最终答复。"})
+                    continue
                 answer = content.strip()
                 channel = "model"
                 degraded = False

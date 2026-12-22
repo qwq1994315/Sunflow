@@ -41,6 +41,29 @@ class FakeLLM:
                 "tool_calls": [], "model": "fake", "mock": False}
 
 
+class PlanOnlyLLM:
+    """复现真实模型的「承诺式收尾」：先查目录，再写计划却不带 tool_calls。"""
+
+    def __init__(self) -> None:
+        self.n = 0
+
+    def chat(self, messages, tools=None):
+        self.n += 1
+        if self.n == 1:
+            return {"role": "assistant", "content": "", "model": "fake", "mock": False,
+                    "tool_calls": [{"id": "c1", "name": "get_skill_catalog", "arguments": "{}"}]}
+        if self.n == 2:
+            return {"role": "assistant", "model": "fake", "mock": False, "tool_calls": [],
+                    "content": "接下来我将调用 skill_invoke 执行预填，并附上依据。"}
+        if self.n == 3:
+            return {"role": "assistant", "content": "", "model": "fake", "mock": False,
+                    "tool_calls": [{"id": "c3", "name": "skill_invoke", "arguments":
+                                    '{"skill_name":"S01","kind":"lead",'
+                                    '"project_id":"demo","task_key":"lead"}'}]}
+        return {"role": "assistant", "content": "已按 S01 产出带溯源预填，详见 audit_id。",
+                "tool_calls": [], "model": "fake", "mock": False}
+
+
 def test_agent_ability() -> None:
     # 1. L0：默认通道指向百炼，qwen-plus；不返回密钥明文
     cfg = llm_config()
@@ -93,7 +116,15 @@ def test_agent_ability() -> None:
     r2 = run("随便看看", role="ism", llm=FakeLLM(fail_tool=True))
     assert r2["ok"] is True and "no_such_tool" in r2["tool_calls"]
 
-    # 8. 轮次上限与无 key 降级
+    # 8. 承诺式收尾被追问一轮，模型最终真正发起 skill_invoke
+    assert loop._looks_like_plan_only("接下来我将调用 skill_invoke 执行预填") is True
+    assert loop._looks_like_plan_only("已按 S01 产出带溯源预填，详见 audit_id。") is False
+    rp = run("把线索表单预填一下", role="ism", llm=PlanOnlyLLM())
+    assert rp["ok"] is True and rp["degraded"] is False
+    assert rp["turns"] == 4 and "skill_invoke" in rp["tool_calls"]
+    assert rp["audit_ids"] and rp["source_refs"], "追问后应真正产出带溯源预填"
+
+    # 9. 轮次上限与无 key 降级
     r3 = run("循环", role="ism", llm=FakeLLM(endless=True), max_turns=3)
     assert r3["degraded"] is True and r3["turns"] == 3 and "轮次上限" in r3["error"]
     saved = os.environ.pop("SUNFLOW_LLM_API_KEY", None)

@@ -9,7 +9,9 @@
     SUNFLOW_LLM_API_KEY=sk-…        （也接受 DASHSCOPE_API_KEY）
     SUNFLOW_LLM_MODEL=qwen-plus     （支持 function calling / tools）
 
-密钥只从环境变量读取，不落盘、不进仓库（.env 已在 .gitignore）。
+密钥只从环境变量读取；服务启动入口会调用 load_dotenv() 载入项目根目录 .env
+（不覆盖已有环境变量）。纯库调用与回归测试不自动加载，保证零 token 可复现。
+.env 已在 .gitignore 中排除，绝不进仓库，也不出现在 llm_config() 的返回值里。
 """
 from __future__ import annotations
 
@@ -23,6 +25,38 @@ from sunflow.ontology.fields import FieldFill
 # https://dashscope-intl.aliyuncs.com/compatible-mode/v1
 BAILIAN_BASE_URL = "https://dashscope.aliyuncs.com/compatible-mode/v1"
 DEFAULT_MODEL = "qwen-plus"
+
+
+def load_dotenv() -> None:
+    """轻量载入项目根目录 .env（无需 python-dotenv），不覆盖已有环境变量。"""
+    if os.environ.get("SUNFLOW_LLM_API_KEY") or os.environ.get("DASHSCOPE_API_KEY"):
+        return
+    path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), ".env")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            for line in fh:
+                line = line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                key, val = (part.strip() for part in line.split("=", 1))
+                val = val.strip('"').strip("'")
+                if key and val and key not in os.environ:
+                    os.environ[key] = val
+    except OSError:
+        pass
+
+
+def _fill_dict(fill: Any) -> dict[str, Any]:
+    """FieldFill 与 rules.base.Fill 的 to_dict 同构，统一取数，不依赖展示方法。"""
+    return fill.to_dict() if hasattr(fill, "to_dict") else dict(fill)
+
+
+def _fill_brief(fill: Any) -> str:
+    d = _fill_dict(fill)
+    prov = d.get("provenance")
+    src = ((prov.get("ref_id") or prov.get("title") or "（无来源 · 手动）")
+           if isinstance(prov, dict) else (str(prov) if prov else "（无来源 · 手动）"))
+    return f"- {d.get('label')}: {d.get('value')!r}（模式 {d.get('mode')} · 溯源 {src}）"
 
 
 def llm_config() -> dict[str, Any]:
@@ -151,10 +185,7 @@ class OpenAICompatibleLLM:
 
     def node_intro(self, node: str, label: str, fills: list[FieldFill]) -> str:
         agent = node_owner_agent(node)
-        lines = "\n".join(
-            f"- {f.spec.label}: {f.value!r}（{f.mode_badge()} · 溯源 {f.provenance_brief()}）"
-            for f in fills
-        )
+        lines = "\n".join(_fill_brief(f) for f in fills)
         return self._complete(
             "你是 SunFlow CRM 的 AI 助理，用简洁中文向经办人播报节点开场，"
             "说明 AI 预填的构成与溯源可信度，不超过 3 句话。",
@@ -162,10 +193,13 @@ class OpenAICompatibleLLM:
         )
 
     def infer_explain(self, node: str, fill: FieldFill) -> str:
+        d = _fill_dict(fill)
+        prov = d.get("provenance")
+        src = (prov.get("ref_id") if isinstance(prov, dict) else str(prov)) or "（无来源）"
         return self._complete(
             "你是 SunFlow CRM 的 AI 助理，用一句话解释某字段预填值的来源与可信度。",
-            f"字段「{fill.spec.label}」值 {fill.value!r}，模式 {fill.mode.value}，"
-            f"溯源 {fill.provenance_brief()}，备注 {fill.note}",
+            f"字段「{d.get('label')}」值 {d.get('value')!r}，模式 {d.get('mode')}，"
+            f"溯源 {src}，备注 {d.get('note', '')}",
         )
 
 
