@@ -642,6 +642,51 @@ def api_skills_audit_log(limit: int = 50) -> dict[str, Any]:
     return {"count": len(engine.audit_log(limit)), "logs": engine.audit_log(limit)}
 
 
+# ---------------------------------------------------------------- Agent 能力（本地 tool-use loop）
+# 模型只选工具、不直接写字段；字段值只经 crm.skill.invoke 产出并带溯源；
+# loop 每轮记入 skills 引擎审计，无 key / 超时 / 异常一律降级确定性文本。
+class AgentRunIn(BaseModel):
+    message: str
+    role: str = "ism"
+    project_id: str = "demo"
+    task_key: str = ""
+    messages: list[dict[str, Any]] = []
+
+
+@app.get("/api/agent/status")
+def api_agent_status() -> dict[str, Any]:
+    from sunflow.agent import loop
+    return loop.status()
+
+
+@app.get("/api/agent/tools")
+def api_agent_tools(role: str = "ism") -> dict[str, Any]:
+    from sunflow.agent import tools
+    return {"role": role, **tools.role_caps(role),
+            "schemas": tools.tools_for(role)}
+
+
+@app.post("/api/agent/run")
+def api_agent_run(body: AgentRunIn) -> dict[str, Any]:
+    from sunflow.agent import loop
+    if not body.message.strip():
+        raise HTTPException(status_code=400, detail="message 不能为空")
+    try:
+        return loop.run(body.message, role=body.role, project_id=body.project_id,
+                        task_key=body.task_key, messages=body.messages or None)
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(status_code=500, detail=f"Agent 运行失败: {e}") from None
+
+
+@app.get("/api/agent/audit/{audit_id}")
+def api_agent_audit(audit_id: str) -> dict[str, Any]:
+    from sunflow.skills import engine
+    rec = engine.audit(audit_id)
+    if not rec:
+        raise HTTPException(status_code=404, detail="审计记录不存在")
+    return rec
+
+
 # ---------------------------------------------------------------- 真实报价方案（WiseGlow Preventivo）
 # 业务给了《报价单生成 Prompt》：从旧报价单只取数据，按固定 8 页意大利语版式出稿。
 # 与上面 /api/quote/plans（原型「重新测算」演示接口）互不相关，路径也分开。

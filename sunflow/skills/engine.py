@@ -30,7 +30,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from typing import Any
 
-from sunflow.llm.client import MockLLM, build_llm
+from sunflow.llm.client import MockLLM, build_llm, llm_config
 from sunflow.ontology.enums import FieldMode, ProvenanceKind
 from sunflow.ontology.fields import FieldFill, FieldSpec
 from sunflow.ontology.provenance import SourceRef
@@ -162,7 +162,7 @@ def _explain_with_model(node: str, label: str, fills: list[dict[str, Any]],
     ff = _build_fieldfills(fills, node)
     mock = MockLLM()
     fallback = mock.node_intro(node, label, ff) + f" 执行流程：{flow_text}。"
-    if not os.environ.get("SUNFLOW_LLM_API_KEY"):
+    if not llm_config()["api_key_set"]:
         return fallback, "rule_template", True
     try:
         llm = build_llm()
@@ -462,6 +462,13 @@ def audit_log(limit: int = 50) -> list[dict[str, Any]]:
         return list(reversed(list(_AUDITS.values())))[:limit]
 
 
+def record_agent_audit(rec: dict[str, Any]) -> str:
+    """登记一次 Agent 运行轨迹，与 Skill 调用共用 _AUDITS（供 /api/skills/audit 查询）。"""
+    with _LOCK:
+        _AUDITS[rec["audit_id"]] = rec
+    return rec["audit_id"]
+
+
 def status() -> dict[str, Any]:
     return {"engine": "crm.skill.invoke", "version": "1.0",
             "timeout_s": _TIMEOUT_S,
@@ -469,6 +476,6 @@ def status() -> dict[str, Any]:
             "kinds": len(catalog.KIND_CONFIG),
             "cached_results": len(_RESULTS), "audits": len(_AUDITS),
             "overrides": len(_OVERRIDES),
-            "llm_key_configured": bool(os.environ.get("SUNFLOW_LLM_API_KEY")),
+            "llm_key_configured": llm_config()["api_key_set"],
             "source_cards": len(sources.source_cards()),
             "materials": len(sources.list_materials())}
