@@ -1,0 +1,30 @@
+# IP + 端口直连形态：不需要域名、DNS、证书，也不改动宿主机 Nginx 主站配置。
+# 访问 http://49.232.60.103:8766/ ，首次会跳 /unlock 输入 SUNFLOW_ACCESS_TOKEN。
+#
+# 前提：云厂商安全组/防火墙放行 TCP 8766 入站。
+# 数据卷与 docker-compose.host.yml 共用 sunflow_sunflow-data，切换形态不丢审计数据。
+#
+# 用法：docker compose -f docker-compose.ip.yml up -d --build
+services:
+  app:
+    build: .
+    image: sunflow-app:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      HOST: 0.0.0.0
+      PORT: "8766"
+      SUNFLOW_DB_PATH: /app/data/sunflow.db
+    ports:
+      - "0.0.0.0:8766:8766"
+    volumes:
+      - sunflow-data:/app/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8766/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+volumes:
+  sunflow-data:
