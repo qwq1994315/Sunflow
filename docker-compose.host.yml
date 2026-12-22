@@ -1,0 +1,28 @@
+# 接入已有宿主机 Nginx 的形态（helen-better.top 作品集服务器专用）。
+# 与 docker-compose.yml 的区别：不启动第二个 nginx、不占用 80/443，
+# 应用只绑定 127.0.0.1:8766，由宿主机 Nginx 反代并终结 TLS。
+#
+# 用法：docker compose -f docker-compose.host.yml up -d --build
+services:
+  app:
+    build: .
+    image: sunflow-app:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      HOST: 0.0.0.0
+      PORT: "8766"
+      SUNFLOW_DB_PATH: /app/data/sunflow.db
+    ports:
+      - "127.0.0.1:8766:8766"
+    volumes:
+      - sunflow-data:/app/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8766/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+volumes:
+  sunflow-data:

@@ -36,6 +36,11 @@ curl http://127.0.0.1/healthz
 
 `.env` 已在 `.gitignore` 与 `.dockerignore` 中排除，**不会进仓库也不会进镜像**；容器通过 `env_file` 注入。
 
+> **已有 Nginx / 域名的服务器请用另一种形态**：若服务器 80/443 已被占用（例如作品集主站），
+> 不要跑上面的 `docker-compose.yml`（它会再起一个 nginx 抢 80），改用
+> `docker-compose.host.yml` + `deploy/nginx-sunflow.conf`：应用只绑 `127.0.0.1:8766`，
+> 由宿主机 Nginx 反代并终结 TLS。完整步骤与一键脚本见 [`deploy/README.md`](deploy/README.md)。
+
 ## 三、访问控制与配额
 
 - 设置 `SUNFLOW_ACCESS_TOKEN` 后，首次访问自动跳 `/unlock`，输入口令换取 30 天 HttpOnly cookie。
@@ -78,6 +83,10 @@ git pull && docker compose up -d --build   # 升级：重新构建，数据卷�
 当前 Nginx 只监听 80。若已有域名，推荐两种方式之一：
 1. 在云厂商负载均衡 / CDN 上终结 TLS，回源到 80；
 2. 在服务器上加 certbot，把 443 与证书挂载补进 `nginx/default.conf` 与 compose 的 ports。
+
+**服务器已有 certbot + 域名体系时**（例如 `helen-better.top`）：直接用 `deploy/setup.sh`，
+它会用 webroot 方式单独签子域名证书、安装带 TLS 的 server block，并复用已有 certbot 续期 timer，
+不触碰主站配置。详见 [`deploy/README.md`](deploy/README.md)。
 
 ## 七、本地开发（不用 Docker）
 

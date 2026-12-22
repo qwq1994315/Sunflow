@@ -1,0 +1,103 @@
+# 接入 helen-better.top 作品集服务器
+
+把 SunFlow 作为作品集的一个线上项目挂到已有服务器与域名体系下，**不动主站**。
+
+## 一、现状（已探测，2026-12-22）
+
+| 项 | 值 |
+|---|---|
+| 域名 / IP | `helen-better.top` / `www` → `49.232.60.103` |
+| DNS | DNSPod（`elton.dnspod.net` / `pollen.dnspod.net`） |
+| Web | nginx/1.28.3 (Ubuntu)，80 → 301 → 443 |
+| 证书 | Let's Encrypt，SAN 仅 `helen-better.top`、`www.helen-better.top` |
+| 主站 | Vite + React 静态 SPA，hash 路由 `#home / #about / #works / #contact`，作品「潮汐 / 光茧 / 引力」 |
+| 端口 | 22 / 80 / 443 开放，8766 未对外开放 |
+| 子域名 | `sunflow.`、`crm.`、`demo.`、`api.` 均无解析 |
+
+关键点：主站已经占了 80/443，而且证书 SAN 不含子域名。所以**不能**直接用仓库自带的 `docker-compose.yml`（它会再起一个 nginx 抢 80），需要改用本目录的适配形态。
+
+## 二、方案
+
+```
+访问者 → https://sunflow.helen-better.top
+       → 宿主机 Nginx:443（新增 server block，certbot 单独证书）
+       → 127.0.0.1:8766（Docker app 容器，仅本机可达）
+       ├─ 百炼 qwen-plus（出站 HTTPS）
+       └─ SQLite /app/data/sunflow.db（具名卷 sunflow-data）
+```
+
+- 子域名选择：主站是 React SPA + hash 路由，用子路径 `/sunflow/` 会让 FastAPI 需要 root_path 改造、且和 SPA fallback 冲突；子域名最干净，也和「一件独立作品」的作品集语义一致。
+- 应用容器只绑 `127.0.0.1:8766`，公网无法绕过 Nginx 直接打应用。
+- 证书单独签 `sunflow.helen-better.top`，不扩展主站证书（避免动到主站续期配置）；certbot 的 renew timer 会自动覆盖新证书。
+- 限流 zone 用 `sfh_` 前缀，避免与已有站点同名冲突。
+
+## 三、前置（需要你在服务器上/域名后台做）
+
+1. **DNS**：在 DNSPod 加一条 A 记录 `sunflow` → `49.232.60.103`，等 `dig +short sunflow.helen-better.top` 能返回该 IP。
+2. **服务器环境**：Docker + Compose 插件、certbot（`certbot --version`）、git、python3；Ubuntu nginx 已有。
+3. **两个密钥**：百炼 API Key、作品集访问口令（口令必设，否则公网任何人都能消耗 token）。
+
+## 四、一键部署
+
+把本仓库克隆到服务器后执行（脚本可重复运行，已存在证书/代码会跳过或更新）：
+
+```bash
+git clone --branch sunflow https://github.com/qwq1994315/Sunflow.git /opt/sunflow
+cd /opt/sunflow
+export SUNFLOW_LLM_API_KEY='你的百炼 Key'
+export SUNFLOW_ACCESS_TOKEN='你的作品集口令'
+sudo -E bash deploy/setup.sh
+```
+
+脚本依次完成：环境检查 → DNS 预检 → 同步代码 → 生成 `.env`（权限 600，不打印密钥）→ 临时 80 配置 → certbot 签发 → 安装完整 Nginx 配置 → 构建启动容器 → 健康检查 → 公网链路验证。
+
+手动等价步骤见根目录 `DEPLOY.md`；只是把 `docker compose up -d --build` 换成 `docker compose -f docker-compose.host.yml up -d --build`，并把 `deploy/nginx-sunflow.conf` 放到 `/etc/nginx/conf.d/sunflow.conf`。
+
+## 五、给作品集首页加入口（可选但推荐）
+
+主站 `src` 里作品数组形如（压缩后的变量名 `ge`）：
+
+```js
+const works = [
+  { src:'/works/tidal-field.webp', title:'潮汐', subtitle:'Tidal Field', hint:'移动指针或滑动，改变波浪的起伏' },
+  { src:'/works/light-cocoon.webp', title:'光茧', subtitle:'Light Cocoon', hint:'移动指针或滑动，扭转光环' },
+  { src:'/works/gravity.webp', title:'引力', subtitle:'Gravity', hint:'移动指针或滑动，重塑星系的旋臂' },
+];
+```
+
+加一项外链作品，并在轮播的 `onItemClick` 里优先跳转：
+
+```js
+,{ src:'/works/sunflow.webp', title:'SunFlow', subtitle:'AI-Native CRM',
+   hint:'点击进入 · 真实 Agent 驱动的 CRM 工作台', href:'https://sunflow.helen-better.top' }
+
+onItemClick: (item, n) => {
+  if (works[n].href) { window.open(works[n].href, '_blank', 'noopener'); return; }
+  setActive(n); dialogRef.current?.showModal();
+}
+```
+
+第 4 项不会进 dialog，因此不会触发按 index 取色板的 canvas 渲染逻辑。封面图建议直接用 `/home/ism` 工作台截图裁成 1:1 存为 `/works/sunflow.webp`。
+
+## 六、验证清单
+
+| 检查 | 期望 |
+|---|---|
+| `curl -I https://sunflow.helen-better.top/` | 302 → `/unlock`（未解锁）或 200 |
+| `curl -s https://sunflow.helen-better.top/healthz` | `ok:true`、`db.enabled:true`、`llm.api_key_set:true` |
+| 解锁后访问 `/home/ism` | WiseGlow 工作台，点「问 CRM AI」得到模型回答且带 `audit_id` |
+| 办理页右栏输入任意句子 | 模型回答，非脚本模板 |
+| 点字段「原文 / 来源」 | 预填逻辑 + 来源两层，标注 SOP Agent |
+| `systemctl list-timers \| grep certbot` | 续期 timer 存在 |
+| 主站 `https://helen-better.top` | 无任何变化 |
+
+## 七、回滚 / 卸载
+
+```bash
+cd /opt/sunflow
+docker compose -f docker-compose.host.yml down     # 数据卷保留
+rm -f /etc/nginx/conf.d/sunflow.conf /etc/nginx/conf.d/sunflow-http.conf
+nginx -t && systemctl reload nginx
+```
+
+主站配置与证书完全不受影响。若需彻底删除数据卷：`docker volume rm sunflow_sunflow-data`（不可恢复，先按 `DEPLOY.md` 第四节备份）。
