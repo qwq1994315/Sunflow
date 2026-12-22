@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<!-- 开发探针：报价单签署页「上传客户回签件 → AI 解析填入 3 项 → 点 AI核对出三段产物」链路，结果写入 <pre> 供 dump-dom 断言
+     2026-11-19 改：删掉「采用报价版本」下拉，进页 5 项全空（两份附件 + AI 解析的 3 项）；
+     报价文件传完 → AI 自动填入双签完成日期 / 客户反馈备注 / 合作模式，并给出不显眼的解析依据；
+     卡片下方「AI核对」按钮在报价文件传完前禁用，点击后生成
+     签署记录草稿 / 历史报价单版本对应关系 / 待确认项；删除报价文件一并撤回。 -->
+<html lang="zh-CN"><head><meta charset="UTF-8"><title>quote.sign probe</title></head>
+<body>
+<iframe id="f" style="width:1200px;height:900px"></iframe>
+<pre id="log"></pre>
+<script>
+const log = m => document.getElementById("log").textContent += "PROBE " + m + "\n";
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const URL = "/role/ism?entry=home&todo=proj-tianma%3Aquote.sign";
+/* 截屏模式：?shot=entry|filled|checked —— 只把页面停在指定状态，输出隐藏，供人工目视检查 */
+const SHOT = new URLSearchParams(location.search).get("shot");
+const IT = (D, n) => D.querySelector('.rg-item[data-rname="' + n + '"]');
+const CHIPS = (D, n) => D.querySelectorAll('.rg-item[data-rname="' + n + '"] .up-files .file-chip').length;
+const VAL = (D, n) => {
+  const it = IT(D, n);
+  if (!it) return "-";
+  const fld = it.querySelector(".fld");
+  if (!fld) return ((it.querySelector(".rr-val") || {}).textContent || "").trim() || "-";
+  const d = fld.querySelector("input.fv-date"); if (d) return d.value;
+  const t = fld.querySelector("input.fv, textarea.fv"); if (t) return t.value;
+  const o = fld.querySelector(".opt.selected"); if (o) return (o.dataset.key || o.textContent || "").trim();
+  return "-";
+};
+(async () => {
+  const f = document.getElementById("f");
+  if (SHOT && SHOT !== "regress") {
+    document.getElementById("log").style.display = "none";
+    document.body.style.margin = "0";
+    f.style.cssText = "width:100vw;height:1600px;border:0;display:block";
+  }
+  const load = async () => {
+    f.src = "about:blank"; await sleep(250); f.src = URL;
+    await sleep(3600);
+    return f.contentWindow;
+  };
+  /* 展开指定上传字段 → 点「载入示例」模拟附件（报价文件这次上传是 AI 解析入口） */
+  const doUpload = async (W, name) => {
+    let D = W.document;
+    const it = IT(D, name);
+    const row = it && it.querySelector(".ready-row");
+    if (row) row.click();
+    await sleep(450);
+    D = W.document;
+    const demo = D.querySelector('.rg-item[data-rname="' + name + '"] .up-demo');
+    if (demo) demo.click();
+    await sleep(1400);
+    return W.document;
+  };
+  const doDelete = async (W, name) => {
+    const b = W.document.querySelector('.rg-item[data-rname="' + name + '"] .up-files .fc-del');
+    if (b) b.click();
+    await sleep(900);
+    return W.document;
+  };
+  const doCheck = async (W) => {
+    const b = W.document.querySelector('[data-act="qs-check"]');
+    if (b && !b.disabled) b.click();
+    await sleep(1200);
+    return W.document;
+  };
+  if (SHOT === "entry") { await load(); return; }
+  if (SHOT === "filled") { const W = await load(); await doUpload(W, "客户签署报价文件"); return; }
+  if (SHOT === "checked") { const W = await load(); await doUpload(W, "客户签署报价文件"); await doCheck(W); return; }
+
+  if (SHOT === "regress") {
+    f.style.cssText = "width:1200px;height:900px;border:0";
+    const base = async () => { f.src = "about:blank"; await sleep(200); f.src = "/"; await sleep(3200); return f.contentWindow; };
+    /* 综合评估：证据先行的技能卡必须仍在结论卡「之前」 */
+    let W = await base();
+    W.doSop("assess"); await sleep(2600);
+    let D = W.document;
+    const sk = D.querySelector(".v3-sec .ai-skill"), dc = D.querySelector(".v3-sec .v3-dcard");
+    log("R1 assess技能卡存在=" + !!sk);
+    log("R2 assess技能卡在表单之前=" + !!(sk && dc && !!(dc.compareDocumentPosition(sk) & Node.DOCUMENT_POSITION_PRECEDING)));
+    log("R3 assess证据卡数=" + D.querySelectorAll(".as-card").length);
+    /* 静态测算与报价单：双签完成日期仍是选项控件，未被 date/drop 改造波及 */
+    W = await base();
+    W.doSop("quote"); await sleep(2600);
+    D = W.document;
+    log("R4 quote表单含签署结果登记=" + D.body.textContent.includes("签署结果登记"));
+    log("R5 quote存在字段控件=" + (D.querySelectorAll(".fld").length > 0));
+    log("R6 quote无技能卡=" + !D.querySelector(".ai-skill"));
+    log("R7 quote无AI核对条=" + !D.querySelector(".qs-check"));
+    log("PROBE DONE");
+    return;
+  }
+
+  /* A. 进页态：5 项全空、没有版本下拉、两份附件都空着等待、AI核对按钮置灰 */
+  let W = await load();
+  let D = W.document;
+  const names = [...D.querySelectorAll(".rg-item")].map(x => x.dataset.rname);
+  log("A1 字段数=" + names.length);
+  log("A2 已删采用报价版本=" + !names.includes("采用报价版本"));
+  log("A3 五项齐全=" + ["客户签署报价文件", "客户单签意向合同", "双签完成日期", "客户反馈备注", "合作模式"].every(n => names.includes(n)));
+  log("A4 意向合同字段存在且必填=" + !!(IT(D, "客户单签意向合同") && IT(D, "客户单签意向合同").querySelector('.fld[data-need="1"]')));
+  log("A5 报价文件空=" + (CHIPS(D, "客户签署报价文件") === 0));
+  log("A6 意向合同空=" + (CHIPS(D, "客户单签意向合同") === 0));
+  log("A7 三项进页全空=" + ["双签完成日期", "客户反馈备注", "合作模式"].every(n => {
+    const v = VAL(D, n);
+    return !v || v === "-" || v === "待选择日期" || v === "待补录";
+  }));
+  log("A8 报价文件等待提示=" + D.body.textContent.includes("上传客户签署报价文件后，AI 自动解析"));
+  log("A9 意向合同等待提示=" + D.body.textContent.includes("上传客户单方签署的意向合同"));
+  log("A10 无版本下拉=" + !D.querySelector("select.fv-sel"));
+  log("A11 AI核对条置灰=" + !!D.querySelector(".qs-check.is-wait [data-act='qs-check'][disabled]"));
+  log("A12 AI核对条在卡片下方=" + (() => {
+    const dc = D.querySelector(".v3-dcard"), qs = D.querySelector(".qs-check");
+    return !!(dc && qs && !!(qs.compareDocumentPosition(dc) & Node.DOCUMENT_POSITION_PRECEDING));
+  })());
+  log("A13 页面错误=" + (W.__errs || "none"));
+
+  /* B. 只传意向合同（非触发字段）→ 不解析、AI核对仍置灰 */
+  D = await doUpload(W, "客户单签意向合同");
+  log("B1 意向合同chip=" + CHIPS(D, "客户单签意向合同"));
+  log("B2 三项仍空=" + ["双签完成日期", "客户反馈备注", "合作模式"].every(n => !VAL(D, n) || VAL(D, n) === "-"));
+  log("B3 AI核对仍置灰=" + !!D.querySelector(".qs-check.is-wait [data-act='qs-check'][disabled]"));
+
+  /* C. 传报价回签件 → AI 自动填入 3 项 + 低调依据，AI核对按钮变可点 */
+  D = await doUpload(W, "客户签署报价文件");
+  log("C1 报价文件chip=" + CHIPS(D, "客户签署报价文件"));
+  log("C2 双签日期=" + VAL(D, "双签完成日期"));
+  log("C3 反馈含12年=" + VAL(D, "客户反馈备注").includes("12 年"));
+  log("C4 合作模式=" + VAL(D, "合作模式"));
+  log("C5 依据条出现=" + !!D.querySelector(".qs-out"));
+  log("C6 依据条含上传文件名=" + (((D.querySelector(".qs-out") || {}).textContent || "").includes("补充材料-示例.pdf")));
+  log("C7 依据默认收起=" + !((D.querySelector(".qs-out details") || {}).open));
+  log("C8 AI核对可点=" + !!D.querySelector('.qs-check[data-check="ready"] [data-act="qs-check"]:not([disabled])'));
+
+  /* D. 点 AI核对 → 三段产物（草稿 / 版本对应关系 / 待确认项） */
+  D = await doCheck(W);
+  const draftEl = D.querySelector(".qs-draft");
+  const verEl = D.querySelector(".qs-ver");
+  log("D1 核对完成态=" + !!D.querySelector(".qs-check.is-done"));
+  log("D2 签署记录草稿=" + (!!draftEl && (draftEl.textContent || "").includes("2026-11-16")));
+  log("D3 历史版本对应表=" + (!!verEl && D.querySelectorAll(".qs-ver tbody tr").length >= 2));
+  log("D4 版本表含v1/v2=" + (!!verEl && (verEl.textContent || "").includes("v1") && (verEl.textContent || "").includes("v2")));
+  log("D5 当前版本高亮=" + !!D.querySelector(".qs-ver tr.is-cur"));
+  log("D6 待确认项=" + (D.querySelectorAll(".qs-issues li").length >= 2));
+  log("D7 重新核对按钮=" + !!D.querySelector('.qs-check.is-done [data-act="qs-check"]'));
+
+  /* E. 移除报价附件 → 回到空表单（三项清空、依据消失、核对产物撤回） */
+  D = await doDelete(W, "客户签署报价文件");
+  log("E1 报价文件已清空=" + (CHIPS(D, "客户签署报价文件") === 0));
+  log("E2 日期清空=" + !VAL(D, "双签完成日期"));
+  log("E3 反馈清空=" + !VAL(D, "客户反馈备注"));
+  log("E4 合作模式清空=" + !VAL(D, "合作模式"));
+  log("E5 依据条消失=" + !D.querySelector(".qs-out"));
+  log("E6 产物撤回=" + !D.querySelector(".qs-check.is-done"));
+  log("E7 按钮回置灰=" + !!D.querySelector(".qs-check.is-wait [data-act='qs-check'][disabled]"));
+  log("E8 意向合同附件仍在（隔离）=" + (CHIPS(D, "客户单签意向合同") >= 1));
+  log("E9 回到等待提示=" + D.body.textContent.includes("上传客户签署报价文件后，AI 自动解析"));
+
+  /* F. 重传报价文件 → 再次解析、核对按钮再次可点 */
+  D = await doUpload(W, "客户签署报价文件");
+  log("F1 重新解析日期=" + VAL(D, "双签完成日期"));
+  log("F2 依据条回来=" + !!D.querySelector(".qs-out"));
+  log("F3 AI核对再次可点=" + !!D.querySelector('.qs-check[data-check="ready"] [data-act="qs-check"]:not([disabled])'));
+
+  /* G. 汇总复核：三项值进入复核视图 */
+  const rv = D.querySelector('[data-act="review"]');
+  if (rv) { rv.click(); await sleep(700); }
+  const review = W.document.querySelector(".v3-review");
+  log("G1 复核视图存在=" + !!review);
+  log("G2 复核含双签日期=" + ((review || {}).textContent || "").includes("2026-11-16"));
+  log("PROBE DONE");
+})();
+</script>
+</body></html>

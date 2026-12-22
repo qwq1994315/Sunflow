@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8"><title>维护踏勘结果 · 待接单 / 处理中回归</title>
+<style>html,body{margin:0;background:#fff}body{font:12px/1.5 ui-monospace,monospace}
+#log{position:fixed;left:0;top:0;width:440px;height:100%;overflow:auto;padding:10px;box-sizing:border-box;background:#fff;border-right:1px solid #ddd;white-space:pre-wrap;z-index:9}
+#fr{position:absolute;left:440px;top:0;border:0}</style>
+</head><body>
+<pre id="log">PROBE boot</pre>
+<iframe id="fr"></iframe>
+<script>
+/* 踏勘技术员（SST）的「维护踏勘结果」回归：
+   ① 首页没有任务认领/分配池页签；
+   ② 待办两条同名任务：一条待接单（只有接单/拒单，点不进表单）、一条处理中（可进表单）；
+   ③ 接单 → 转处理中；拒单 → 填原因 → 待办消失；
+   ④ 表单与其他 SOP 表单同一套：按模块分成 4 组逐组露出、卡头「确认本组」、
+      确认后收起成一行摘要（可点「修改」再展开）、每个 AI 预填值都有 ↗ 溯源；
+   ⑤ 全部确认后提交，待办消失、项目推进到综合评估。
+   shot=proj|plot 出图模式。 */
+const SHOT = /[?&]shot/.test(location.search);
+const SHOT_KIND = (location.search.match(/shot=(\w+)/) || [])[1] || "";
+const W0 = SHOT ? innerWidth : innerWidth - 440, H0 = innerHeight;
+const fr = document.getElementById("fr");
+fr.style.width = W0 + "px"; fr.style.height = H0 + "px";
+if (SHOT) { document.getElementById("log").style.display = "none"; fr.style.left = "0"; }
+const log = [];
+let pass = 0, fail = 0;
+function say(s) { log.push(s); document.getElementById("log").textContent = log.join("\n"); }
+function chk(cond, name, extra) { cond ? pass++ : fail++; say((cond ? "PASS " : "FAIL ") + "PROBE " + name + (extra ? " · " + extra : "")); }
+const D = () => fr.contentDocument;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function waitFor(fn, ms) { const t0 = Date.now(); while (Date.now() - t0 < (ms || 12000)) { try { if (fn()) return true; } catch (e) {} await sleep(150); } return false; }
+function nav(url) { return new Promise((res) => { fr.addEventListener("load", () => res(), { once: true }); fr.src = url; }); }
+const txt = (el) => (el ? el.textContent.replace(/\s+/g, " ").trim() : "");
+const cards = () => [...D().querySelectorAll("#todoRow .tcard")];
+const rows = () => [...D().querySelectorAll("#rows .row")];
+const heads = () => [...D().querySelectorAll("#pgHead > div")].map(txt);
+const srFields = () => [...D().querySelectorAll(".sr-pane:not([hidden]) .sr-f")];
+
+async function resetAll() {
+  try { await fetch("/api/dispatch/reset", { method: "POST" }); } catch (e) {}
+  try { await fetch("/api/pool/reset", { method: "POST" }); } catch (e) {}
+}
+async function todosOf(role) {
+  const r = await fetch("/api/todos?role=" + role).then((x) => x.json()).catch(() => null);
+  return (r && r.todos) || [];
+}
+async function dispatchOf(pid) {
+  const r = await fetch("/api/dispatch/" + pid).then((x) => x.json()).catch(() => null);
+  return r && r.dispatch;
+}
+
+async function boot() {
+  await resetAll();
+  /* 2026-11-18：SST 演示待办由 SURVEY_DEMO 表驱动（当前 6 条），条数会随演示数据增减。
+     探针统一用 N0 做相对断言，不再写死「2 条」，避免扩充数据就假失败。 */
+  const N0 = (await todosOf("sst")).length;
+
+  /* ── 1. 首页：页签、多条同名待办、状态与按钮 ── */
+  await nav("/home/sst");
+  await waitFor(() => cards().length > 0, 20000);
+  await sleep(600);
+
+  const tabs = [...D().querySelectorAll("#ptabs .ptab")].map((b) => txt(b));
+  chk(!tabs.some((t) => /任务认领/.test(t)), "SST 首页没有「任务认领/分配池」页签", JSON.stringify(tabs));
+  chk(D().querySelector("#panePool").hidden, "池子面板不会被打开（页签删了就无入口）");
+
+  /* 2026-11-18 改版：今日待办固定最多 3 条（一行 3 张），第 4 条起不再挤进卡片区，
+     改为标题右上角「更多 ›」，点击原地切到「待办任务」页签看全量。 */
+  const cs = cards();
+  chk(cs.length === Math.min(N0, 3), "今日待办最多 3 条（N0=" + N0 + "）", "n=" + cs.length);
+  const moreEl = D().querySelector("#todoMore");
+  chk(!!moreEl && moreEl.offsetParent !== null, "超过 3 条时标题右侧出现「更多 ›」");
+  chk(!moreEl || /更多/.test(txt(moreEl)), "「更多」文案正确", moreEl ? txt(moreEl) : "缺失");
+  chk(D().querySelector(".ptab[data-tab=proj]").classList.contains("on"), "落地默认停在「项目管理」页签");
+  chk(cs.every((c) => /维护踏勘结果/.test(txt(c.querySelector(".t1")))), "所有待办都叫「维护踏勘结果」",
+    JSON.stringify(cs.map((c) => txt(c.querySelector(".t1")))));
+  const pend = cs.filter((c) => c.dataset.pend === "1");
+  chk(pend.length >= 2, "其中多条是「待接单」", "n=" + pend.length);
+  chk(!!pend[0] && /待接单/.test(txt(pend[0])), "待接单卡的角标写着「待接单」");
+  const pbtns = pend[0] ? [...pend[0].querySelectorAll(".tact")].map(txt) : [];
+  chk(pbtns.join("/") === "接单/拒单", "待接单卡上只有「接单 / 拒单」两个动作", pbtns.join("/"));
+  chk(pend.every((c) => !c.querySelector(".go")), "所有待接单卡都没有「去办理」入口");
+  /* 今日待办封顶 3 条，而排序里「待接单」在前，SST 卡片区可能 3 张全是待接单；
+     「处理中 / 去填踏勘结果」改到下面的全量表格里断言，不因封顶而误判。 */
+  const done1 = cs.find((c) => c.dataset.pend !== "1");
+  chk(!done1 || !!done1.querySelector(".go"),
+    "卡片区若出现处理中卡则带「去填踏勘结果」入口", done1 ? txt(done1.querySelector(".go")) : "前 3 条均为待接单");
+
+  /* 点待接单卡的空白处：不跳转 */
+  const urlBefore = D().location.href;
+  if (pend[0]) pend[0].querySelector(".t2").click();
+  await sleep(500);
+  chk(D().location.href === urlBefore, "点「待接单」卡不会进入任务表单");
+
+  /* 「更多 ›」：原地切「待办任务」页签（不跳页），卡片区 3 张 → 表格 N0 行 */
+  if (moreEl) moreEl.click();
+  await sleep(800);
+  chk(D().querySelector(".ptab[data-tab=todo]").classList.contains("on"), "点「更多」切到「待办任务」页签");
+  chk(D().location.pathname === "/home/sst" && !/tab=/.test(D().location.search), "切页签不跳页、不改 URL", D().location.href);
+  chk(!D().querySelector("#paneProj").hidden && D().querySelector("#stageSec").hidden, "待办任务视图下「按阶段」整块隐藏");
+
+  /* 表格：6 列 + 状态区分 + 操作列按钮 */
+  chk(heads().join("|") === ["任务名称", "所属项目/线索", "AI建议", "任务状态", "已用时长", "操作"].join("|"),
+    "待办表头 6 列", JSON.stringify(heads()));
+  const rs = rows();
+  chk(rs.length === N0, "待办表 N0 行", "n=" + rs.length + " N0=" + N0);
+  chk(rs.every((r) => txt(r.children[0]) === "维护踏勘结果"), "所有行任务名都是「维护踏勘结果」");
+  const st = rs.map((r) => txt(r.children[3]));
+  chk(st.includes("待接单") && st.includes("处理中"), "状态列区分待接单 / 处理中", st.join(","));
+  const rowDone = rs.find((r) => /处理中/.test(txt(r.children[3])));
+  chk(!!rowDone && /去办理|去填踏勘结果/.test(txt(rowDone.querySelector(".row-go"))),
+    "表格里「处理中」行带去办理入口", rowDone ? txt(rowDone.querySelector(".row-go")) : "缺失");
+  const rowPend = rs.find((r) => r.dataset.pend === "1");
+  const rowBtns = rowPend ? [...rowPend.querySelectorAll(".tact")].map(txt) : [];
+  chk(rowBtns.join("/") === "接单/拒单", "待接单行的操作列是「接单 / 拒单」", rowBtns.join("/"));
+
+  if (SHOT && SHOT_KIND === "home") { document.title = "shot ready"; return; }
+
+  /* ── 2. 拒单：弹窗填原因 → 这条待办消失（其余 N0-1 条仍在） ── */
+  const pName = rowPend ? txt(rowPend.querySelector(".pn-t")) : "";
+  const rjPid = rowPend.querySelector('[data-act="reject"]').dataset.pid;
+  rowPend.querySelector('[data-act="reject"]').click();
+  await waitFor(() => D().querySelector("#mDlg").classList.contains("show"), 6000);
+  chk(!!D().querySelector("#rjReason"), "拒单弹窗里有「拒单原因」输入框");
+  chk(/拒单/.test(txt(D().querySelector("#mdTitle"))), "弹窗标题是拒单", txt(D().querySelector("#mdTitle")));
+  if (SHOT && SHOT_KIND === "rj") { document.title = "shot ready"; return; }
+  D().querySelector("#mdCancel").click();
+  await sleep(250);
+
+  rowPend.querySelector('[data-act="reject"]').click();
+  await waitFor(() => D().querySelector("#mDlg").classList.contains("show"), 6000);
+  D().querySelector("#mdOk").click();                    /* 空原因：拦下 */
+  await sleep(400);
+  chk(D().querySelector("#mDlg").classList.contains("show"), "没填原因不让提交");
+  const ta = D().querySelector("#rjReason");
+  ta.value = "11-20 现场排期冲突，下周才能进场";
+  D().querySelector("#mdOk").click();
+  await waitFor(() => rows().length === N0 - 1, 12000);
+  chk(rows().length === N0 - 1, "拒单后这条待办从列表消失（其余仍在）", "rows=" + rows().length + " N0=" + N0);
+  chk(!rows().some((r) => txt(r.querySelector(".pn-t")) === pName), "消失的正是被拒的那条（" + pName + "）");
+  const dYt = await dispatchOf(rjPid);
+  chk(!!dYt && dYt.status === "已拒单", "后端拒单状态已记录", rjPid + " " + (dYt && (dYt.status + " · " + dYt.reject_reason)));
+  const t1 = await todosOf("sst");
+  chk(t1.length === N0 - 1 && !t1.some((x) => x.project_id === rjPid),
+    "SST 待办少一条、被拒项目已移出", JSON.stringify(t1.map((x) => x.status)));
+
+  /* ── 3. 接单：一条「待接单」→「处理中」，其余待接单仍在 ── */
+  await resetAll();
+  await nav("/home/sst?tab=todo");
+  await waitFor(() => cards().length === Math.min(N0, 3), 20000);
+  await sleep(500);
+  const pendCards0 = cards().filter((c) => c.dataset.pend === "1");
+  const pend2 = pendCards0[0];
+  const acPid = pend2.querySelector('[data-act="accept"]').dataset.pid;
+  const nPend0 = pendCards0.length;
+  pend2.querySelector('[data-act="accept"]').click();
+  await waitFor(() => cards().filter((c) => c.dataset.pend === "1").length === nPend0 - 1, 12000);
+  const after = cards();
+  chk(after.filter((c) => c.dataset.pend === "1").length === nPend0 - 1,
+    "接单后待接单少一条、其余仍在", "待接单=" + after.filter((c) => c.dataset.pend === "1").length);
+  const acCard = after.find((c) => (c.dataset.todo || "").indexOf(acPid + ":") === 0);
+  /* 今日待办只摆前 3 条：接单后这条转「处理中」、排序靠后，可能被挤到卡片区之外（不是缺陷）。
+     还能看到就断言卡片态，被挤出去就断言卡片区里不再有它的「待接单」卡 —— 表格里仍是这一条。 */
+  if (acCard) {
+    chk(acCard.dataset.pend !== "1" && !!acCard.querySelector(".go"),
+      "被接的那条卡片已可点进表单", acPid);
+  } else {
+    chk(!after.some((c) => (c.dataset.todo || "").indexOf(acPid + ":") === 0 && c.dataset.pend === "1"),
+      "被接的那条已排到卡片区之外（今日待办只摆前 3 条），不会再以「待接单」出现", acPid);
+  }
+  const dYt2 = await dispatchOf(acPid);
+  chk(!!dYt2 && dYt2.status === "已接单", "后端状态 = 已接单", acPid + " " + (dYt2 && dYt2.status));
+  const t2 = await todosOf("sst");
+  chk(t2.length === N0 && t2.some((x) => x.project_id === acPid && x.status === "处理中"),
+    "待办总数不变、被接项目转为处理中", JSON.stringify(t2.map((x) => x.project_id + "·" + x.status)));
+
+  /* ── 4. 表单：与其他 SOP 表单一致的分组露出确认 + AI 溯源 ── */
+  await nav("/role/sst?entry=home&todo=proj-huarui%3Asurvey.result");
+  await waitFor(() => D().querySelector(".v3-sec .v3-dcard"), 20000);
+  await sleep(700);
+  if (SHOT && SHOT_KIND === "proj") { document.title = "shot ready"; return; }
+  /* 出图模式：flow = 确认第 1 组后的「收起 + 下一组」；ai = 点 ↗ 后的溯源面板 */
+  if (SHOT && SHOT_KIND === "flow") {
+    D().querySelector('.v3-dcard [data-act="approve"]').click();
+    await sleep(1100);
+    document.title = "shot ready"; return;
+  }
+  if (SHOT && SHOT_KIND === "ai") {
+    D().querySelector('.v3-dcard [data-act="approve"]').click();
+    await sleep(1100);
+    D().querySelector('.v3-dcard [data-rname="并网电压"] .rr-src').click();
+    await sleep(1800);
+    document.title = "shot ready"; return;
+  }
+
+  const secEl = () => D().querySelector(".v3-sec");
+  const cardsEl = () => [...D().querySelectorAll(".v3-dcard")];
+  const cardBy = (t) => cardsEl().find((c) => new RegExp(t).test(txt(c.querySelector(".dt"))));
+  const rowsOf = (c) => [...c.querySelectorAll(".rg-item")].map((r) => r.dataset.rname);
+  const prog = () => txt(D().querySelector(".v3-prog .pl"));
+  const waitProg = (re, ms) => waitFor(() => re.test(prog()), ms || 9000);
+
+  chk(/维护踏勘结果/.test(txt(D().querySelector("#wsTitle"))), "页头标题是「维护踏勘结果」", txt(D().querySelector("#wsTitle")));
+  chk(!!secEl(), "走的是标准表单渲染（v3-sec）");
+  chk(!D().querySelector(".sr-body"), "旧的页签式专用渲染已不在");
+  chk(/分组确认\s*1\s*\/\s*4/.test(prog()), "按模块分成 4 组，先露第 1 组", prog());
+
+  /* 第 1 组：基础信息 */
+  const c0 = cardBy("基础信息");
+  chk(!!c0, "第 1 组是「基础信息」");
+  chk(!!c0.querySelector('[data-act="approve"]'), "卡片头上有「确认本组」");
+  chk(rowsOf(c0).join("/") === "踏勘日期/踏勘初步结论/踏勘结论报告", "基础信息 3 项齐全", rowsOf(c0).join("/"));
+  chk(/2026-11-18/.test(txt(c0.querySelector('[data-rname="踏勘日期"] .rr-val'))), "踏勘日期按派单排期预填",
+    txt(c0.querySelector('[data-rname="踏勘日期"] .rr-val')));
+  chk(!!c0.querySelector('[data-rname="踏勘结论报告"] .rr-src'), "附件项有 ↗ 溯源入口");
+  chk(/✦|AI/.test(txt(c0.querySelector('[data-rname="踏勘初步结论"]'))), "AI 预填项带 AI 徽章");
+
+  /* 摘要行 → 展开成控件 → 收起 */
+  c0.querySelector('[data-rname="踏勘日期"] .ready-row').click();
+  await sleep(300);
+  const dFld = c0.querySelector('[data-rname="踏勘日期"] .fld');
+  chk(!!dFld && !dFld.hidden && !!dFld.querySelector('input[type="date"]'), "点行展开出日期控件");
+  chk(!!dFld && dFld.querySelector('input[type="date"]').value === "2026-11-18", "日期控件值 = 派单计划进场日",
+    dFld && dFld.querySelector('input[type="date"]').value);
+  dFld.querySelector(".fld-name").click();
+  await sleep(200);
+  chk(dFld.hidden, "点字段名收回摘要行");
+
+  /* 确认本组 → 收起 + 下一组露出 */
+  c0.querySelector('[data-act="approve"]').click();
+  const ok2 = await waitProg(/2\s*\/\s*4/);
+  chk(ok2, "确认第 1 组后进度到 2/4", prog());
+  const done0 = cardBy("基础信息");
+  chk(!!done0 && done0.classList.contains("done") && !!done0.querySelector(".v3-dc-edit"),
+    "已确认组收起成一行摘要 + 「修改」");
+  chk(!done0.querySelector(".rg-item"), "收起后不再铺字段（改要点「修改」）");
+  const c1 = cardBy("共用电气与并网信息");
+  chk(!!c1 && !!c1.querySelector('[data-act="approve"]'), "下一组「共用电气与并网信息」露出待确认");
+  chk(rowsOf(c1).length === 8, "并网信息 8 项", "n=" + rowsOf(c1).length);
+  chk(/400V/.test(txt(c1.querySelector('[data-rname="并网电压"] .rr-val'))), "并网电压预填 400V");
+
+  /* AI 溯源：↗ → 右侧 Agent 栏（2026-11-18 起从右下角浮窗 #aiChat 改成 openAgentRail，
+     答案进 #chatArea 的消息流，追问快捷键是 .ac-qrow .ac-q）。 */
+  const lastAgent = () => {
+    const l = D().querySelectorAll("#chatArea .agent-turn .agent-bubble");
+    return l.length ? txt(l[l.length - 1]) : "";
+  };
+  c1.querySelector('[data-rname="并网电压"] .rr-src').click();
+  await sleep(1800);
+  chk(D().body.classList.contains("sf-chat-on") && !!D().querySelector("#sfAsk.on"), "点 ↗ 打开右侧 AI 溯源栏");
+  const acFieldTxt = D().defaultView.eval("AC.field") || "";
+  chk(/并网电压/.test(acFieldTxt), "溯源栏带着字段名", acFieldTxt);
+  await waitFor(() => /账单/.test(lastAgent()), 9000);
+  chk(/电费账单/.test(lastAgent()), "AI 说明指到「电费账单」这份原件", lastAgent().slice(0, 60));
+  chk(D().querySelectorAll("#chatArea .ac-qrow .ac-q").length >= 3, "溯源回答带追问快捷键",
+    String(D().querySelectorAll("#chatArea .ac-qrow .ac-q").length));
+
+  /* 「修改」重开该组 → 再次确认 */
+  done0.querySelector('[data-act="editcard"]').click();
+  const editing = await waitProg(/修改中/);
+  chk(editing && /第\s*1\s*组/.test(prog()), "点「修改」进入第 1 组编辑态", prog());
+  const c0b = cardBy("基础信息");
+  chk(!!c0b && !!c0b.querySelector('[data-act="approve"]'), "修改态重新出现「确认本组」");
+  c0b.querySelector('[data-act="approve"]').click();
+  chk(await waitProg(/2\s*\/\s*4/), "再次确认后回到 2/4", prog());
+
+  /* 第 3 组：地块结构化字段 */
+  cardBy("共用电气与并网信息").querySelector('[data-act="approve"]').click();
+  chk(await waitProg(/3\s*\/\s*4/), "确认并网信息后进度 3/4", prog());
+  const c2 = cardBy("地块 1 · 结构化字段");
+  chk(!!c2, "第 3 组是「地块 1 · 结构化字段」");
+  chk(rowsOf(c2).join("/") === "地块名称/电站类型/周边遮挡/遮挡影响程度", "地块结构化字段 4 项", rowsOf(c2).join("/"));
+  chk(/P1 主厂房屋顶/.test(txt(c2.querySelector('[data-rname="地块名称"] .rr-val'))), "地块名称已预填",
+    txt(c2.querySelector('[data-rname="地块名称"] .rr-val')));
+
+  /* 第 4 组：地块附件 */
+  c2.querySelector('[data-act="approve"]').click();
+  chk(await waitProg(/4\s*\/\s*4/), "确认地块字段后进度 4/4", prog());
+  const c3 = cardBy("地块 1 · 附件上传");
+  chk(!!c3, "第 4 组是「地块 1 · 附件上传」");
+  chk(rowsOf(c3).length === 3, "附件 3 项", "n=" + rowsOf(c3).length);
+  chk(/已归档/.test(txt(c3.querySelector('[data-rname="踏勘现场照片（必拍 / 选拍）"] .rr-val'))), "现场照片已 AI 归集");
+  c3.querySelector('[data-rname="踏勘现场照片（必拍 / 选拍）"] .rr-src').click();
+  await sleep(1800);
+  await waitFor(() => /照片|现场|依据/.test(lastAgent()), 9000);
+  chk(/照片/.test(lastAgent()), "附件溯源指到现场照片这组原件", lastAgent().slice(0, 60));
+
+  /* ── 5. 提交：归档 + 待办消失 ── */
+  c3.querySelector('[data-act="approve"]').click();
+  const footOK = await waitFor(() => !!D().querySelector('.v3-foot [data-act="confirm"]'), 12000);
+  chk(footOK, "全部确认后出现底部提交区");
+  chk(/共 18 项/.test(txt(D().querySelector(".v3-foot"))), "底部统计 = 18 项", txt(D().querySelector(".v3-foot")).slice(0, 40));
+  D().querySelector('.v3-foot [data-act="confirm"]').click();
+  const archived = await waitFor(() => /已提交归档/.test(txt(D().querySelector("#wsTag"))), 25000);
+  chk(archived, "提交后节点转为「已提交归档」", txt(D().querySelector("#wsTag")));
+  const t3 = await todosOf("sst");
+  chk(!t3.some((x) => x.project_id === "proj-huarui"), "提交后华瑞这条待办消失",
+    JSON.stringify(t3.map((x) => x.project_id)));
+  const pr = await fetch("/api/projects/proj-huarui").then((r) => r.json()).catch(() => null);
+  chk(!!pr && pr.current_task !== "维护踏勘结果", "项目推进到下一节点", pr && pr.current_task);
+  const de = D().documentElement;
+  chk(de.scrollWidth <= de.clientWidth + 1, "表单页无整页横向溢出", de.scrollWidth + " vs " + de.clientWidth);
+
+  /* ── 6. 项目相关的预填（换永泰这条办理页，避开已办结的华瑞） ──
+     2026-11-18：演示数据里永泰是「待接单」，survey.result 还没激活，直接进办理页拿不到本项目上下文。
+     先按真实流程接单（顺带验证「接单 → 可填结果」），再进表单。 */
+  await fetch("/api/dispatch/proj-yongtai/accept", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ by: "赵工", person_id: "sst-zhao" }),
+  }).catch(() => {});
+  await nav("/role/sst?entry=home&todo=proj-yongtai%3Asurvey.result");
+  await waitFor(() => D().querySelector(".v3-sec .v3-dcard"), 20000);
+  await sleep(600);
+  /* SOP_FORMS 是页面里的顶层 const（不在 window 上），用间接 eval 读配置。
+     注意别写死 SOP_FORMS.surveyResult —— role.js 是按项目生成/改写的，用 c.pid 定位本项目那份，
+     否则读到的是原型里那份没被使用的单组默认配置。 */
+  const confV = (n) => D().defaultView.eval(`(() => {
+    const c = Object.values(SOP_FORMS).find((x) => x && x.pid === "proj-yongtai" && x.sections);
+    if (!c) return "";
+    const f = c.sections.reduce((a, s) => a.concat(s.fields || []), []).find((x) => x.n === ${JSON.stringify(n)});
+    return f ? (f.v || "") : "";
+  })()`);
+  const plotName = confV("地块名称");
+  chk(/车棚/.test(plotName), "车棚项目的地块名按场站类型预填", plotName);
+  const entryDate = confV("踏勘日期");
+  chk(!!entryDate, "踏勘日期按本项目派单排期带入", entryDate);
+
+  await resetAll();
+  say("RESULT pass=" + pass + " fail=" + fail);
+  document.title = "done " + pass + "/" + (pass + fail);
+}
+
+boot().catch((e) => { say("ERR " + (e && e.message)); say(String(e && e.stack || e)); document.title = "err"; });
+</script>
+</body></html>

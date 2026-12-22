@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>今日待办 · CRM · WiseGlow BOT</title>
+<style>
+:root{
+  --brand:#5b5bd6;--brand-deep:#4a4ac2;--brand-soft:#ececfd;
+  --ink:#1b1b22;--t2:#565664;--t3:#8a8a98;
+  --line:#ececf1;--line-2:#e2e2ea;
+  --warn:#b45309;--warn-bg:#fff7ec;--ok:#12855a;
+  --chrome-h:50px;--rail-w:208px;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","HarmonyOS Sans SC","Inter",system-ui,sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{font-family:var(--font);font-size:13px;color:var(--ink);background:#fff;overflow:hidden;-webkit-font-smoothing:antialiased}
+body{display:flex;flex-direction:column}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+a{cursor:pointer;text-decoration:none;color:inherit}
+svg.ic{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:focus-visible{outline:2px solid var(--brand);outline-offset:1px;border-radius:4px}
+
+/* ============ BOT 顶栏 / 左栏（与 home.html 同骨架） ============ */
+.chrome{height:var(--chrome-h);flex:none;display:flex;align-items:center;gap:2px;padding:0 14px 0 12px;border-bottom:1px solid var(--line);background:#fff}
+.chrome .cbtn{width:27px;height:27px;border-radius:7px;display:grid;place-items:center;color:var(--t2)}
+.chrome .cbtn:hover{background:#f2f2f6}
+.chrome .cbtn.dis{color:#cfcfda;cursor:default;background:none}
+.chrome .cbtn .ic{width:14px;height:14px}
+.chrome .sep{width:1px;height:18px;background:var(--line-2);margin:0 9px;flex:none}
+.tabsearch{width:376px;height:29px;display:flex;align-items:center;gap:7px;padding:0 10px;border:1px solid var(--line-2);border-radius:8px;color:var(--t3);font-size:12px;margin-left:10px}
+.tabsearch .kbd{margin-left:auto;font-size:10px;color:#b4b4c2;border:1px solid var(--line-2);border-radius:4px;padding:0 4px;line-height:15px}
+.tools{margin-left:auto;display:flex;align-items:center;gap:1px}
+.tools .cbtn{width:28px;height:28px}
+.chip-prev{display:flex;align-items:center;height:21px;padding:0 8px;border-radius:5px;background:#f2e8f8;color:#a25cd6;font-size:10.5px;font-weight:600;margin:0 7px}
+.chip-lang{font-size:12px;color:var(--t2);padding:4px 5px;border-radius:6px}
+.me{display:flex;align-items:center;gap:5px;padding:3px 5px 3px 3px;border-radius:7px}
+.me .av{width:23px;height:23px;border-radius:50%;background:linear-gradient(135deg,#7dd3a8,#3d9e74);display:grid;place-items:center;color:#fff;font-size:8.5px;font-weight:600}
+.me .ic{width:11px;height:11px;color:var(--t3)}
+.shell{flex:1;min-height:0;display:flex}
+.rail{width:var(--rail-w);flex:none;border-right:1px solid var(--line);background:#fff;display:flex;flex-direction:column;padding:8px 8px 10px;overflow:auto}
+.brand{display:flex;align-items:center;gap:8px;padding:5px 8px 11px}
+.brand .mark{width:21px;height:21px;border-radius:6px;background:linear-gradient(135deg,#6a6af0,#9d5cff);display:grid;place-items:center;color:#fff;font-size:11px;font-weight:700}
+.brand b{font-size:13px;letter-spacing:.2px}
+.brand .sp{flex:1}
+.nav{display:flex;align-items:center;gap:9px;padding:0 9px;height:31px;border-radius:7px;color:var(--t2);font-size:12.5px}
+.nav:hover{background:#f5f5f9}
+.nav.on{background:#f1f1f6;color:var(--ink);font-weight:500}
+.nav.on .ic{color:var(--brand)}
+.nav .num{margin-left:auto;font-size:10.5px;color:var(--t3)}
+.nav .num.hot{background:#e5484d;color:#fff;border-radius:8px;padding:0 5px;line-height:14px;font-weight:600}
+.nav .car{margin-left:auto;color:#c2c2d0;display:grid;place-items:center}
+.nav .car .ic{width:11px;height:11px}
+.nav .dot{margin-left:auto;width:6px;height:6px;border-radius:50%;background:#3d8bfd}
+.rsep{height:1px;background:var(--line);margin:7px 10px}
+.rail .grow{flex:1}
+.ruser{display:flex;align-items:center;gap:8px;padding:7px 9px 2px;border-top:1px solid var(--line)}
+.ruser .av{width:23px;height:23px;border-radius:50%;background:linear-gradient(135deg,#f5b369,#e86a92);display:grid;place-items:center;color:#fff;font-size:8.5px;font-weight:600}
+.ruser .nm{font-size:11.5px;color:var(--t2)}
+
+/* ============ 内容区 ============ */
+.body{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden;background:#fff}
+.page-h{flex:none;padding:14px 26px 0}
+.crumb{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--t3)}
+.crumb a:hover{color:var(--brand)}
+.crumb .ic{width:11px;height:11px}
+.page-t{display:flex;align-items:baseline;gap:10px;margin-top:6px}
+.page-t h1{font-size:17px;font-weight:600}
+.page-t .sub{font-size:11.5px;color:var(--t3)}
+.page-t .role-badge{font-size:10.5px;color:var(--brand);background:var(--brand-soft);border-radius:9px;padding:2px 8px;font-weight:600}
+.page-t .sp{flex:1}
+.btn{display:inline-flex;align-items:center;gap:5px;height:27px;padding:0 11px;border-radius:7px;font-size:12px;border:1px solid var(--line-2);color:var(--t2);background:#fff}
+.btn:hover{border-color:#cfcfe0;color:var(--ink)}
+.btn .ic{width:12px;height:12px}
+
+/* 统计条 */
+.stats{display:flex;gap:10px;padding:12px 26px 0;flex:none}
+.stat{flex:0 0 auto;min-width:128px;border:1px solid var(--line);border-radius:9px;padding:8px 12px}
+.stat .sv{font-size:18px;font-weight:600}
+.stat .sv.warn{color:var(--warn)}
+.stat .sl{font-size:10.5px;color:var(--t3);margin-top:1px}
+
+/* 筛选 */
+.filters{display:flex;align-items:center;gap:8px;padding:12px 26px 10px;flex:none;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 10px;border:1px solid var(--line-2);border-radius:13px;font-size:11.5px;color:var(--t2);background:#fff}
+.chip:hover{border-color:#cfcfe0}
+.chip.on{background:var(--brand-soft);border-color:#d7d7f2;color:var(--brand);font-weight:500}
+.chip b{font-weight:600}
+.fsearch{display:flex;align-items:center;gap:6px;height:27px;padding:0 9px;border:1px solid var(--line-2);border-radius:7px;color:var(--t3);font-size:11.5px;width:220px;margin-left:auto}
+.fsearch .ic{width:12px;height:12px}
+.fsearch input{border:0;outline:0;font:inherit;color:var(--ink);width:100%;background:none}
+
+/* 待办列表 */
+.list{flex:1;min-height:0;overflow:auto;padding:0 26px 12px}
+.group-t{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--t3);margin:14px 2px 6px}
+.group-t .n{font-size:10px;color:#b8b8c6}
+.group-t .rule{flex:1;height:1px;background:var(--line)}
+.trow{display:grid;grid-template-columns:30px minmax(240px,1.6fr) minmax(200px,1.3fr) 120px 110px 96px;gap:14px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:#fff;cursor:pointer;transition:border-color .12s, box-shadow .12s}
+.trow:hover{border-color:#c9c9f0;box-shadow:0 3px 10px -4px rgba(90,90,200,.16)}
+.trow.risk{border-left:3px solid #e8a23d}
+.trow.live-row{background:#fbfbff}
+.tflag{font-size:15px}
+.tmain{min-width:0}
+.tt1{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:500}
+.tt1 .live-tag{font-size:9px;color:#fff;background:var(--brand);border-radius:3px;padding:0 4px;line-height:14px;font-weight:600}
+.tt2{font-size:10.5px;color:var(--t3);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thint{font-size:11px;color:var(--t2);line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.thint .meta{color:var(--t3)}
+.tstage{font-size:11px;color:var(--t2)}
+.tstage .tag{display:inline-block;background:#f4f4f8;border-radius:8px;padding:2px 8px;font-size:10.5px}
+.tdays{text-align:right}
+.tdays .d{font-size:12px;font-weight:600;color:var(--warn)}
+.tdays .d.calm{color:var(--t3);font-weight:400}
+.tdays .u{font-size:10px;color:var(--t3);margin-top:2px}
+.tgo{text-align:right}
+.tgo .btn{color:var(--brand);border-color:#d7d7f2;font-weight:500}
+.tgo .btn:hover{background:var(--brand-soft)}
+.empty-note{padding:40px 0;text-align:center;color:var(--t3);font-size:12px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-grid" viewBox="0 0 16 16"><rect x="2" y="2" width="5" height="5" rx="1.2"/><rect x="9" y="2" width="5" height="5" rx="1.2"/><rect x="2" y="9" width="5" height="5" rx="1.2"/><rect x="9" y="9" width="5" height="5" rx="1.2"/></symbol>
+  <symbol id="i-briefcase" viewBox="0 0 16 16"><rect x="2.2" y="4.6" width="11.6" height="8" rx="1.4"/><path d="M5.6 4.6V3.4A1.2 1.2 0 016.8 2.2h2.4a1.2 1.2 0 011.2 1.2v1.2M2.2 8h11.6"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 16 16"><rect x="2.4" y="3" width="11.2" height="10.4" rx="1.4"/><path d="M2.4 6.4h11.2M5.4 1.8V4M10.6 1.8V4"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 16 16"><path d="M2.8 3.2a1.4 1.4 0 011.4-1.4h7.6a1.4 1.4 0 011.4 1.4v5.6a1.4 1.4 0 01-1.4 1.4H6.4L3.4 13V3.2z"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 16 16"><rect x="2" y="3.2" width="12" height="9.6" rx="1.4"/><path d="M2.4 4.2L8 8.6l5.6-4.4"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 16 16"><path d="M4 1.8h5.2L12.8 5.4v8a1 1 0 01-1 1H4a1 1 0 01-1-1V2.8a1 1 0 011-1z"/><path d="M9 2v3.6h3.6"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 16 16"><path d="M2.2 4.2a1.2 1.2 0 011.2-1.2h3l1.6 1.8h4.6a1.2 1.2 0 011.2 1.2v5.6a1.2 1.2 0 01-1.2 1.2H3.4a1.2 1.2 0 01-1.2-1.2V4.2z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3 8.4l3.2 3.2L13 4.8"/></symbol>
+  <symbol id="i-list" viewBox="0 0 16 16"><path d="M5.6 4.4h8M5.6 8h8M5.6 11.6h8"/><circle cx="2.9" cy="4.4" r=".8"/><circle cx="2.9" cy="8" r=".8"/><circle cx="2.9" cy="11.6" r=".8"/></symbol>
+  <symbol id="i-cog" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.7M8 12.5v1.7M1.8 8h1.7M12.5 8h1.7M3.6 3.6l1.2 1.2M11.2 11.2l1.2 1.2M12.4 3.6l-1.2 1.2M4.8 11.2l-1.2 1.2"/></symbol>
+  <symbol id="i-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.4"/><path d="M10.2 10.2L14 14"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></symbol>
+  <symbol id="i-zap" viewBox="0 0 16 16"><path d="M8.8 1.6L3.4 8.8h3.4L7.2 14.4l5.4-7.2H9.2z"/></symbol>
+  <symbol id="i-slider" viewBox="0 0 16 16"><path d="M2.4 5h6.2M11.6 5h2M2.4 11h2M7.4 11h6.2"/><circle cx="9.8" cy="5" r="1.7"/><circle cx="5.6" cy="11" r="1.7"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 16 16"><path d="M5 3l5 5-5 5"/></symbol>
+  <symbol id="i-collapse" viewBox="0 0 16 16"><path d="M10 3L5 8l5 5"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 16 16"><path d="M3.2 12.8l.5-2.6 7-7a1.5 1.5 0 012.1 2.1l-7 7z"/><path d="M9.6 3.9l2.5 2.5"/></symbol>
+  <symbol id="i-grid4" viewBox="0 0 16 16"><rect x="2.4" y="2.4" width="4.4" height="4.4" rx="1"/><rect x="9.2" y="2.4" width="4.4" height="4.4" rx="1"/><rect x="2.4" y="9.2" width="4.4" height="4.4" rx="1"/><rect x="9.2" y="9.2" width="4.4" height="4.4" rx="1"/></symbol>
+  <symbol id="i-grid9" viewBox="0 0 16 16"><circle cx="4" cy="4" r="1"/><circle cx="8" cy="4" r="1"/><circle cx="12" cy="4" r="1"/><circle cx="4" cy="8" r="1"/><circle cx="8" cy="8" r="1"/><circle cx="12" cy="8" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="8" cy="12" r="1"/><circle cx="12" cy="12" r="1"/></symbol>
+  <symbol id="i-back" viewBox="0 0 16 16"><path d="M10 3L5 8l5 5"/></symbol>
+  <symbol id="i-home" viewBox="0 0 16 16"><path d="M2.6 7L8 2.4 13.4 7v5.6a1.2 1.2 0 01-1.2 1.2H3.8a1.2 1.2 0 01-1.2-1.2z"/></symbol>
+</svg>
+
+<!-- ============ BOT 顶栏（宿主骨架） ============ -->
+<header class="chrome">
+  <button class="cbtn" title="标签页列表"><svg class="ic"><use href="#i-list"/></svg></button>
+  <button class="cbtn" id="backBtn"><svg class="ic"><use href="#i-back"/></svg></button>
+  <button class="cbtn dis"><svg class="ic" style="transform:scaleX(-1)"><use href="#i-back"/></svg></button>
+  <div class="tabsearch"><svg class="ic" style="width:12px;height:12px"><use href="#i-search"/></svg>搜索全站…<span class="kbd">⌘K</span></div>
+  <div class="tools">
+    <button class="cbtn"><svg class="ic"><use href="#i-plus"/></svg></button>
+    <button class="cbtn"><svg class="ic"><use href="#i-zap"/></svg></button>
+    <button class="cbtn"><svg class="ic"><use href="#i-chat"/></svg></button>
+    <button class="cbtn"><svg class="ic"><use href="#i-folder"/></svg></button>
+    <button class="cbtn"><svg class="ic"><use href="#i-slider"/></svg></button>
+  </div>
+  <div class="sep"></div>
+  <span class="chip-prev">Preview</span>
+  <button class="chip-lang">中文</button>
+  <button class="me"><span class="av">CY</span><svg class="ic"><use href="#i-chev"/></svg></button>
+</header>
+
+<div class="shell">
+  <!-- ============ BOT 左栏 ============ -->
+  <aside class="rail">
+    <div class="brand"><div class="mark">W</div><b>WiseGlow</b><span class="sp"></span><svg class="ic" style="width:13px;height:13px;color:#b8b8c6"><use href="#i-collapse"/></svg></div>
+    <a class="nav"><svg class="ic"><use href="#i-edit"/></svg>新对话<span class="dot"></span></a>
+    <a class="nav"><svg class="ic"><use href="#i-grid4"/></svg>工作台<span class="num">3</span></a>
+    <a class="nav"><svg class="ic"><use href="#i-cal"/></svg>日程与会议<span class="num">55</span></a>
+    <a class="nav"><svg class="ic"><use href="#i-chat"/></svg>消息<span class="num hot">99+</span></a>
+    <a class="nav"><svg class="ic"><use href="#i-mail"/></svg>邮件</a>
+    <a class="nav"><svg class="ic"><use href="#i-doc"/></svg>文档</a>
+    <div class="rsep"></div>
+    <a class="nav"><svg class="ic"><use href="#i-briefcase"/></svg>项目<span class="car"><svg class="ic"><use href="#i-chev"/></svg></span></a>
+    <a class="nav"><svg class="ic"><use href="#i-grid"/></svg>项目总览</a>
+    <a class="nav on" id="navCrm"><svg class="ic"><use href="#i-briefcase"/></svg>CRM</a>
+    <a class="nav"><svg class="ic"><use href="#i-folder"/></svg>工作<span class="car"><svg class="ic"><use href="#i-chev"/></svg></span></a>
+    <a class="nav"><svg class="ic"><use href="#i-doc"/></svg>我的内容<span class="num">5</span></a>
+    <a class="nav"><svg class="ic"><use href="#i-list"/></svg>任务<span class="num">6</span></a>
+    <div class="rsep"></div>
+    <a class="nav"><svg class="ic"><use href="#i-grid9"/></svg>更多<span class="car"><svg class="ic"><use href="#i-chev"/></svg></span></a>
+    <a class="nav"><svg class="ic"><use href="#i-cog"/></svg>设置</a>
+    <div class="grow"></div>
+    <div class="ruser"><div class="av">CY</div><div class="nm">chengyanyun</div></div>
+  </aside>
+
+  <!-- ============ 内容区 ============ -->
+  <main class="body">
+    <div class="page-h">
+      <div class="crumb">
+        <a id="crumbHome"><svg class="ic" style="width:11px;height:11px;vertical-align:-1px"><use href="#i-home"/></svg> CRM 应用首页</a>
+        <svg class="ic"><use href="#i-chev"/></svg>
+        <span>今日待办</span>
+      </div>
+      <div class="page-t">
+        <h1>今日待办</h1>
+        <span class="role-badge" id="roleBadge">…</span>
+        <span class="sub" id="pageSub">正在加载…</span>
+        <div class="sp"></div>
+        <a class="btn" id="backHome"><svg class="ic"><use href="#i-back"/></svg>返回首页</a>
+      </div>
+    </div>
+
+    <div class="stats" id="stats"></div>
+
+    <div class="filters" id="stageChips">
+      <button class="chip on" data-stage="">全部 <b id="allCount">0</b></button>
+      <div class="fsearch"><svg class="ic"><use href="#i-search"/></svg><input id="q" placeholder="搜索客户 / 项目 / 任务"></div>
+    </div>
+
+    <div class="list" id="list"></div>
+  </main>
+</div>
+
+<script>
+window.SUNFLOW_ROLE = null;   /* server 注入 */
+(function () {
+  const ROLE = (window.SUNFLOW_ROLE || 'ism').replace(/2$/, '');
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
+  const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const jget = (u) => fetch(u).then((r) => r.json());
+
+  const formUrl = (todoId) => '/role/' + ROLE + '?entry=home&todo=' + encodeURIComponent(todoId);
+  const homeUrl = '/home/' + ROLE;
+
+  let TODOS = [];
+  const state = { stage: '', q: '' };
+
+  $('#roleBadge').textContent = ROLE.toUpperCase();
+  $('#backHome').href = homeUrl;
+  $('#crumbHome').href = homeUrl;
+  $('#navCrm').href = homeUrl;
+  $('#backBtn').addEventListener('click', () => { location.href = homeUrl; });
+
+  async function boot() {
+    const d = await jget('/api/todos?role=' + ROLE);
+    TODOS = d.todos || [];
+    renderStats();
+    renderChips();
+    renderList();
+    $('#pageSub').textContent = d.count
+      ? '共 ' + d.count + ' 条 · 按 SOP 推进顺序排列，同任务按停留时长降序'
+      : (d.empty_hint || '当前没有待办');
+  }
+
+  function renderStats() {
+    const urgent = TODOS.filter((t) => (t.days || 0) >= 2).length;
+    const live = TODOS.filter((t) => t.live).length;
+    const stages = new Set(TODOS.map((t) => t.stage)).size;
+    $('#stats').innerHTML =
+      stat(TODOS.length, '全部待办') +
+      stat(urgent, '停滞 ≥ 2 天', urgent > 0) +
+      stat(stages, '涉及阶段') +
+      stat(live, '引擎实时');
+  }
+  const stat = (v, l, warn) => '<div class="stat"><div class="sv' + (warn ? ' warn' : '') + '">' + v + '</div><div class="sl">' + l + '</div></div>';
+
+  function stageGroups() {
+    const g = [];
+    TODOS.forEach((t) => { if (!g.includes(t.stage)) g.push(t.stage); });
+    return g;
+  }
+
+  function renderChips() {
+    $('#allCount').textContent = TODOS.length;
+    const box = $('#stageChips');
+    stageGroups().forEach((s) => {
+      const n = TODOS.filter((t) => t.stage === s).length;
+      const b = document.createElement('button');
+      b.className = 'chip';
+      b.dataset.stage = s;
+      b.innerHTML = esc(s.replace(/^\d+\s*/, '')) + ' <b>' + n + '</b>';
+      box.insertBefore(b, $('.fsearch'));
+    });
+    box.addEventListener('click', (e) => {
+      const c = e.target.closest('.chip');
+      if (!c) return;
+      $$('.chip', box).forEach((x) => x.classList.remove('on'));
+      c.classList.add('on');
+      state.stage = c.dataset.stage;
+      renderList();
+    });
+  }
+
+  function rowHTML(t) {
+    const risk = (t.days || 0) >= 2;
+    return '<div class="trow' + (risk ? ' risk' : '') + (t.live ? ' live-row' : '') + '" data-todo="' + esc(t.id) + '">'
+      + '<div class="tflag">' + esc(t.flag || '🚨') + '</div>'
+      + '<div class="tmain"><div class="tt1">' + esc(t.label) + (t.live ? '<span class="live-tag">LIVE</span>' : '') + '</div>'
+      + '<div class="tt2">' + esc(t.project) + ' · ' + esc(t.customer) + (t.amount ? ' · ' + esc(t.amount) : '') + (t.capacity ? ' · ' + esc(t.capacity) : '') + '</div></div>'
+      + '<div class="thint">' + esc(t.hint || '') + '<div class="meta">' + esc(t.meta || '') + (t.updated ? ' · ' + esc(t.updated) : '') + '</div></div>'
+      + '<div class="tstage"><span class="tag">' + esc(String(t.stage || '').replace(/^\d+\s*/, '')) + '</span></div>'
+      + '<div class="tdays"><div class="d' + (risk ? '' : ' calm') + '">' + (risk ? '停滞 ' + t.days + ' 天' : (t.days || 1) + ' 天') + '</div><div class="u">' + esc(t.owner || '') + '</div></div>'
+      + '<div class="tgo"><a class="btn" href="' + formUrl(t.id) + '">' + esc(t.action || '去办理') + ' →</a></div>'
+      + '</div>';
+  }
+
+  function renderList() {
+    let list = TODOS.slice();
+    if (state.stage) list = list.filter((t) => t.stage === state.stage);
+    if (state.q) list = list.filter((t) => (t.project + ' ' + t.customer + ' ' + t.label).toLowerCase().includes(state.q));
+    const box = $('#list');
+    if (!list.length) {
+      box.innerHTML = '<div class="empty-note">没有符合条件的待办</div>';
+      return;
+    }
+    /* 按阶段分组展示，保持 API 的 SOP 顺序 */
+    let html = '', lastStage = null;
+    list.forEach((t) => {
+      if (t.stage !== lastStage) {
+        lastStage = t.stage;
+        const n = list.filter((x) => x.stage === lastStage).length;
+        html += '<div class="group-t">' + esc(lastStage) + '<span class="n">' + n + ' 条</span><span class="rule"></span></div>';
+      }
+      html += rowHTML(t);
+    });
+    box.innerHTML = html;
+    $$('.trow', box).forEach((r) => r.addEventListener('click', (e) => {
+      if (e.target.closest('a')) return;
+      location.href = formUrl(r.dataset.todo);
+    }));
+  }
+
+  $('#q').addEventListener('input', (e) => { state.q = e.target.value.trim().toLowerCase(); renderList(); });
+
+  boot();
+})();
+</script>
+</body>
+</html>

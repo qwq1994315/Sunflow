@@ -1,0 +1,151 @@
+{
+  "task_key": "survey.dd",
+  "version": "routine-2026.11",
+  "node": "survey",
+  "owner_role": "IQ",
+  "title": "尽调收资",
+  "groups": [
+    {
+      "group_id": "G1",
+      "label": "项目基本信息",
+      "order": 1,
+      "fields": ["installed_capacity_mw", "roof_area_sqm", "grid_voltage_kv"]
+    },
+    {
+      "group_id": "G2",
+      "label": "用能与消纳",
+      "order": 2,
+      "fields": ["annual_consumption_kwh", "consumption_mode", "day_ratio"]
+    },
+    {
+      "group_id": "G3",
+      "label": "商务与收益",
+      "order": 3,
+      "fields": ["invest_amount_cny", "expected_irr", "payback_years"]
+    }
+  ],
+  "fields": {
+    "installed_capacity_mw": {
+      "label": "装机容量",
+      "type": "number",
+      "unit": "MWp",
+      "required": true,
+      "writable": true,
+      "fill_strategy": "ai_extract",
+      "extractable": true,
+      "key_decision": true,
+      "authority_role": "SST",
+      "synonyms": ["装机", "容量", "组件容量", "直流侧容量"],
+      "sources": ["feishu_doc", "attachment", "crm_fact"],
+      "extract_rule": { "pattern": "(\\d+(?:\\.\\d+)?)\\s*(?:MWp|兆瓦|MW)", "normalize": "to_mwp" }
+    },
+    "roof_area_sqm": {
+      "label": "屋面面积",
+      "type": "number",
+      "unit": "m²",
+      "required": true,
+      "writable": true,
+      "fill_strategy": "ai_extract",
+      "extractable": true,
+      "key_decision": true,
+      "authority_role": "SST",
+      "synonyms": ["屋顶面积", "可利用面积", "彩钢瓦面积"],
+      "sources": ["feishu_doc", "attachment"],
+      "extract_rule": { "pattern": "(\\d+(?:\\.\\d+)?)\\s*(?:㎡|平方米|平米|m2)" }
+    },
+    "grid_voltage_kv": {
+      "label": "并网电压等级",
+      "type": "number",
+      "unit": "kV",
+      "required": true,
+      "writable": true,
+      "fill_strategy": "fact_confirm",
+      "extractable": false,
+      "key_decision": false,
+      "sources": ["crm_fact"]
+    },
+    "annual_consumption_kwh": {
+      "label": "年用电量",
+      "type": "number",
+      "unit": "kWh",
+      "required": true,
+      "writable": true,
+      "fill_strategy": "ai_extract",
+      "extractable": true,
+      "key_decision": false,
+      "synonyms": ["年用电", "用电量", "年耗电量"],
+      "sources": ["feishu_doc", "feishu_msg", "attachment"]
+    },
+    "consumption_mode": {
+      "label": "消纳方式",
+      "type": "select",
+      "required": true,
+      "writable": true,
+      "fill_strategy": "ai_extract",
+      "extractable": true,
+      "key_decision": false,
+      "options": ["全额上网", "自发自用", "自发自用余电上网"],
+      "synonyms": ["消纳", "上网方式"],
+      "sources": ["feishu_doc", "feishu_msg", "attachment"]
+    },
+    "day_ratio": {
+      "label": "白天用电占比",
+      "type": "number",
+      "unit": "%",
+      "required": false,
+      "writable": true,
+      "fill_strategy": "manual",
+      "extractable": false
+    },
+    "invest_amount_cny": {
+      "label": "投资金额",
+      "type": "number",
+      "unit": "元",
+      "required": true,
+      "writable": true,
+      "fill_strategy": "skill_call",
+      "extractable": false,
+      "key_decision": true,
+      "authority_role": "IQ",
+      "compute_by": "calc.ppa"
+    },
+    "expected_irr": {
+      "label": "预期 IRR",
+      "type": "number",
+      "unit": "%",
+      "required": false,
+      "writable": true,
+      "fill_strategy": "skill_call",
+      "extractable": false,
+      "key_decision": true,
+      "authority_role": "IQ",
+      "compute_by": "calc.ppa",
+      "note": "该字段仅由 Skill 计算产出，不接受直接提取"
+    },
+    "payback_years": {
+      "label": "回收年限",
+      "type": "number",
+      "unit": "年",
+      "required": false,
+      "writable": true,
+      "fill_strategy": "skill_call",
+      "extractable": false,
+      "compute_by": "calc.ppa"
+    }
+  },
+  "conflict_policy": {
+    "priority": ["crm_fact", "feishu_doc", "attachment", "chat", "infer"],
+    "numeric_tolerance": { "expected_irr": 0.5, "installed_capacity_mw": 0.01 },
+    "on_conflict": "show_both"
+  },
+  "view_spec": {
+    "must_show": ["installed_capacity_mw", "roof_area_sqm", "expected_irr"],
+    "focus": ["annual_consumption_kwh", "consumption_mode"],
+    "max_items": 12,
+    "on_missing": "show_pending",
+    "on_empty": "show_must_show_only"
+  },
+  "data_sources": {
+    "feishu": { "chats": ["项目尽调群"], "docs": ["尽调清单"], "window_days": 30 }
+  }
+}

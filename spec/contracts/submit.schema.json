@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "crm.contracts/submit",
+  "title": "execute_action_submit — 提交与流转触发",
+  "description": "只提交已确认字段；幂等键必填；事务边界=单个子任务的一次提交，部分失败即整体失败。",
+  "request": {
+    "type": "object",
+    "required": ["project_id", "task_key", "fields", "config_version", "idempotency_key"],
+    "properties": {
+      "project_id": { "type": "string" },
+      "task_key": { "type": "string" },
+      "fields": {
+        "type": "object",
+        "description": "仅含 confirmed=true 且非空的字段；不提交空值占位",
+        "additionalProperties": {
+          "type": "object",
+          "required": ["value", "confirmed", "provenance"],
+          "properties": {
+            "value": {},
+            "confirmed": { "type": "boolean", "const": true },
+            "provenance": { "type": "string", "enum": ["real", "infer", "manual"] },
+            "source_ref": { "$ref": "source-ref.schema.json" },
+            "override_reason": { "type": "string", "description": "覆盖权威值/Skill 结果时必填" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "comment": { "type": "string", "description": "表单含 decision 字段且 reject 时必填，不允许空驳回" },
+      "decision": { "type": "string", "enum": ["approve", "reject"], "description": "表单含 decision 字段时必填；仅审批权角色可写" },
+      "config_version": { "type": "string" },
+      "idempotency_key": { "type": "string", "description": "幂等键 = project_id + task_key + session_id" }
+    },
+    "additionalProperties": false
+  },
+  "response": {
+    "type": "object",
+    "required": ["record_id", "status"],
+    "properties": {
+      "record_id": { "type": "string" },
+      "status": { "type": "string" },
+      "gate_event": { "type": ["string", "null"], "description": "触发的门禁事件" },
+      "next_tasks": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "task_key": { "type": "string" },
+            "owner_role": { "type": "string" },
+            "title": { "type": "string" }
+          }
+        },
+        "description": "CRM 按 owner_role 自动派发的下游任务；本产品不自行派发"
+      }
+    },
+    "additionalProperties": false
+  },
+  "errors": [
+    { "code": "WS_409", "when": "任务已被他人办结", "client": "「该任务已由 X 办结，你的修改未提交」，表单保留只读" },
+    { "code": "WS_422", "when": "必填字段未确认", "client": "高亮未确认字段，不提交" },
+    { "code": "WS_423", "when": "同一任务有进行中提交", "client": "按钮锁定显示「提交中」" },
+    { "code": "WS_503", "when": "CRM 写回失败", "client": "保留表单状态，重试沿用同一幂等键" }
+  ],
+  "x-rules": [
+    "decision=reject：任务退回上一节点，comment 必填",
+    "写回成功后由 CRM 触发状态迁移 + 门禁事件 + 下游派发",
+    "同幂等键重复提交返回首次结果，record_id 不变",
+    "门禁事件发送失败：任务标记「已办结 · 流转待重试」，后台补偿"
+  ]
+}

@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<!-- 开发探针：生成报价单页「报价方案（进页空白）→ 启用 S02 出三套 → 采纳代入 4 项 → 生成报价单 → 提交」 -->
+<html lang="zh-CN"><head><meta charset="UTF-8"><title>quote.generate probe</title></head>
+<body>
+<iframe id="f" style="width:1280px;height:900px"></iframe>
+<pre id="log"></pre>
+<script>
+const log = m => document.getElementById("log").textContent += "PROBE " + m + "\n";
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const URL = "/role/iq?entry=home&todo=proj-xinyuan%3Aquote.generate";
+/* 截屏模式：?shot=entry|wake|adopt|ready|done|dirty —— 把页面停在指定状态，供人工目视检查 */
+const SHOT = new URLSearchParams(location.search).get("shot");
+const EDIT = ["装机容量 (kWp)", "首年总发电量 (kWh)", "PPA 售电电价 (EUR/MWh)", "CAPEX 项目开发费用 (EUR)"];
+const rowOf = (D, nm) => [...D.querySelectorAll(".rg-item")].find(r => r.dataset.rname === nm);
+const pick = (D, nm) => {
+  const it = rowOf(D, nm);
+  if (!it) return "—";
+  const fv = it.querySelector(".fv");
+  if (fv) return fv.value;
+  const lk = it.querySelector(".fv-lock .lk-v");
+  if (lk) return lk.textContent.trim();
+  const chips = it.querySelectorAll(".up-files .file-chip");
+  return chips.length ? [...chips].map(c => (c.querySelector(".fc-name") || {}).textContent).join(",") : "—";
+};
+const val = (D, nm) => {
+  const it = rowOf(D, nm);
+  return it ? ((it.querySelector(".rr-val") || {}).textContent || "").trim() : "—";
+};
+const genBar = D => D.querySelector(".q-gen");
+(async () => {
+  const f = document.getElementById("f");
+  if (SHOT) {
+    document.getElementById("log").style.display = "none";
+    document.body.style.margin = "0";
+    f.style.cssText = "width:100vw;height:2200px;border:0;display:block";
+  }
+  const load = async () => {
+    f.src = "about:blank"; await sleep(250); f.src = URL;
+    await sleep(3600);
+    return f.contentWindow;
+  };
+  const wake = async (D) => {
+    D.querySelector('[data-act="skill-run"]')?.click();
+    await sleep(1500);
+  };
+  const adopt = async (D, id) => {
+    D.querySelector('.as-sch-adopt[data-scheme="' + id + '"]')?.click();
+    await sleep(1300);
+  };
+  const gen = async (D) => {
+    D.querySelector('[data-act="genquote"]')?.click();
+    await sleep(1800);
+  };
+  /* 改一个参数输入框的值（模拟人手动改），触发 input 事件 */
+  const setVal = async (D, nm, v) => {
+    const it = rowOf(D, nm);
+    if (!it) return;
+    const row = it.querySelector(".ready-row");
+    if (row && !row.hidden) { row.click(); await sleep(300); }
+    const inp = it.querySelector(".fv");
+    if (!inp) return;
+    inp.value = v;
+    inp.dispatchEvent(new inp.ownerDocument.defaultView.Event("input", { bubbles: true }));
+    await sleep(300);
+  };
+  if (SHOT) {
+    const W = await load(); const D = W.document;
+    if (SHOT === "wake") await wake(D);
+    else if (SHOT === "adopt") { await wake(D); await adopt(D, "customer"); }
+    else if (SHOT === "ready") { await wake(D); await adopt(D, "customer"); }
+    else if (SHOT === "done") { await wake(D); await adopt(D, "customer"); await gen(D); }
+    else if (SHOT === "dirty") {
+      await wake(D); await adopt(D, "customer"); await gen(D);
+      await setVal(D, "CAPEX 项目开发费用 (EUR)", "210000");
+    }
+    return;
+  }
+
+  /* A. 进入态：一张「报价方案」卡、4 项空白；无「代入项」卡；技能卡待启用 */
+  let W = await load(); let D = W.document;
+  log("A1 待办卡=" + [...D.querySelectorAll(".stall-card[data-todo]")].map(c =>
+    (c.querySelector(".stall-title") || {}).textContent + "/" + (c.querySelector(".tag-node") || {}).textContent).join(" ; "));
+  const rows = [...D.querySelectorAll(".rg-item")].map(r => r.dataset.rname);
+  const cardNames = [...D.querySelectorAll(".v3-dcard .dt")].map(x => x.textContent.trim());
+  log("A2 卡片数=" + cardNames.length + " 卡名=" + cardNames.join(" | ") +
+    " 只有报价方案卡=" + (cardNames.length === 1 && cardNames[0] === "报价方案"));
+  log("A3 字段=" + rows.join(" | "));
+  log("A4 四项有输入框=" + EDIT.every(n => !!rowOf(D, n)?.querySelector(".fv")) +
+    " 且都为空=" + EDIT.every(n => pick(D, n) === ""));
+  log("A5 空值占位=" + EDIT.map(n => (rowOf(D, n)?.querySelector(".fv") || {}).placeholder).join("/"));
+  log("A6 等待条=" + ((genBar(D) || {}).className || "-") + " 文案=" +
+    ((genBar(D) || {}).textContent || "-").replace(/\s+/g, " ").trim() +
+    " 无生成按钮=" + !D.querySelector('[data-act="genquote"]'));
+  log("A7 进页待启用=" + !!D.querySelector(".ai-skill.as-dormant") +
+    " 未输出方案=" + !D.querySelector(".as-sch") +
+    " 按钮=" + ((D.querySelector('[data-act="skill-run"]') || {}).textContent || "-").trim());
+  const card0 = D.querySelector(".v3-dcard"), sk0 = D.querySelector(".ai-skill");
+  log("A8 技能卡在表单之后=" + !!(card0 && sk0 &&
+    (card0.compareDocumentPosition(sk0) & Node.DOCUMENT_POSITION_FOLLOWING)));
+  log("A9 提交按钮=" + ((D.querySelector('[data-act="confirm"]') || {}).textContent || "-").trim() +
+    " 项数统计=" + ((D.querySelector(".v3-foot .hint") || {}).textContent || "-").trim());
+
+  /* A10. 4 项还空着就提交 → 被拦，不产生归档 */
+  D.querySelector('[data-act="confirm"]')?.click();
+  await sleep(2500);
+  D = W.document;
+  log("A10 空表单提交被拦=" + !D.querySelector(".v3-arch") + " 提示=" +
+    ((D.querySelector(".toast, .as-toast") || {}).textContent || "-").trim());
+
+  /* B. 点「启用」→ 三套方案（方案值 / 计算依据 / 待确认项） */
+  await wake(D);
+  log("B1 点启用后方案卡=" + D.querySelectorAll(".as-sch").length +
+    " 标题=" + ((D.querySelector(".as-t") || {}).textContent || "-"));
+  log("B2 方案名=" + [...D.querySelectorAll(".as-sch-name")].map(x => x.textContent.trim()).join(" | "));
+  log("B3 每套方案值行=" + [...D.querySelectorAll(".as-sch")].map(c => c.querySelectorAll(".as-sv").length).join(","));
+  log("B4 每套计算依据=" + [...D.querySelectorAll(".as-sch")].map(c =>
+    (c.querySelector(".sec-basis ul") || {}).children.length).join(","));
+  log("B5 每套待确认项=" + [...D.querySelectorAll(".as-sch")].map(c =>
+    (c.querySelector(".sec-issues ul") || {}).children.length).join(","));
+  log("B6 推荐标记=" + ((D.querySelector(".as-sch.rec .as-sch-tag") || {}).textContent || "-") +
+    " 得分=" + [...D.querySelectorAll(".as-sch-score")].map(x => x.textContent.trim()).join("/"));
+  log("B7 依据样例=" + ((D.querySelector(".sec-basis li") || {}).textContent || "-"));
+  log("B8 共用口径=" + D.querySelectorAll(".as-sch-common .as-scc").length);
+  log("B9 公共待确认项=" + D.querySelectorAll(".as-issues .as-issue").length);
+  log("B10 边界=" + ((D.querySelector(".as-bound") || {}).textContent || "-").trim());
+  log("B11 采纳按钮=" + [...D.querySelectorAll(".as-sch-adopt")].map(b => b.textContent.trim()).join(" | "));
+  const hs = [...D.querySelectorAll(".as-sch")].map(c => Math.round(c.getBoundingClientRect().height));
+  const bs = [...D.querySelectorAll(".as-sch-adopt")].map(b => Math.round(b.getBoundingClientRect().top));
+  log("B12 卡片等高=" + (new Set(hs).size === 1) + " (" + hs.join(",") + ") 按钮对齐=" +
+    (new Set(bs).size === 1) + " (" + bs.join(",") + ")");
+  log("B13 未采纳前 4 项仍空=" + EDIT.every(n => pick(D, n) === "") +
+    " 等待条=" + ((genBar(D) || {}).className || "-"));
+
+  /* C. 采纳「客户友好方案」→ 4 项被方案值代入，出现「生成报价单」 */
+  await adopt(D, "customer");
+  log("C1 代入 4 项=" + EDIT.map(n => pick(D, n)).join(" / "));
+  log("C2 生成按钮=" + ((D.querySelector('[data-act="genquote"]') || {}).textContent || "-").trim() +
+    " 提示=" + ((genBar(D) || {}).textContent || "-").replace(/\s+/g, " ").trim());
+  log("C3 报价单文件行未出现=" + !rowOf(D, "报价单文件"));
+  log("C4 采用态=" + [...D.querySelectorAll(".as-sch.picked")].map(c => c.dataset.sch).join(","));
+  log("C5 字段溯源=" + ((rowOf(D, "PPA 售电电价 (EUR/MWh)")?.querySelector(".rr-src") || {}).dataset || {}).src);
+
+  /* C6. 4 项齐了但还没生成报价单 → 提交仍被拦 */
+  D.querySelector('[data-act="confirm"]')?.click();
+  await sleep(2500);
+  D = W.document;
+  log("C6 未生成就提交被拦=" + !D.querySelector(".v3-arch") + " 提示=" +
+    ((D.querySelector(".toast, .as-toast") || {}).textContent || "-").trim());
+
+  /* D. 点「生成报价单」→ 报价单文件出现 */
+  const nameBefore = ((genBar(D) || {}).textContent || "");
+  await gen(D);
+  D = W.document;
+  log("D1 文件行=" + val(D, "报价单文件") + " 行内文件名=" +
+    ((rowOf(D, "报价单文件")?.querySelector(".rr-val") || {}).textContent || "-"));
+  log("D2 生成后落款=" + ((genBar(D) || {}).className || "-") + " 按钮=" +
+    ((D.querySelector('[data-act="genquote"]') || {}).textContent || "-").trim() +
+    " 提示含口径=" + /报价将使用当前已采用的测算方案/.test(nameBefore));
+  log("D3 文件元信息=" + ((genBar(D)?.querySelector(".qg-meta") || {}).textContent || "-"));
+
+  /* E. 改选「公司友好方案」→ 4 项跟着换，旧报价单作废 */
+  await adopt(D, "company");
+  D = W.document;
+  log("E1 改选后 4 项=" + EDIT.map(n => pick(D, n)).join(" / "));
+  log("E2 旧文件已清=" + !rowOf(D, "报价单文件") + " 落款=" + ((genBar(D) || {}).className || "-") +
+    " 提示=" + ((genBar(D) || {}).textContent || "-").replace(/\s+/g, " ").trim());
+  await gen(D);
+  D = W.document;
+  log("E3 重新生成后文件名=" + val(D, "报价单文件"));
+
+  /* F. 改参数 → 按钮变「重新测算」→ 重算后方案跟着变，报价单需重出 */
+  await setVal(D, "CAPEX 项目开发费用 (EUR)", "210000");
+  const rb2 = D.querySelector(".as-rerun");
+  log("F1 改参数后按钮=" + ((rb2 || {}).textContent || "-").trim() + " 可点=" +
+    !!(rb2 && rb2.classList.contains("dirty")));
+  const irrBefore = ((D.querySelector('.as-sch[data-sch="company"] .as-sv:nth-child(4)') || {}).textContent || "-");
+  D.querySelector(".as-rerun")?.click();
+  await sleep(2200);
+  D = W.document;
+  log("F2 重算后方案 IRR 行=" + ((D.querySelector('.as-sch[data-sch="company"] .as-sv:nth-child(4)') || {}).textContent || "-") +
+    " (重算前 " + irrBefore + ")");
+  log("F3 CAPEX 保留=" + pick(D, "CAPEX 项目开发费用 (EUR)") + " 采用态=" +
+    [...D.querySelectorAll(".as-sch.picked")].map(c => c.dataset.sch).join(","));
+
+  /* G. 生成后提交 → 归档留下报价单文件与方案卡 */
+  await gen(D);
+  D.querySelector('[data-act="confirm"]')?.click();
+  await sleep(5200);
+  D = W.document;
+  log("G1 已归档=" + !!D.querySelector(".v3-arch") + " 归档含文件=" +
+    /报价单-新元精密-公司友好方案-v1\.pdf/.test((D.querySelector(".v3-sum") || {}).textContent || "") +
+    " 归档含方案卡=" + !!D.querySelector(".as-sch"));
+  log("G2 归档摘要含方案值=" + /112|104|96/.test((D.querySelector(".v3-sum") || {}).textContent || ""));
+
+  /* M. 不启用技能、直接手填 4 项 → 也能生成报价单（不逼着人必须先采纳方案） */
+  W = await load(); D = W.document;
+  log("M1 手填前落款=" + ((genBar(D) || {}).dataset || {}).gen);
+  for (const [n, v] of [["装机容量 (kWp)", "300"], ["首年总发电量 (kWh)", "300000"],
+                        ["PPA 售电电价 (EUR/MWh)", "100"], ["CAPEX 项目开发费用 (EUR)", "150000"]]) {
+    await setVal(D, n, v);
+  }
+  D = W.document;
+  log("M2 手填四项后出按钮=" + !!D.querySelector('[data-act="genquote"]') +
+    " 落款=" + ((genBar(D) || {}).dataset || {}).gen +
+    " 提示=" + ((genBar(D) || {}).textContent || "-").replace(/\s+/g, " ").trim());
+  await gen(D);
+  D = W.document;
+  log("M3 无方案生成=" + val(D, "报价单文件") + " 元信息=" +
+    ((genBar(D)?.querySelector(".qg-meta") || {}).textContent || "-"));
+
+  /* H. 三档宽度：无横向溢出（1080 以下三列落单列） */
+  for (const w of [1440, 1280, 1080]) {
+    f.style.width = w + "px";
+    W = await load(); D = W.document;
+    await wake(D);
+    const de = D.documentElement;
+    log("H" + w + " 溢出=" + (de.scrollWidth > de.clientWidth + 1) +
+      " (" + de.scrollWidth + "/" + de.clientWidth + ") 方案列数=" +
+      (W.getComputedStyle(D.querySelector(".as-sch-grid")).gridTemplateColumns || "").split(" ").length);
+  }
+  log("PROBE DONE");
+})();
+</script>
+</body></html>

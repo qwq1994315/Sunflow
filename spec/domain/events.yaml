@@ -1,0 +1,29 @@
+# 埋点与审计事件表
+# 审计留存：结构化事件保留 1 年；不含原文，只含 ref_id 与摘要
+# 事件名必须带 crm. 前缀注册（AGENTS.md §7-1）
+
+events:
+  - { name: task_open,          trigger: 进入办理页,         fields: [project_id, task_key, role, config_version], use: 漏斗起点 }
+  - { name: view_rendered,      trigger: 看板渲染完成,       fields: [字段数, must_show命中数, 耗时], use: 看板指标 }
+  - { name: draft_ready,        trigger: 草稿生成完成,       fields: [字段数, real/infer分布, 耗时], use: 预填覆盖率 }
+  - { name: field_modified,     trigger: 用户改值,           fields: [字段, 原值档位, 新值], use: 人工修改率 }
+  - { name: field_ignored,      trigger: 用户忽略,           fields: [字段, 原档位], use: 提取质量 }
+  - { name: conflict_shown,     trigger: 冲突展示,           fields: [字段, 冲突类型], use: 冲突率 }
+  - { name: conflict_resolved,  trigger: 冲突解决,           fields: [字段, 最终值, 放弃值], use: 消解策略有效性 }
+  - { name: action_rejected,    trigger: 越权动作被丢弃,     fields: [动作, agent, 字段], use: 提示词失效预警, alert: 单日超阈值告警 }
+  - { name: schema_violation,   trigger: 模型输出结构被丢弃, fields: [违规类型, diff摘要], use: 模型稳定性, alert: 超阈值告警 }
+  - { name: submit,             trigger: 提交成功,           fields: [record_id, task_key, 耗时], use: 转化率 }
+  - { name: submit_failed,      trigger: 提交失败,           fields: [错误码, 阶段], use: 稳定性, alert: 失败率>2%告警 }
+  - { name: degraded,           trigger: 降级触发,           fields: [级别, 原因, 模块], use: 可用性, alert: "L3/L4 实时告警" }
+  - { name: data_access,        trigger: 访问外部数据源,     fields: [数据源, 窗口, 条数], use: 合规审计, alert: 批量异常时告警 }
+  - { name: fact_payload_large, trigger: 事实包超 512KB,     fields: [project_id, payload_bytes], use: 权限配置预警 }
+  - { name: override,           trigger: 覆盖权威值,         fields: [字段, 原值, 新值, 理由], use: 风控, alert: 财务红线类实时告警 }
+
+alerting_summary:
+  - { event: override,            policy: 逐条记录，财务红线类实时告警 }
+  - { event: conflict_resolved,   policy: 周报统计 }
+  - { event: submit_failed,       policy: 失败率 >2% 告警 }
+  - { event: degraded,            policy: L3/L4 实时告警 }
+  - { event: action_rejected,     policy: 单日超阈值告警（模型提示词可能失效） }
+  - { event: schema_violation,    policy: 超阈值告警 }
+  - { event: data_access,         policy: 批量异常时告警 }

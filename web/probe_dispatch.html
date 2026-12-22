@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8"><title>分配踏勘人员 · 派单接单回归</title>
+<style>html,body{margin:0;background:#fff}body{font:12px/1.5 ui-monospace,monospace}
+#log{position:fixed;left:0;top:0;width:440px;height:100%;overflow:auto;padding:10px;box-sizing:border-box;background:#fff;border-right:1px solid #ddd;white-space:pre-wrap;z-index:9}
+#fr{position:absolute;left:440px;top:0;border:0}</style>
+</head><body>
+<pre id="log">PROBE boot</pre>
+<iframe id="fr"></iframe>
+<script>
+/* 分配踏勘人员（IQ）→ 踏勘接单（SST）的回归：
+   单模块表单 / 无阶段任务步骤条 / 9 项字段与控件形态 / 派单后待办仍在 / 接单后待办消失。
+   shot=form|dispatched|accept 出图模式。 */
+const SHOT = /[?&]shot/.test(location.search);
+const SHOT_KIND = (location.search.match(/shot=(\w+)/) || [])[1] || "";
+const W0 = SHOT ? innerWidth : innerWidth - 440, H0 = innerHeight;
+const fr = document.getElementById("fr");
+fr.style.width = W0 + "px"; fr.style.height = H0 + "px";
+if (SHOT) { document.getElementById("log").style.display = "none"; fr.style.left = "0"; }
+const log = [];
+let pass = 0, fail = 0;
+function say(s) { log.push(s); document.getElementById("log").textContent = log.join("\n"); }
+function chk(cond, name, extra) { cond ? pass++ : fail++; say((cond ? "PASS " : "FAIL ") + "PROBE " + name + (extra ? " · " + extra : "")); }
+const D = () => fr.contentDocument;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function waitFor(fn, ms) { const t0 = Date.now(); while (Date.now() - t0 < (ms || 12000)) { try { if (fn()) return true; } catch (e) {} await sleep(150); } return false; }
+function nav(url) { return new Promise((res) => { fr.addEventListener("load", () => res(), { once: true }); fr.src = url; }); }
+const txt = (el) => (el ? el.textContent.replace(/\s+/g, " ").trim() : "");
+const secs = () => [...D().querySelectorAll(".v3-sec")];
+const rows = () => [...D().querySelectorAll(".v3-sec .rg-item")];
+const names = () => rows().map((r) => r.dataset.rname).filter(Boolean);
+const foot = () => txt(D().querySelector(".v3-foot"));
+const confirmBtn = () => D().querySelector('[data-act="confirm"]');
+const bar = () => D().querySelector(".dp-bar");
+
+async function resetAll() { try { await fetch("/api/dispatch/reset", { method: "POST" }); } catch (e) {} }
+async function todosOf(role) {
+  const r = await fetch("/api/todos?role=" + role).then((x) => x.json()).catch(() => null);
+  return (r && r.todos) || [];
+}
+async function dispatchOf() {
+  const r = await fetch("/api/dispatch/proj-weisheng").then((x) => x.json()).catch(() => null);
+  return r && r.dispatch;
+}
+
+async function boot() {
+  await resetAll();
+
+  /* ── 1. IQ 侧：待办名称 + 单模块表单 ── */
+  const iq0 = await todosOf("iq");
+  const ws = iq0.find((t) => t.project_id === "proj-weisheng");
+  chk(!!ws && ws.label === "分配踏勘人员", "IQ 待办第二条是「分配踏勘人员」", ws ? ws.label : "缺失");
+
+  await nav("/role/iq?entry=home&todo=proj-weisheng%3Asurvey.assign");
+  await waitFor(() => secs().length > 0, 20000);
+  await sleep(900);
+  if (SHOT && SHOT_KIND === "form") { document.title = "shot ready"; return; }
+
+  chk(secs().length === 1, "只有一个模块（不再有三段串行）", "secs=" + secs().length);
+  /* 只看这张表单卡：左栏待办 / 聊天 / 隐藏的任务上下文浮层里出现这些词不算「表单模块」 */
+  const body = txt(D().querySelector(".v3-sec"));
+  chk(!/本节点\s*·\s*阶段任务/.test(body), "没有「本节点 · 阶段任务」步骤条");
+  chk(!/维护踏勘结果/.test(body), "没有「维护踏勘结果」模块");
+  chk(!/尽调收资/.test(body), "没有「尽调收资」模块");
+  chk(/分配踏勘人员/.test(body), "标题是「分配踏勘人员」");
+
+  const n = names();
+  const want = ["踏勘执行方式", "踏勘人员", "计划进场日期", "计划完成日期", "进场安排与资源说明",
+    "现场对接人", "是否需无人机航拍", "接单状态", "拒单原因"];
+  chk(want.every((x) => n.includes(x)), "9 项字段齐全", JSON.stringify(n));
+
+  const byName = (x) => rows().find((r) => r.dataset.rname === x);
+  const fldOf = (x) => { const r = byName(x); return r && r.querySelector(".fld"); };
+  chk(!!fldOf("踏勘执行方式") && !!fldOf("踏勘执行方式").querySelector("select.fv-sel"), "踏勘执行方式是下拉框");
+  chk(!!fldOf("踏勘人员") && !!fldOf("踏勘人员").querySelector(".fv-person"), "踏勘人员是可搜索选择框");
+  chk(!!fldOf("计划进场日期") && !!fldOf("计划进场日期").querySelector('input[type="date"]'), "计划进场日期是日期控件");
+  chk(!!fldOf("是否需无人机航拍") && !!fldOf("是否需无人机航拍").querySelector("select.fv-sel"), "无人机航拍是下拉");
+  const acc = fldOf("接单状态"), rej = fldOf("拒单原因");
+  chk(!!acc && !!acc.querySelector("select[disabled]"), "接单状态只读（未派单为空）");
+  chk(!acc || !acc.querySelector("select").value, "接单状态派单前是空的");
+  chk(!!rej && !!rej.querySelector("input[disabled]"), "拒单原因只读且为空");
+  chk(/派单/.test(txt(confirmBtn())), "底部按钮是「派单」", txt(confirmBtn()));
+  chk(/共 9 项/.test(foot()), "底部统计为 9 项", foot());
+  chk(!bar(), "未派单时没有状态条");
+
+  /* 执行方式下拉里只有「自有人员 / 本地合作伙伴」 */
+  const modeOpts = [...fldOf("踏勘执行方式").querySelectorAll("select.fv-sel option")].map((o) => o.value);
+  chk(modeOpts.join("/") === "自有人员/本地合作伙伴", "执行方式两个选项", modeOpts.join("/"));
+
+  /* 人员下拉：输入关键词能过滤 */
+  const pin = fldOf("踏勘人员").querySelector(".fv-person");
+  pin.focus();
+  pin.value = "本地";
+  pin.dispatchEvent(new (pin.ownerDocument.defaultView.Event)("input", { bubbles: true }));
+  await sleep(200);
+  const pop = pin.closest(".fv-people").querySelector(".pp-pop");
+  const popItems = [...pop.querySelectorAll(".pp-opt")].map((b) => b.dataset.name);
+  chk(popItems.length >= 2 && popItems.every((x) => /本地/.test(x)), "人员下拉可按关键词搜索", JSON.stringify(popItems));
+  chk(!pop.hidden, "人员候选面板已展开");
+
+  /* ── 2. 派单：任务仍是处理中 ── */
+  pin.value = "赵工";
+  pin.dispatchEvent(new (pin.ownerDocument.defaultView.Event)("input", { bubbles: true }));
+  await sleep(150);
+  pin.blur();
+  confirmBtn().click();
+  const gotBar = await waitFor(() => !!bar(), 12000);
+  chk(gotBar, "派单后出现派单状态条");
+  chk(/等待/.test(txt(bar())), "状态条显示「等待接单」", txt(bar()));
+  chk(/重新派单/.test(txt(confirmBtn())), "按钮变为「重新派单」", txt(confirmBtn()));
+  const st1 = await dispatchOf();
+  chk(!!st1 && st1.status === "待接单", "后端状态=待接单", st1 && st1.status);
+  chk(!!st1 && st1.person === "赵工", "派单人员已保存", st1 && st1.person);
+  const iq1 = await todosOf("iq");
+  chk(iq1.some((t) => t.id === "proj-weisheng:survey.assign"), "派单后 IQ 待办仍在（处理中）");
+  const iqWs = iq1.find((t) => t.id === "proj-weisheng:survey.assign");
+  chk(!!iqWs && /已派单/.test(iqWs.meta), "待办文案变成已派单待接单", iqWs && iqWs.meta);
+  const stt = await todosOf("sst");
+  chk(stt.some((t) => t.task === "survey.accept"), "踏勘人员侧出现「踏勘接单」待办");
+
+  if (SHOT && SHOT_KIND === "dispatched") { document.title = "shot ready"; return; }
+
+  /* ── 3. SST 接单：IQ 待办消失 ── */
+  await nav("/role/sst?entry=home&todo=proj-weisheng%3Asurvey.accept");
+  await waitFor(() => secs().length > 0, 20000);
+  await sleep(900);
+  const sstBody = txt(D().body);
+  chk(/维护踏勘结果/.test(sstBody) && /待接单/.test(sstBody), "接单页标题是「维护踏勘结果 · 待接单」", txt(D().querySelector("#wsTitle")));
+  chk(/接单/.test(txt(D().querySelector("#wsTitle"))) || /待接单/.test(txt(D().querySelector("#wsTag"))), "页头标签是待接单", txt(D().querySelector("#wsTag")));
+  chk(!!D().querySelector('[data-act="reject"]'), "接单页有「拒单」入口");
+  chk(/接单/.test(txt(confirmBtn())) && !/已接单/.test(txt(confirmBtn())), "主按钮是「接单」", txt(confirmBtn()));
+  if (SHOT && SHOT_KIND === "accept") { document.title = "shot ready"; return; }
+
+  confirmBtn().click();
+  const okBar = await waitFor(() => bar() && bar().classList.contains("ok"), 12000);
+  chk(okBar, "接单后状态条转为已接单");
+  const st2 = await dispatchOf();
+  chk(!!st2 && st2.status === "已接单", "后端状态=已接单", st2 && st2.status);
+  const iq2 = await todosOf("iq");
+  chk(!iq2.some((t) => t.id === "proj-weisheng:survey.assign"), "接单后 IQ 的派单待办消失");
+  const sst2 = await todosOf("sst");
+  chk(sst2.some((t) => t.task === "survey.result"), "踏勘人员转入「维护踏勘结果」", JSON.stringify(sst2.map((t) => t.label)));
+
+  /* 派单/接单不产生横向溢出 */
+  const de = D().documentElement;
+  chk(de.scrollWidth <= de.clientWidth + 1, "接单页无整页横向溢出", de.scrollWidth + " vs " + de.clientWidth);
+
+  await resetAll();
+  say("RESULT pass=" + pass + " fail=" + fail);
+  document.title = "done " + pass + "/" + (pass + fail);
+}
+
+boot().catch((e) => { say("ERR " + (e && e.message)) + say(String(e)); document.title = "err"; });
+</script>
+</body></html>

@@ -1,0 +1,84 @@
+<!doctype html><meta charset="utf-8"><title>expand probe</title>
+<body style="margin:0">
+<style>#log{font:12px/1.6 monospace;white-space:pre-wrap;margin:0;padding:6px 10px;height:140px;overflow:auto;background:#fafafa}</style>
+<pre id="log"></pre>
+<iframe id="fr" style="width:1440px;height:733px;border:0;display:block"></iframe>
+<script>
+const Q = new URLSearchParams(location.search);
+const SHOT = Q.has("shot");
+const PRE = Q.has("open") ? "open" : "";
+if (Q.has("hide")) { const lg = document.getElementById("log"); lg.style.display = "none"; }
+let pass = 0, fail = 0;
+const say = (s) => document.getElementById("log").textContent += s + "\n";
+function chk(cond, name, extra) { cond ? pass++ : fail++; say((cond ? "PASS " : "FAIL ") + "PROBE " + name + (extra ? " · " + extra : "")); }
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const fr = document.getElementById("fr");
+const D = () => fr.contentDocument, W = () => fr.contentWindow;
+async function waitFor(fn, ms) { const t = Date.now(); while (Date.now() - t < ms) { try { if (fn()) return true; } catch (e) {} await sleep(120); } return false; }
+function cols() {
+  const s = D().querySelector(".shell");
+  return W().getComputedStyle(s).gridTemplateColumns.split(" ").filter(Boolean);
+}
+const w = (el) => el ? Math.round(el.getBoundingClientRect().width) : -1;
+
+let running = false;
+fr.addEventListener("load", async () => {
+  if (fr.src.indexOf("/role/") < 0 || running) return;
+  running = true;
+  try {
+    await waitFor(() => D().querySelector(".hub-host"), 20000);
+    await sleep(700);
+    const shell = D().querySelector(".shell");
+    chk(cols().length === 3, "初始三栏（轨道 / 工作区 / 对话）", cols().join(" | "));
+    const ws0 = w(D().querySelector(".ws"));
+
+    /* ① 全屏工作区 */
+    D().getElementById("wsExpand").click();
+    await sleep(500);
+    chk(shell.classList.contains("rail-off") && shell.classList.contains("chat-off"), "点⛶ 进入全屏态（两栏收起）");
+    chk(cols().length === 1, "全屏态只剩一列（不再套三列模板）", cols().join(" | "));
+    const ws1 = w(D().querySelector(".ws"));
+    chk(ws1 > ws0 * 1.2, "全屏后工作区明显变宽", ws0 + " → " + ws1 + "px");
+    chk(ws1 >= Math.round(w(shell) * 0.95), "工作区基本占满窗口", ws1 + " / " + w(shell));
+    chk(W().getComputedStyle(D().querySelector(".rail")).display === "none", "全屏态左轨已隐藏");
+    chk(W().getComputedStyle(D().querySelector(".chat")).display === "none", "全屏态对话已隐藏");
+    const q1 = w(D().querySelector(".hub-queue"));
+    chk(q1 > ws1 * 0.55, "全屏态队列拿到足够宽度（没被挤成竖条）", q1 + "px");
+    const hi = D().querySelector(".hub-hi-t");
+    chk(hi && hi.getBoundingClientRect().height < 40, "问候标题没有被挤成竖排", hi ? Math.round(hi.getBoundingClientRect().height) + "px" : "无");
+    if (SHOT) { document.title = "shot ready"; return; }
+
+    /* ② 全屏态唤回对话：两列，工作区仍然宽 */
+    D().getElementById("chatHandle").click();
+    await sleep(500);
+    chk(cols().length === 2, "全屏唤回对话 → 两列", cols().join(" | "));
+    const ws2 = w(D().querySelector(".ws"));
+    chk(ws2 > w(shell) * 0.6, "唤回对话后工作区仍占大头", ws2 + " / " + w(shell));
+    chk(w(D().querySelector(".chat")) >= 330, "对话宽度回到 340px 档", w(D().querySelector(".chat")) + "px");
+
+    /* ③ 再点⛶：重新进入全屏（唤回对话时 global 已复位），④ 再点才真正退出 */
+    D().getElementById("wsExpand").click();
+    await sleep(400);
+    chk(cols().length === 1, "再次⛶ 重新进入全屏", cols().join(" | "));
+    D().getElementById("wsExpand").click();
+    await sleep(500);
+    chk(cols().length === 3, "退出全屏恢复三栏", cols().join(" | "));
+    chk(w(D().querySelector(".rail")) >= 60, "左轨恢复为图标轨道", w(D().querySelector(".rail")) + "px");
+
+    /* ⑤ 只收对话（不进入全屏）：两列，轨道 + 工作区 */
+    D().getElementById("chatFold").click();
+    await sleep(400);
+    chk(cols().length === 2, "只收对话 → 两列", cols().join(" | "));
+    chk(w(D().querySelector(".ws")) > 1000, "只收对话时工作区吃满剩余宽度", w(D().querySelector(".ws")) + "px");
+
+    /* ⑥ 唤回对话：回到三栏 */
+    D().getElementById("chatHandle").click();
+    await sleep(400);
+    chk(cols().length === 3, "唤回对话 → 回到三栏", cols().join(" | "));
+
+    say("RESULT pass=" + pass + " fail=" + fail);
+  } catch (e) { fail++; say("FAIL PROBE 异常 " + (e && e.stack || e)); }
+});
+fr.src = "/role/" + (Q.get("r") || "ism2");
+</script>
+</body></html>

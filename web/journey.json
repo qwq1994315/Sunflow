@@ -1,0 +1,2869 @@
+{
+ "meta": {
+  "title": "SunFlow AI-Native · 工程验证",
+  "engine": "LangGraph StateGraph + interrupt() HITL + MemorySaver",
+  "sop_template": "商机-意大利_车棚_SOP V18"
+ },
+ "pre_nodes": [
+  {
+   "node": "lead",
+   "label": "录入线索",
+   "owner": "市场人员（MKT）",
+   "owner_role": "MKT",
+   "intro": "已打开「录入线索」节点，由 市场人员（MKT） 负责。规则库产出：静默填充 6 项，AI 建议 3 项待确认，3 项无数据源需手动录入。每项预填均带来源溯源，可点开原始记录核对。",
+   "fields": [
+    {
+     "field": "channel",
+     "label": "渠道来源",
+     "node": "lead",
+     "type": "select",
+     "required": true,
+     "value": "展会",
+     "mode": "silent",
+     "provenance": {
+      "ref_id": "CARD-001",
+      "kind": "ocr",
+      "title": "L. Ferrari · 华威科技 名片（正面）",
+      "verdict": "real",
+      "excerpt": [
+       "HUAWEI TECH S.R.L.",
+       "L. Ferrari · Responsabile Acquisti",
+       "+39 335 123 4567",
+       "l.ferrari@huawei-tech.it",
+       "Via Torino 21, 20123 Milano"
+      ],
+      "meta": [
+       [
+        "采集",
+        "2026-10-27 · 意大利能源展（Milano）"
+       ],
+       [
+        "录入",
+        "陈晨（ISM）· 现场扫码 14:32"
+       ],
+       [
+        "归属",
+        "线索 #L-2026-118"
+       ]
+      ],
+      "confidence": 0.97
+     },
+     "note": "展会现场采集 → 渠道自动判定",
+     "confirmed": false
+    },
+    {
+     "field": "contact_email",
+     "label": "联系邮箱",
+     "node": "lead",
+     "type": "text",
+     "required": true,
+     "value": "l.ferrari@huawei-tech.it",
+     "mode": "silent",
+     "provenance": {
+      "ref_id": "CARD-001",
+      "kind": "ocr",
+      "title": "L. Ferrari · 华威科技 名片（正面）",
+      "verdict": "real",
+      "excerpt": [
+       "HUAWEI TECH S.R.L.",
+       "L. Ferrari · Responsabile Acquisti",
+       "+39 335 123 4567",
+       "l.ferrari@huawei-tech.it",
+       "Via Torino 21, 20123 Milano"
+      ],
+      "meta": [
+       [
+        "采集",
+        "2026-10-27 · 意大利能源展（Milano）"
+       ],
+       [
+        "录入",
+        "陈晨（ISM）· 现场扫码 14:32"
+       ],
+       [
+        "归属",
+        "线索 #L-2026-118"
+       ]
+      ],
+      "confidence": 0.97
+     },
+     "note": "名片 OCR",
+     "confirmed": false
+    },
+    {
+     "field": "contact_name",
+     "label": "联系人姓名",
+     "node": "lead",
+     "type": "text",
+     "required": true,
+     "value": "L. Ferrari",
+     "mode": "silent",
+     "provenance": {
+      "ref_id": "CARD-001",
+      "kind": "ocr",
+      "title": "L. Ferrari · 华威科技 名片（正面）",
+      "verdict": "real",
+      "excerpt": [
+       "HUAWEI TECH S.R.L.",
+       "L. Ferrari · Responsabile Acquisti",
+       "+39 335 123 4567",
+       "l.ferrari@huawei-tech.it",
+       "Via Torino 21, 20123 Milano"
+      ],
+      "meta": [
+       [
+        "采集",
+        "2026-10-27 · 意大利能源展（Milano）"
+       ],
+       [
+        "录入",
+        "陈晨（ISM）· 现场扫码 14:32"
+       ],
+       [
+        "归属",
+        "线索 #L-2026-118"
+       ]
+      ],
+      "confidence": 0.97
+     },
+     "note": "名片 OCR",
+     "confirmed": false
+    },
+    {
+     "field": "contact_phone",
+     "label": "联系电话",
+     "node": "lead",
+     "type": "text",
+     "required": true,
+     "value": "+39 335 123 4567",
+     "mode": "silent",
+     "provenance": {
+      "ref_id": "CARD-001",
+      "kind": "ocr",
+      "title": "L. Ferrari · 华威科技 名片（正面）",
+      "verdict": "real",
+      "excerpt": [
+       "HUAWEI TECH S.R.L.",
+       "L. Ferrari · Responsabile Acquisti",
+       "+39 335 123 4567",
+       "l.ferrari@huawei-tech.it",
+       "Via Torino 21, 20123 Milano"
+      ],
+      "meta": [
+       [
+        "采集",
+        "2026-10-27 · 意大利能源展（Milano）"
+       ],
+       [
+        "录入",
+        "陈晨（ISM）· 现场扫码 14:32"
+       ],
+       [
+        "归属",
+        "线索 #L-2026-118"
+       ]
+      ],
+      "confidence": 0.97
+     },
+     "note": "名片 OCR",
+     "confirmed": false
+    },
+    {
+     "field": "contact_title",
+     "label": "联系人职务",
+     "node": "lead",
+     "type": "text",
+     "required": true,
+     "value": "采购部经理",
+     "mode": "silent",
+     "provenance": {
+      "ref_id": "CARD-001",
+      "kind": "ocr",
+      "title": "L. Ferrari · 华威科技 名片（正面）",
+      "verdict": "real",
+      "excerpt": [
+       "HUAWEI TECH S.R.L.",
+       "L. Ferrari · Responsabile Acquisti",
+       "+39 335 123 4567",
+       "l.ferrari@huawei-tech.it",
+       "Via Torino 21, 20123 Milano"
+      ],
+      "meta": [
+       [
+        "采集",
+        "2026-10-27 · 意大利能源展（Milano）"
+       ],
+       [
+        "录入",
+        "陈晨（ISM）· 现场扫码 14:32"
+       ],
+       [
+        "归属",
+        "线索 #L-2026-118"
+       ]
+      ],
+      "confidence": 0.97
+     },
+     "note": "Responsabile Acquisti",
+     "confirmed": false
+    },
+    {
+     "field": "lead_name",
+     "label": "线索名称",
+     "node": "lead",
+     "type": "text",
+     "required": true,
+     "value": "华威科技 · 车棚光伏意向项目",
+     "mode": "silent",
+     "provenance": {
+      "ref_id": "CARD-001",
+      "kind": "ocr",
+      "title": "L. Ferrari · 华威科技 名片（正面）",
+      "verdict": "real",
+      "excerpt": [
+       "HUAWEI TECH S.R.L.",
+       "L. Ferrari · Responsabile Acquisti",
+       "+39 335 123 4567",
+       "l.ferrari@huawei-tech.it",
+       "Via Torino 21, 20123 Milano"
+      ],
+      "meta": [
+       [
+        "采集",
+        "2026-10-27 · 意大利能源展（Milano）"
+       ],
+       [
+        "录入",
+        "陈晨（ISM）· 现场扫码 14:32"
+       ],
+       [
+        "归属",
+        "线索 #L-2026-118"
+       ]
+      ],
+      "confidence": 0.97
+     },
+     "note": "名片公司名 + 背面需求合成",
+     "confirmed": false
+    },
+    {
+     "field": "requirement",
+     "label": "需求详情",
+     "node": "lead",
+     "type": "text",
+     "required": true,
+     "value": "厂房新建车棚约 1,000 m²，自发自用 + 参与激励政策，年用电约 85 万 kWh",
+     "mode": "suggest",
+     "provenance": {
+      "ref_id": "CARD-002",
+      "kind": "ocr",
+      "title": "L. Ferrari 名片背面 · 手写备注",
+      "verdict": "real",
+      "excerpt": [
+       "nuova pensilina ~1.000 m²",
+       "autoconsumo + incentivi",
+       "~850.000 kWh/anno",
+       "budget da definire"
+      ],
+      "meta": [
+       [
+        "采集",
+        "2026-10-27 · 与正面同批扫描"
+       ],
+       [
+        "说明",
+        "手写估算，报价前需以账单复核"
+       ]
+      ],
+      "confidence": 0.89
+     },
+     "note": "手写估算，报价前需以电费账单复核",
+     "confirmed": false
+    },
+    {
+     "field": "solution_type",
+     "label": "解决方案类型",
+     "node": "lead",
+     "type": "select",
+     "required": true,
+     "value": "车棚",
+     "mode": "suggest",
+     "provenance": {
+      "ref_id": "CARD-002",
+      "kind": "ocr",
+      "title": "L. Ferrari 名片背面 · 手写备注",
+      "verdict": "real",
+      "excerpt": [
+       "nuova pensilina ~1.000 m²",
+       "autoconsumo + incentivi",
+       "~850.000 kWh/anno",
+       "budget da definire"
+      ],
+      "meta": [
+       [
+        "采集",
+        "2026-10-27 · 与正面同批扫描"
+       ],
+       [
+        "说明",
+        "手写估算，报价前需以账单复核"
+       ]
+      ],
+      "confidence": 0.89
+     },
+     "note": "与电站类型联动",
+     "confirmed": false
+    },
+    {
+     "field": "station_type",
+     "label": "电站类型",
+     "node": "lead",
+     "type": "select",
+     "required": true,
+     "value": "车棚",
+     "mode": "suggest",
+     "provenance": {
+      "ref_id": "CARD-002",
+      "kind": "ocr",
+      "title": "L. Ferrari 名片背面 · 手写备注",
+      "verdict": "real",
+      "excerpt": [
+       "nuova pensilina ~1.000 m²",
+       "autoconsumo + incentivi",
+       "~850.000 kWh/anno",
+       "budget da definire"
+      ],
+      "meta": [
+       [
+        "采集",
+        "2026-10-27 · 与正面同批扫描"
+       ],
+       [
+        "说明",
+        "手写估算，报价前需以账单复核"
+       ]
+      ],
+      "confidence": 0.89
+     },
+     "note": "nuova pensilina → 车棚",
+     "confirmed": false
+    },
+    {
+     "field": "address",
+     "label": "项目地址",
+     "node": "lead",
+     "type": "text",
+     "required": true,
+     "value": "",
+     "mode": "manual",
+     "provenance": {
+      "ref_id": "SRC-NONE",
+      "kind": "manual",
+      "title": "无数据源",
+      "verdict": "infer",
+      "excerpt": [
+       "C",
+       "R",
+       "M",
+       " ",
+       "与",
+       "历",
+       "史",
+       "纪",
+       "要",
+       "中",
+       "均",
+       "无",
+       "该",
+       "值",
+       "，",
+       "A",
+       "I",
+       " ",
+       "无",
+       "法",
+       "推",
+       "断",
+       "，",
+       "不",
+       "做",
+       "预",
+       "填"
+      ],
+      "meta": [
+       [
+        "结论",
+        "请手动录入"
+       ]
+      ],
+      "confidence": null
+     },
+     "note": "名片地址为公司注册地，非项目地址，不做推断",
+     "confirmed": false
+    },
+    {
+     "field": "business_model",
+     "label": "业务模式",
+     "node": "lead",
+     "type": "select",
+     "required": true,
+     "value": "",
+     "mode": "manual",
+     "provenance": {
+      "ref_id": "SRC-NONE",
+      "kind": "manual",
+      "title": "无数据源",
+      "verdict": "infer",
+      "excerpt": [
+       "C",
+       "R",
+       "M",
+       " ",
+       "与",
+       "历",
+       "史",
+       "纪",
+       "要",
+       "中",
+       "均",
+       "无",
+       "该",
+       "值",
+       "，",
+       "A",
+       "I",
+       " ",
+       "无",
+       "法",
+       "推",
+       "断",
+       "，",
+       "不",
+       "做",
+       "预",
+       "填"
+      ],
+      "meta": [
+       [
+        "结论",
+        "请手动录入"
+       ]
+      ],
+      "confidence": null
+     },
+     "note": "CRM 与纪要中均无该值，AI 不预填",
+     "confirmed": false
+    },
+    {
+     "field": "region",
+     "label": "地区",
+     "node": "lead",
+     "type": "text",
+     "required": true,
+     "value": "",
+     "mode": "manual",
+     "provenance": {
+      "ref_id": "SRC-NONE",
+      "kind": "manual",
+      "title": "无数据源",
+      "verdict": "infer",
+      "excerpt": [
+       "C",
+       "R",
+       "M",
+       " ",
+       "与",
+       "历",
+       "史",
+       "纪",
+       "要",
+       "中",
+       "均",
+       "无",
+       "该",
+       "值",
+       "，",
+       "A",
+       "I",
+       " ",
+       "无",
+       "法",
+       "推",
+       "断",
+       "，",
+       "不",
+       "做",
+       "预",
+       "填"
+      ],
+      "meta": [
+       [
+        "结论",
+        "请手动录入"
+       ]
+      ],
+      "confidence": null
+     },
+     "note": "需人工确认大区",
+     "confirmed": false
+    }
+   ],
+   "hint": "确认即完成本子任务；可在 edits 中修改任意预填值。"
+  },
+  {
+   "node": "convert",
+   "label": "线索转商机",
+   "owner": "内部销售经理（ISM）",
+   "owner_role": "ISM",
+   "intro": "已打开「线索转商机」节点，由 内部销售经理（ISM） 负责。规则库产出：静默填充 4 项，AI 建议 1 项待确认。每项预填均带来源溯源，可点开原始记录核对。",
+   "fields": [
+    {
+     "field": "customer",
+     "label": "客户档案",
+     "node": "convert",
+     "type": "text",
+     "required": true,
+     "value": "华威科技（HUAWEI TECH S.R.L.）",
+     "mode": "silent",
+     "provenance": {
+      "ref_id": "LEAD-118",
+      "kind": "record",
+      "title": "线索 #L-2026-118 · 录入存档",
+      "verdict": "real",
+      "excerpt": [
+       "线索名称：华威科技 · 车棚光伏意向项目",
+       "渠道来源：展会（10-27 意大利能源展）",
+       "状态：已确认 · 待转商机"
+      ],
+      "meta": [
+       [
+        "录入时间",
+        "2026-10-27 14:36"
+       ],
+       [
+        "录入人",
+        "陈晨（ISM）"
+       ]
+      ],
+      "confidence": null
+     },
+     "note": "线索单建档",
+     "confirmed": false
+    },
+    {
+     "field": "opp_name",
+     "label": "商机名称",
+     "node": "convert",
+     "type": "text",
+     "required": true,
+     "value": "华威科技 · 车棚光伏意向项目",
+     "mode": "silent",
+     "provenance": {
+      "ref_id": "LEAD-118",
+      "kind": "record",
+      "title": "线索 #L-2026-118 · 录入存档",
+      "verdict": "real",
+      "excerpt": [
+       "线索名称：华威科技 · 车棚光伏意向项目",
+       "渠道来源：展会（10-27 意大利能源展）",
+       "状态：已确认 · 待转商机"
+      ],
+      "meta": [
+       [
+        "录入时间",
+        "2026-10-27 14:36"
+       ],
+       [
+        "录入人",
+        "陈晨（ISM）"
+       ]
+      ],
+      "confidence": null
+     },
+     "note": "商机名称 = 线索名称原值",
+     "confirmed": false
+    },
+    {
+     "field": "opp_requirement",
+     "label": "需求详情",
+     "node": "convert",
+     "type": "text",
+     "required": true,
+     "value": "厂房新建车棚约 1,000 m²，自发自用 + 参与激励政策，年用电约 85 万 kWh",
+     "mode": "silent",
+     "provenance": {
+      "ref_id": "LEAD-118",
+      "kind": "record",
+      "title": "线索 #L-2026-118 · 录入存档",
+      "verdict": "real",
+      "excerpt": [
+       "线索名称：华威科技 · 车棚光伏意向项目",
+       "渠道来源：展会（10-27 意大利能源展）",
+       "状态：已确认 · 待转商机"
+      ],
+      "meta": [
+       [
+        "录入时间",
+        "2026-10-27 14:36"
+       ],
+       [
+        "录入人",
+        "陈晨（ISM）"
+       ]
+      ],
+      "confidence": null
+     },
+     "note": "线索带入",
+     "confirmed": false
+    },
+    {
+     "field": "opp_station",
+     "label": "电站类型",
+     "node": "convert",
+     "type": "select",
+     "required": true,
+     "value": "车棚",
+     "mode": "silent",
+     "provenance": {
+      "ref_id": "LEAD-118",
+      "kind": "record",
+      "title": "线索 #L-2026-118 · 录入存档",
+      "verdict": "real",
+      "excerpt": [
+       "线索名称：华威科技 · 车棚光伏意向项目",
+       "渠道来源：展会（10-27 意大利能源展）",
+       "状态：已确认 · 待转商机"
+      ],
+      "meta": [
+       [
+        "录入时间",
+        "2026-10-27 14:36"
+       ],
+       [
+        "录入人",
+        "陈晨（ISM）"
+       ]
+      ],
+      "confidence": null
+     },
+     "note": "线索带入",
+     "confirmed": false
+    },
+    {
+     "field": "sop_template",
+     "label": "SOP 模板",
+     "node": "convert",
+     "type": "select",
+     "required": true,
+     "value": "商机-意大利_车棚_SOP V18",
+     "mode": "suggest",
+     "provenance": {
+      "ref_id": "RULE-SOP-MATCH",
+      "kind": "rule",
+      "title": "SOP 模板自动匹配日志",
+      "verdict": "infer",
+      "excerpt": [
+       "解决方案类型 = 车棚",
+       "地区 = 意大利（Lombardia）",
+       "→ 匹配：商机-意大利_车棚_SOP V18",
+       "→ 节点流：初步沟通 ⇢ 测算与报价 ⇢ 踏勘和尽调 ⇢ 综合评估 ⇢ 意向合同签署 ⇢ 签约完成"
+      ],
+      "meta": [
+       [
+        "规则",
+        "SOP-MATCH-ITALY-V18"
+       ],
+       [
+        "触发",
+        "线索转商机"
+       ]
+      ],
+      "confidence": null
+     },
+     "note": "规则：解决方案类型=车棚 ∧ 地区=意大利 → 车棚 SOP V18（转商机时锁定）",
+     "confirmed": false
+    }
+   ],
+   "hint": "确认即完成本子任务；可在 edits 中修改任意预填值。"
+  }
+ ],
+ "sop_nodes": [
+  {
+   "node": "ic.submit",
+   "label": "完成初步沟通",
+   "owner": "内部销售经理（ISM）",
+   "owner_role": "ISM",
+   "intro": "已打开「完成初步沟通」节点，由 内部销售经理（ISM） 负责。规则库产出：静默填充 1 项，AI 建议 5 项待确认。每项预填均带来源溯源，可点开原始记录核对。",
+   "fields": [
+    {
+     "field": "attachments",
+     "label": "资信与场地附件",
+     "node": "ic.submit",
+     "type": "upload",
+     "required": true,
+     "value": "消防合规证明-CPI.pdf、屋顶上方照片-4张.zip、屋顶下方照片-3张.zip、Ortofoto-正射影像图.tif",
+     "mode": "silent",
+     "provenance": {
+      "ref_id": "ATT-LIB",
+      "kind": "attachment",
+      "title": "CRM 附件库 · 收资与资信材料",
+      "verdict": "real",
+      "excerpt": [
+       "消防合规证明-CPI.pdf",
+       "屋顶上方照片-4张.zip",
+       "屋顶下方照片-3张.zip",
+       "平面图.pdf",
+       "电费账单.pdf"
+      ],
+      "meta": [
+       [
+        "归档",
+        "2026-10-08 ~ 10-18"
+       ],
+       [
+        "份数",
+        "7 份必填附件全部已归档"
+       ]
+      ],
+      "confidence": null
+     },
+     "note": "CRM 附件库已归档 7 份，无需重复上传",
+     "confirmed": false
+    },
+    {
+     "field": "annual_usage",
+     "label": "年用电量",
+     "node": "ic.submit",
+     "type": "number",
+     "required": true,
+     "value": 1420000,
+     "mode": "suggest",
+     "provenance": {
+      "ref_id": "BILL-001",
+      "kind": "attachment",
+      "title": "电费账单 · 2026-10",
+      "verdict": "real",
+      "excerpt": [
+       "Intestatario: HONGFA MACCHINE S.R.L.",
+       "Potenza impegnata: 400 V / 三相",
+       "Consumo annuo: ~1.42 GWh",
+       "DSO: e-Distribuzione"
+      ],
+      "meta": [
+       [
+        "归档",
+        "CRM 附件库"
+       ],
+       [
+        "周期",
+        "近 12 个月"
+       ]
+      ],
+      "confidence": null
+     },
+     "note": "近 12 个月账单合计（kWh/年）",
+     "confirmed": false
+    },
+    {
+     "field": "area",
+     "label": "可布置面积",
+     "node": "ic.submit",
+     "type": "number",
+     "required": true,
+     "value": 1112,
+     "mode": "suggest",
+     "provenance": {
+      "ref_id": "SUR-AREA",
+      "kind": "attachment",
+      "title": "屋顶面积复核 · 卫星测绘报告",
+      "verdict": "real",
+      "excerpt": [
+       "CRM 录入屋顶面积：1,112 m²",
+       "卫星正射影像复核：1,068 m²",
+       "偏差 4%（±5% 容差内，沿用 CRM 值）"
+      ],
+      "meta": [
+       [
+        "测绘",
+        "2026-10-18"
+       ],
+       [
+        "文件",
+        "Ortofoto-正射影像图.tif"
+       ]
+      ],
+      "confidence": null
+     },
+     "note": "卫星正射影像复核，偏差 4% 在容差内，沿用 CRM 值（m²）",
+     "confirmed": false
+    },
+    {
+     "field": "dso",
+     "label": "配电运营商",
+     "node": "ic.submit",
+     "type": "text",
+     "required": true,
+     "value": "e-Distribuzione",
+     "mode": "suggest",
+     "provenance": {
+      "ref_id": "BILL-001",
+      "kind": "attachment",
+      "title": "电费账单 · 2026-10",
+      "verdict": "real",
+      "excerpt": [
+       "Intestatario: HONGFA MACCHINE S.R.L.",
+       "Potenza impegnata: 400 V / 三相",
+       "Consumo annuo: ~1.42 GWh",
+       "DSO: e-Distribuzione"
+      ],
+      "meta": [
+       [
+        "归档",
+        "CRM 附件库"
+       ],
+       [
+        "周期",
+        "近 12 个月"
+       ]
+      ],
+      "confidence": null
+     },
+     "note": "账单抬头 DSO",
+     "confirmed": false
+    },
+    {
+     "field": "grid_voltage",
+     "label": "并网电压",
+     "node": "ic.submit",
+     "type": "select",
+     "required": true,
+     "value": "400 V / 三相",
+     "mode": "suggest",
+     "provenance": {
+      "ref_id": "BILL-001",
+      "kind": "attachment",
+      "title": "电费账单 · 2026-10",
+      "verdict": "real",
+      "excerpt": [
+       "Intestatario: HONGFA MACCHINE S.R.L.",
+       "Potenza impegnata: 400 V / 三相",
+       "Consumo annuo: ~1.42 GWh",
+       "DSO: e-Distribuzione"
+      ],
+      "meta": [
+       [
+        "归档",
+        "CRM 附件库"
+       ],
+       [
+        "周期",
+        "近 12 个月"
+       ]
+      ],
+      "confidence": null
+     },
+     "note": "账单容量栏 Potenza impegnata",
+     "confirmed": false
+    },
+    {
+     "field": "project_address",
+     "label": "项目地址",
+     "node": "ic.submit",
+     "type": "text",
+     "required": true,
+     "value": "Via Torino 21, 20123 Milano, Italy",
+     "mode": "suggest",
+     "provenance": {
+      "ref_id": "SUR-AREA",
+      "kind": "attachment",
+      "title": "屋顶面积复核 · 卫星测绘报告",
+      "verdict": "real",
+      "excerpt": [
+       "CRM 录入屋顶面积：1,112 m²",
+       "卫星正射影像复核：1,068 m²",
+       "偏差 4%（±5% 容差内，沿用 CRM 值）"
+      ],
+      "meta": [
+       [
+        "测绘",
+        "2026-10-18"
+       ],
+       [
+        "文件",
+        "Ortofoto-正射影像图.tif"
+       ]
+      ],
+      "confidence": null
+     },
+     "note": "收资记录 + 卫星定位",
+     "confirmed": false
+    }
+   ],
+   "hint": "确认即完成本子任务；可在 edits 中修改任意预填值。"
+  },
+  {
+   "node": "ic.review",
+   "label": "初步沟通审核",
+   "owner": "销管（SM）",
+   "owner_role": "SM",
+   "intro": "已打开「初步沟通审核」节点，由 销管（SM） 负责。规则库产出：AI 建议 1 项待确认。每项预填均带来源溯源，可点开原始记录核对。",
+   "fields": [
+    {
+     "field": "ic_review_result",
+     "label": "初步沟通审核结论",
+     "node": "ic.review",
+     "type": "select",
+     "required": true,
+     "value": "通过",
+     "mode": "suggest",
+     "provenance": {
+      "ref_id": "RULE-IC-REVIEW",
+      "kind": "rule",
+      "title": "初步沟通提交 · 销管审核日志",
+      "verdict": "infer",
+      "excerpt": [
+       "收资 6 项齐全（账单/面积/附件…）",
+       "资信初筛无异常",
+       "→ 建议：审核通过（审核通过才开启测算与报价）"
+      ],
+      "meta": [
+       [
+        "审核人",
+        "吴销管（SM）"
+       ],
+       [
+        "规则",
+        "IC-REVIEW-CHECKLIST"
+       ]
+      ],
+      "confidence": null
+     },
+     "note": "收资 6 项齐全 · 资信初筛无异常，建议通过（审核通过才开启测算与报价）",
+     "confirmed": false
+    }
+   ],
+   "hint": "确认即完成本子任务；可在 edits 中修改任意预填值。"
+  },
+  {
+   "node": "quote.generate",
+   "label": "生成报价单",
+   "owner": "内部报价员（IQ）",
+   "owner_role": "IQ",
+   "intro": "已打开「生成报价单」节点，由 内部报价员（IQ） 负责。规则库产出：AI 建议 1 项待确认，AI 计算 2 项（可复算）。每项预填均带来源溯源，可点开原始记录核对。",
+   "fields": [
+    {
+     "field": "irradiance",
+     "label": "当地日照辐照",
+     "node": "quote.generate",
+     "type": "number",
+     "required": true,
+     "value": 1248,
+     "mode": "suggest",
+     "provenance": {
+      "ref_id": "QUOTE-CASE",
+      "kind": "record",
+      "title": "报价测算底稿 · 同园区案例",
+      "verdict": "real",
+      "excerpt": [
+       "同园区成交案例：恒力纺织",
+       "Milano 日照 1,248 kWh/m²·年"
+      ],
+      "meta": [
+       [
+        "来源",
+        "10-14 邮件初版方案 + CRM 收资记录"
+       ]
+      ],
+      "confidence": null
+     },
+     "note": "Milano 年辐照（kWh/m²·年）",
+     "confirmed": false
+    },
+    {
+     "field": "capacity",
+     "label": "装机容量",
+     "node": "quote.generate",
+     "type": "number",
+     "required": true,
+     "value": 245,
+     "mode": "calc",
+     "provenance": {
+      "ref_id": "RULE-PPA-CALC",
+      "kind": "rule",
+      "title": "PPA 电价双目标配比 · 计算规则",
+      "verdict": "infer",
+      "excerpt": [
+       "目标函数：客户收益 × 公司 IRR 双目标",
+       "锚点：当地电网 €0.13/kWh",
+       "输出：€0.11/kWh"
+      ],
+      "meta": [
+       [
+        "可复算",
+        "是"
+       ],
+       [
+        "依赖",
+        "面积 / 年用电量 / 辐照"
+       ]
+      ],
+      "confidence": null
+     },
+     "note": "可复算：1112 m² × 0.22 kWp/m²",
+     "confirmed": false
+    },
+    {
+     "field": "ppa_price",
+     "label": "PPA 电价",
+     "node": "quote.generate",
+     "type": "number",
+     "required": true,
+     "value": 0.11,
+     "mode": "calc",
+     "provenance": {
+      "ref_id": "RULE-PPA-CALC",
+      "kind": "rule",
+      "title": "PPA 电价双目标配比 · 计算规则",
+      "verdict": "infer",
+      "excerpt": [
+       "目标函数：客户收益 × 公司 IRR 双目标",
+       "锚点：当地电网 €0.13/kWh",
+       "输出：€0.11/kWh"
+      ],
+      "meta": [
+       [
+        "可复算",
+        "是"
+       ],
+       [
+        "依赖",
+        "面积 / 年用电量 / 辐照"
+       ]
+      ],
+      "confidence": null
+     },
+     "note": "双目标配比：客户收益 × 公司 IRR，锚定当地电网 €0.13/kWh 下浮",
+     "confirmed": false
+    }
+   ],
+   "hint": "确认即完成本子任务；可在 edits 中修改任意预填值。"
+  },
+  {
+   "node": "quote.sign",
+   "label": "报价单签署",
+   "owner": "内部报价员（IQ）",
+   "owner_role": "IQ",
+   "intro": "已打开「报价单签署」节点，由 内部报价员（IQ） 负责。规则库产出：AI 建议 1 项待确认。每项预填均带来源溯源，可点开原始记录核对。",
+   "fields": [
+    {
+     "field": "quote_sign_status",
+     "label": "报价单签署状态",
+     "node": "quote.sign",
+     "type": "select",
+     "required": true,
+     "value": "已签署",
+     "mode": "suggest",
+     "provenance": {
+      "ref_id": "RULE-QUOTE-SIGN",
+      "kind": "rule",
+      "title": "报价单签署 · 任务日志",
+      "verdict": "infer",
+      "excerpt": [
+       "报价单 v1 已发送客户",
+       "客户回签确认 · 装机 245 kWp · PPA €0.11/kWh",
+       "→ 签署完成自动开启踏勘和尽调"
+      ],
+      "meta": [
+       [
+        "签署人",
+        "李工（IQ · 认领人）"
+       ]
+      ],
+      "confidence": null
+     },
+     "note": "客户已回签 · 装机 245 kWp · PPA €0.11/kWh（签署完成自动开启踏勘和尽调）",
+     "confirmed": false
+    }
+   ],
+   "hint": "确认即完成本子任务；可在 edits 中修改任意预填值。"
+  },
+  {
+   "node": "survey.result",
+   "label": "维护踏勘结果",
+   "owner": "踏勘技术员（SST）",
+   "owner_role": "SST",
+   "intro": "已打开「维护踏勘结果」节点，由 踏勘技术员（SST） 负责。规则库产出：静默填充 1 项，AI 建议 3 项待确认。每项预填均带来源溯源，可点开原始记录核对。",
+   "fields": [
+    {
+     "field": "survey_photos",
+     "label": "现场照片",
+     "node": "survey.result",
+     "type": "upload",
+     "required": true,
+     "value": "踏勘现场照片-12张.zip",
+     "mode": "silent",
+     "provenance": {
+      "ref_id": "SURVEY-DRAFT-001",
+      "kind": "attachment",
+      "title": "踏勘一组 · 现场草稿回填",
+      "verdict": "real",
+      "excerpt": [
+       "建筑高度 6.5 m（激光测距）",
+       "屋顶朝向 180°（正南）",
+       "坡度 5° · 彩钢瓦",
+       "现场照片 12 张 · 结构图 1 份"
+      ],
+      "meta": [
+       [
+        "回填",
+        "踏勘一组 · 2026-10-31"
+       ],
+       [
+        "状态",
+        "草稿 · 现场待确认"
+       ]
+      ],
+      "confidence": null
+     },
+     "note": "踏勘一组随草稿归档",
+     "confirmed": false
+    },
+    {
+     "field": "building_height",
+     "label": "建筑高度",
+     "node": "survey.result",
+     "type": "number",
+     "required": true,
+     "value": 6.5,
+     "mode": "suggest",
+     "provenance": {
+      "ref_id": "SURVEY-DRAFT-001",
+      "kind": "attachment",
+      "title": "踏勘一组 · 现场草稿回填",
+      "verdict": "real",
+      "excerpt": [
+       "建筑高度 6.5 m（激光测距）",
+       "屋顶朝向 180°（正南）",
+       "坡度 5° · 彩钢瓦",
+       "现场照片 12 张 · 结构图 1 份"
+      ],
+      "meta": [
+       [
+        "回填",
+        "踏勘一组 · 2026-10-31"
+       ],
+       [
+        "状态",
+        "草稿 · 现场待确认"
+       ]
+      ],
+      "confidence": null
+     },
+     "note": "激光测距",
+     "confirmed": false
+    },
+    {
+     "field": "roof_orientation",
+     "label": "屋顶朝向",
+     "node": "survey.result",
+     "type": "select",
+     "required": true,
+     "value": "正南",
+     "mode": "suggest",
+     "provenance": {
+      "ref_id": "SURVEY-DRAFT-001",
+      "kind": "attachment",
+      "title": "踏勘一组 · 现场草稿回填",
+      "verdict": "real",
+      "excerpt": [
+       "建筑高度 6.5 m（激光测距）",
+       "屋顶朝向 180°（正南）",
+       "坡度 5° · 彩钢瓦",
+       "现场照片 12 张 · 结构图 1 份"
+      ],
+      "meta": [
+       [
+        "回填",
+        "踏勘一组 · 2026-10-31"
+       ],
+       [
+        "状态",
+        "草稿 · 现场待确认"
+       ]
+      ],
+      "confidence": null
+     },
+     "note": "罗盘测向 180°",
+     "confirmed": false
+    },
+    {
+     "field": "roof_slope",
+     "label": "屋面坡度",
+     "node": "survey.result",
+     "type": "number",
+     "required": true,
+     "value": 5,
+     "mode": "suggest",
+     "provenance": {
+      "ref_id": "SURVEY-DRAFT-001",
+      "kind": "attachment",
+      "title": "踏勘一组 · 现场草稿回填",
+      "verdict": "real",
+      "excerpt": [
+       "建筑高度 6.5 m（激光测距）",
+       "屋顶朝向 180°（正南）",
+       "坡度 5° · 彩钢瓦",
+       "现场照片 12 张 · 结构图 1 份"
+      ],
+      "meta": [
+       [
+        "回填",
+        "踏勘一组 · 2026-10-31"
+       ],
+       [
+        "状态",
+        "草稿 · 现场待确认"
+       ]
+      ],
+      "confidence": null
+     },
+     "note": "坡度仪实测（°）",
+     "confirmed": false
+    }
+   ],
+   "hint": "确认即完成本子任务；可在 edits 中修改任意预填值。"
+  },
+  {
+   "node": "survey.dd",
+   "label": "尽调收资",
+   "owner": "内部销售经理（ISM）",
+   "owner_role": "ISM",
+   "intro": "已打开「尽调收资」节点，由 内部销售经理（ISM） 负责。规则库产出：静默填充 1 项。每项预填均带来源溯源，可点开原始记录核对。",
+   "fields": [
+    {
+     "field": "dd_checklist",
+     "label": "尽调收资核对",
+     "node": "survey.dd",
+     "type": "text",
+     "required": true,
+     "value": "踏勘结果已提交 · 尽调资料 7 份齐备（含隐私声明及同意书-签署版）",
+     "mode": "silent",
+     "provenance": {
+      "ref_id": "ATT-LIB",
+      "kind": "attachment",
+      "title": "CRM 附件库 · 收资与资信材料",
+      "verdict": "real",
+      "excerpt": [
+       "消防合规证明-CPI.pdf",
+       "屋顶上方照片-4张.zip",
+       "屋顶下方照片-3张.zip",
+       "平面图.pdf",
+       "电费账单.pdf"
+      ],
+      "meta": [
+       [
+        "归档",
+        "2026-10-08 ~ 10-18"
+       ],
+       [
+        "份数",
+        "7 份必填附件全部已归档"
+       ]
+      ],
+      "confidence": null
+     },
+     "note": "踏勘结果提交后自动开始尽调收资 · 完成后开启综合评估",
+     "confirmed": false
+    }
+   ],
+   "hint": "确认即完成本子任务；可在 edits 中修改任意预填值。"
+  },
+  {
+   "node": "assess.solution",
+   "label": "解决方案输出",
+   "owner": "解决方案（SOL）",
+   "owner_role": "SOL",
+   "intro": "已打开「解决方案输出」节点，由 解决方案（SOL） 负责。规则库产出：AI 建议 1 项待确认。每项预填均带来源溯源，可点开原始记录核对。",
+   "fields": [
+    {
+     "field": "solution_version",
+     "label": "解决方案版本",
+     "node": "assess.solution",
+     "type": "select",
+     "required": true,
+     "value": "意大利车棚解决方案 v2",
+     "mode": "suggest",
+     "provenance": {
+      "ref_id": "SOL-DOC",
+      "kind": "attachment",
+      "title": "意大利车棚解决方案 v2",
+      "verdict": "infer",
+      "excerpt": [
+       "标准 PPA 模板 · 无条款修改",
+       "IRR 8.6%（红线 8%）",
+       "付款与开票条款合规"
+      ],
+      "meta": [
+       [
+        "上传",
+        "解决方案组 S"
+       ],
+       [
+        "版本",
+        "v2"
+       ]
+      ],
+      "confidence": null
+     },
+     "note": "解决方案组最新版本 · 技经评估前置依赖",
+     "confirmed": false
+    }
+   ],
+   "hint": "确认即完成本子任务；可在 edits 中修改任意预填值。"
+  },
+  {
+   "node": "assess.material",
+   "label": "完善项目资料",
+   "owner": "PMO（PMO）",
+   "owner_role": "PMO",
+   "intro": "已打开「完善项目资料」节点，由 PMO（PMO） 负责。规则库产出：1 项无数据源需手动录入。每项预填均带来源溯源，可点开原始记录核对。",
+   "fields": [
+    {
+     "field": "missing_docs",
+     "label": "完善项目资料缺项",
+     "node": "assess.material",
+     "type": "text",
+     "required": false,
+     "value": "",
+     "mode": "manual",
+     "provenance": {
+      "ref_id": "SRC-NONE",
+      "kind": "manual",
+      "title": "无数据源",
+      "verdict": "infer",
+      "excerpt": [
+       "C",
+       "R",
+       "M",
+       " ",
+       "与",
+       "历",
+       "史",
+       "纪",
+       "要",
+       "中",
+       "均",
+       "无",
+       "该",
+       "值",
+       "，",
+       "A",
+       "I",
+       " ",
+       "无",
+       "法",
+       "推",
+       "断",
+       "，",
+       "不",
+       "做",
+       "预",
+       "填"
+      ],
+      "meta": [
+       [
+        "结论",
+        "请手动录入"
+       ]
+      ],
+      "confidence": null
+     },
+     "note": "资料缺项无系统来源，仅手动登记",
+     "confirmed": false
+    }
+   ],
+   "hint": "确认即完成本子任务；可在 edits 中修改任意预填值。"
+  },
+  {
+   "node": "assess.legal",
+   "label": "法务合规评估",
+   "owner": "法务（FL）",
+   "owner_role": "FL",
+   "intro": "已打开「法务合规评估」节点，由 法务（FL） 负责。规则库产出：AI 建议 1 项待确认。每项预填均带来源溯源，可点开原始记录核对。",
+   "fields": [
+    {
+     "field": "legal_result",
+     "label": "法务合规评估结论",
+     "node": "assess.legal",
+     "type": "select",
+     "required": true,
+     "value": "通过",
+     "mode": "suggest",
+     "provenance": {
+      "ref_id": "SOL-DOC",
+      "kind": "attachment",
+      "title": "意大利车棚解决方案 v2",
+      "verdict": "infer",
+      "excerpt": [
+       "标准 PPA 模板 · 无条款修改",
+       "IRR 8.6%（红线 8%）",
+       "付款与开票条款合规"
+      ],
+      "meta": [
+       [
+        "上传",
+        "解决方案组 S"
+       ],
+       [
+        "版本",
+        "v2"
+       ]
+      ],
+      "confidence": null
+     },
+     "note": "标准 PPA 模板 · 无条款修改（与财务合规并行）",
+     "confirmed": false
+    }
+   ],
+   "hint": "确认即完成本子任务；可在 edits 中修改任意预填值。"
+  },
+  {
+   "node": "assess.finance",
+   "label": "财务合规评估",
+   "owner": "财务（FIN）",
+   "owner_role": "FIN",
+   "intro": "已打开「财务合规评估」节点，由 财务（FIN） 负责。规则库产出：AI 建议 1 项待确认。每项预填均带来源溯源，可点开原始记录核对。",
+   "fields": [
+    {
+     "field": "finance_result",
+     "label": "财务合规评估结论",
+     "node": "assess.finance",
+     "type": "select",
+     "required": true,
+     "value": "通过",
+     "mode": "suggest",
+     "provenance": {
+      "ref_id": "SOL-DOC",
+      "kind": "attachment",
+      "title": "意大利车棚解决方案 v2",
+      "verdict": "infer",
+      "excerpt": [
+       "标准 PPA 模板 · 无条款修改",
+       "IRR 8.6%（红线 8%）",
+       "付款与开票条款合规"
+      ],
+      "meta": [
+       [
+        "上传",
+        "解决方案组 S"
+       ],
+       [
+        "版本",
+        "v2"
+       ]
+      ],
+      "confidence": null
+     },
+     "note": "付款与开票条款合规（与法务合规并行）",
+     "confirmed": false
+    }
+   ],
+   "hint": "确认即完成本子任务；可在 edits 中修改任意预填值。"
+  },
+  {
+   "node": "assess.tech",
+   "label": "技经评估",
+   "owner": "设计人员（DES）",
+   "owner_role": "DES",
+   "intro": "已打开「技经评估」节点，由 设计人员（DES） 负责。规则库产出：AI 计算 2 项（可复算）。每项预填均带来源溯源，可点开原始记录核对。",
+   "fields": [
+    {
+     "field": "irr",
+     "label": "项目 IRR",
+     "node": "assess.tech",
+     "type": "number",
+     "required": true,
+     "value": 8.6,
+     "mode": "calc",
+     "provenance": {
+      "ref_id": "RULE-IRR",
+      "kind": "rule",
+      "title": "技经 IRR 红线比对规则",
+      "verdict": "infer",
+      "excerpt": [
+       "IRR = 8.6%",
+       "公司红线 = 8%",
+       "8.6% > 8% → 通过"
+      ],
+      "meta": [
+       [
+        "可复算",
+        "是"
+       ]
+      ],
+      "confidence": null
+     },
+     "note": "按装机与 PPA 电价复算，高于公司红线 8%",
+     "confirmed": false
+    },
+    {
+     "field": "tech_result",
+     "label": "技经评估结论",
+     "node": "assess.tech",
+     "type": "select",
+     "required": true,
+     "value": "通过 · 提交投决",
+     "mode": "calc",
+     "provenance": {
+      "ref_id": "RULE-IRR",
+      "kind": "rule",
+      "title": "技经 IRR 红线比对规则",
+      "verdict": "infer",
+      "excerpt": [
+       "IRR = 8.6%",
+       "公司红线 = 8%",
+       "8.6% > 8% → 通过"
+      ],
+      "meta": [
+       [
+        "可复算",
+        "是"
+       ]
+      ],
+      "confidence": null
+     },
+     "note": "IRR 8.6% > 红线 8% · 法务/财务并行评估已完成",
+     "confirmed": false
+    }
+   ],
+   "hint": "确认即完成本子任务；可在 edits 中修改任意预填值。"
+  },
+  {
+   "node": "assess.decision",
+   "label": "线下投决",
+   "owner": "销管（SM）",
+   "owner_role": "SM",
+   "intro": "已打开「线下投决」节点，由 销管（SM） 负责。规则库产出：AI 建议 1 项待确认。每项预填均带来源溯源，可点开原始记录核对。",
+   "fields": [
+    {
+     "field": "decision_result",
+     "label": "投决结论",
+     "node": "assess.decision",
+     "type": "select",
+     "required": true,
+     "value": "通过",
+     "mode": "suggest",
+     "provenance": {
+      "ref_id": "RULE-IRR",
+      "kind": "rule",
+      "title": "技经 IRR 红线比对规则",
+      "verdict": "infer",
+      "excerpt": [
+       "IRR = 8.6%",
+       "公司红线 = 8%",
+       "8.6% > 8% → 通过"
+      ],
+      "meta": [
+       [
+        "可复算",
+        "是"
+       ]
+      ],
+      "confidence": null
+     },
+     "note": "技经评估通过（IRR 8.6% > 8%）· 建议投决通过",
+     "confirmed": false
+    }
+   ],
+   "hint": "确认即完成本子任务；可在 edits 中修改任意预填值。"
+  },
+  {
+   "node": "assess.approve",
+   "label": "立项",
+   "owner": "PMO（PMO）",
+   "owner_role": "PMO",
+   "intro": "已打开「立项」节点，由 PMO（PMO） 负责。规则库产出：AI 建议 1 项待确认。每项预填均带来源溯源，可点开原始记录核对。",
+   "fields": [
+    {
+     "field": "approve_result",
+     "label": "立项结论",
+     "node": "assess.approve",
+     "type": "select",
+     "required": true,
+     "value": "立项",
+     "mode": "suggest",
+     "provenance": {
+      "ref_id": "RULE-PROJECT-APPROVE",
+      "kind": "rule",
+      "title": "立项 · 系统动作日志",
+      "verdict": "infer",
+      "excerpt": [
+       "投决结论：通过",
+       "→ 立项完成 · 自动开启意向合同签署"
+      ],
+      "meta": [
+       [
+        "立项人",
+        "PMO"
+       ]
+      ],
+      "confidence": null
+     },
+     "note": "投决通过后立项 · 立项完成自动开启意向合同签署",
+     "confirmed": false
+    }
+   ],
+   "hint": "确认即完成本子任务；可在 edits 中修改任意预填值。"
+  },
+  {
+   "node": "contract.sign",
+   "label": "意向合同签署",
+   "owner": "内部销售经理（ISM）",
+   "owner_role": "ISM",
+   "intro": "已打开「意向合同签署」节点，由 内部销售经理（ISM） 负责。规则库产出：静默填充 1 项，AI 建议 1 项待确认，AI 计算 1 项（可复算）。每项预填均带来源溯源，可点开原始记录核对。",
+   "fields": [
+    {
+     "field": "intent_ppa_price",
+     "label": "合同 PPA 电价",
+     "node": "contract.sign",
+     "type": "number",
+     "required": true,
+     "value": 0.11,
+     "mode": "silent",
+     "provenance": {
+      "ref_id": "RULE-PPA-CALC",
+      "kind": "rule",
+      "title": "PPA 电价双目标配比 · 计算规则",
+      "verdict": "infer",
+      "excerpt": [
+       "目标函数：客户收益 × 公司 IRR 双目标",
+       "锚点：当地电网 €0.13/kWh",
+       "输出：€0.11/kWh"
+      ],
+      "meta": [
+       [
+        "可复算",
+        "是"
+       ],
+       [
+        "依赖",
+        "面积 / 年用电量 / 辐照"
+       ]
+      ],
+      "confidence": null
+     },
+     "note": "报价节点已确认值带入",
+     "confirmed": false
+    },
+    {
+     "field": "intent_template",
+     "label": "意向合同模板",
+     "node": "contract.sign",
+     "type": "select",
+     "required": true,
+     "value": "标准 PPA 意向模板",
+     "mode": "suggest",
+     "provenance": {
+      "ref_id": "SOL-DOC",
+      "kind": "attachment",
+      "title": "意大利车棚解决方案 v2",
+      "verdict": "infer",
+      "excerpt": [
+       "标准 PPA 模板 · 无条款修改",
+       "IRR 8.6%（红线 8%）",
+       "付款与开票条款合规"
+      ],
+      "meta": [
+       [
+        "上传",
+        "解决方案组 S"
+       ],
+       [
+        "版本",
+        "v2"
+       ]
+      ],
+      "confidence": null
+     },
+     "note": "PPA PRO 模式 → 标准 PPA 模板",
+     "confirmed": false
+    },
+    {
+     "field": "intent_amount",
+     "label": "意向合同金额",
+     "node": "contract.sign",
+     "type": "number",
+     "required": true,
+     "value": 127400,
+     "mode": "calc",
+     "provenance": {
+      "ref_id": "RULE-PPA-CALC",
+      "kind": "rule",
+      "title": "PPA 电价双目标配比 · 计算规则",
+      "verdict": "infer",
+      "excerpt": [
+       "目标函数：客户收益 × 公司 IRR 双目标",
+       "锚点：当地电网 €0.13/kWh",
+       "输出：€0.11/kWh"
+      ],
+      "meta": [
+       [
+        "可复算",
+        "是"
+       ],
+       [
+        "依赖",
+        "面积 / 年用电量 / 辐照"
+       ]
+      ],
+      "confidence": null
+     },
+     "note": "可复算：245 kWp × €520/kWp",
+     "confirmed": false
+    }
+   ],
+   "hint": "确认即完成本子任务；可在 edits 中修改任意预填值。"
+  },
+  {
+   "node": "closing.sign",
+   "label": "完成正式签约",
+   "owner": "内部销售经理（ISM）",
+   "owner_role": "ISM",
+   "intro": "已打开「完成正式签约」节点，由 内部销售经理（ISM） 负责。规则库产出：静默填充 3 项。每项预填均带来源溯源，可点开原始记录核对。",
+   "fields": [
+    {
+     "field": "archive_note",
+     "label": "归档备注",
+     "node": "closing.sign",
+     "type": "text",
+     "required": false,
+     "value": "双签完成 · 商机归档成单",
+     "mode": "silent",
+     "provenance": {
+      "ref_id": "RULE-ARCHIVE",
+      "kind": "rule",
+      "title": "签约归档系统动作",
+      "verdict": "real",
+      "excerpt": [
+       "正式合同编号生成 CT-2026-0421",
+       "商机状态 → 已成单归档"
+      ],
+      "meta": [
+       [
+        "执行",
+        "系统自动"
+       ]
+      ],
+      "confidence": null
+     },
+     "note": "系统归档动作",
+     "confirmed": false
+    },
+    {
+     "field": "contract_no",
+     "label": "正式合同编号",
+     "node": "closing.sign",
+     "type": "text",
+     "required": true,
+     "value": "CT-2026-0421",
+     "mode": "silent",
+     "provenance": {
+      "ref_id": "RULE-ARCHIVE",
+      "kind": "rule",
+      "title": "签约归档系统动作",
+      "verdict": "real",
+      "excerpt": [
+       "正式合同编号生成 CT-2026-0421",
+       "商机状态 → 已成单归档"
+      ],
+      "meta": [
+       [
+        "执行",
+        "系统自动"
+       ]
+      ],
+      "confidence": null
+     },
+     "note": "签约时系统生成",
+     "confirmed": false
+    },
+    {
+     "field": "sign_amount",
+     "label": "签约金额",
+     "node": "closing.sign",
+     "type": "number",
+     "required": true,
+     "value": 127400,
+     "mode": "silent",
+     "provenance": {
+      "ref_id": "RULE-PPA-CALC",
+      "kind": "rule",
+      "title": "PPA 电价双目标配比 · 计算规则",
+      "verdict": "infer",
+      "excerpt": [
+       "目标函数：客户收益 × 公司 IRR 双目标",
+       "锚点：当地电网 €0.13/kWh",
+       "输出：€0.11/kWh"
+      ],
+      "meta": [
+       [
+        "可复算",
+        "是"
+       ],
+       [
+        "依赖",
+        "面积 / 年用电量 / 辐照"
+       ]
+      ],
+      "confidence": null
+     },
+     "note": "意向合同金额带入（€）",
+     "confirmed": false
+    }
+   ],
+   "hint": "确认即完成本子任务；可在 edits 中修改任意预填值。"
+  }
+ ],
+ "events": [
+  {
+   "type": "node_confirmed",
+   "node": "lead",
+   "label": "录入线索",
+   "owner": "市场人员（MKT）",
+   "silent": 6,
+   "suggest": 3,
+   "calc": 0,
+   "manual": 3,
+   "edited": [],
+   "provenance_real": 9,
+   "provenance_infer": 3,
+   "intro": "已打开「录入线索」节点，由 市场人员（MKT） 负责。规则库产出：静默填充 6 项，AI 建议 3 项待确认，3 项无数据源需手动录入。每项预填均带来源溯源，可点开原始记录核对。"
+  },
+  {
+   "type": "milestone",
+   "text": "线索 #L-2026-118 已确认入池 → 进入「线索转商机」"
+  },
+  {
+   "type": "node_confirmed",
+   "node": "convert",
+   "label": "线索转商机",
+   "owner": "内部销售经理（ISM）",
+   "silent": 4,
+   "suggest": 1,
+   "calc": 0,
+   "manual": 0,
+   "edited": [],
+   "provenance_real": 4,
+   "provenance_infer": 1,
+   "intro": "已打开「线索转商机」节点，由 内部销售经理（ISM） 负责。规则库产出：静默填充 4 项，AI 建议 1 项待确认。每项预填均带来源溯源，可点开原始记录核对。"
+  },
+  {
+   "type": "sop_matched",
+   "template": "商机-意大利_车棚_SOP V18",
+   "text": "SOP「商机-意大利_车棚_SOP V18」生效 · 正式 6 节点流程开启"
+  },
+  {
+   "type": "node_confirmed",
+   "node": "ic.submit",
+   "label": "完成初步沟通",
+   "owner": "内部销售经理（ISM）",
+   "silent": 1,
+   "suggest": 5,
+   "calc": 0,
+   "manual": 0,
+   "edited": [],
+   "provenance_real": 6,
+   "provenance_infer": 0,
+   "intro": "已打开「完成初步沟通」节点，由 内部销售经理（ISM） 负责。规则库产出：静默填充 1 项，AI 建议 5 项待确认。每项预填均带来源溯源，可点开原始记录核对。"
+  },
+  {
+   "type": "handoff",
+   "task": "ic.submit",
+   "next": "ic.review",
+   "next_label": "初步沟通审核",
+   "next_owner": "销管（SM）",
+   "text": "「初步沟通审核」已开启 · 由 销管（SM） 接手办理"
+  },
+  {
+   "type": "node_confirmed",
+   "node": "ic.review",
+   "label": "初步沟通审核",
+   "owner": "销管（SM）",
+   "silent": 0,
+   "suggest": 1,
+   "calc": 0,
+   "manual": 0,
+   "edited": [],
+   "provenance_real": 0,
+   "provenance_infer": 1,
+   "intro": "已打开「初步沟通审核」节点，由 销管（SM） 负责。规则库产出：AI 建议 1 项待确认。每项预填均带来源溯源，可点开原始记录核对。"
+  },
+  {
+   "type": "handoff",
+   "task": "ic.review",
+   "next": "quote.claim",
+   "next_label": "报价任务认领",
+   "next_owner": "内部报价员（IQ）",
+   "text": "「报价任务认领」已开启 · 由 内部报价员（IQ） 接手办理"
+  },
+  {
+   "type": "gate_passed",
+   "task": "ic.review",
+   "from_node": "initial_communication",
+   "to_node": "quote",
+   "text": "门禁通过：「初步沟通」阶段完成（初步沟通审核）→ 「测算与报价」阶段开启"
+  },
+  {
+   "type": "task_auto",
+   "task": "quote.claim",
+   "label": "报价任务认领",
+   "owner": "内部报价员（IQ）",
+   "text": "报价任务对适用范围内的内部报价员开放 · 李工（IQ）认领，成为任务负责人"
+  },
+  {
+   "type": "handoff",
+   "task": "quote.claim",
+   "next": "quote.generate",
+   "next_label": "生成报价单",
+   "next_owner": "内部报价员（IQ）",
+   "text": "「生成报价单」已开启 · 由 内部报价员（IQ） 接手办理"
+  },
+  {
+   "type": "node_confirmed",
+   "node": "quote.generate",
+   "label": "生成报价单",
+   "owner": "内部报价员（IQ）",
+   "silent": 0,
+   "suggest": 1,
+   "calc": 2,
+   "manual": 0,
+   "edited": [],
+   "provenance_real": 1,
+   "provenance_infer": 2,
+   "intro": "已打开「生成报价单」节点，由 内部报价员（IQ） 负责。规则库产出：AI 建议 1 项待确认，AI 计算 2 项（可复算）。每项预填均带来源溯源，可点开原始记录核对。"
+  },
+  {
+   "type": "handoff",
+   "task": "quote.generate",
+   "next": "quote.sign",
+   "next_label": "报价单签署",
+   "next_owner": "内部报价员（IQ）",
+   "text": "「报价单签署」已开启 · 由 内部报价员（IQ） 接手办理"
+  },
+  {
+   "type": "node_confirmed",
+   "node": "quote.sign",
+   "label": "报价单签署",
+   "owner": "内部报价员（IQ）",
+   "silent": 0,
+   "suggest": 1,
+   "calc": 0,
+   "manual": 0,
+   "edited": [],
+   "provenance_real": 0,
+   "provenance_infer": 1,
+   "intro": "已打开「报价单签署」节点，由 内部报价员（IQ） 负责。规则库产出：AI 建议 1 项待确认。每项预填均带来源溯源，可点开原始记录核对。"
+  },
+  {
+   "type": "handoff",
+   "task": "quote.sign",
+   "next": "survey.assign",
+   "next_label": "分配踏勘",
+   "next_owner": "内部报价员（IQ）",
+   "text": "「分配踏勘」已开启 · 由 内部报价员（IQ） 接手办理"
+  },
+  {
+   "type": "gate_passed",
+   "task": "quote.sign",
+   "from_node": "quote",
+   "to_node": "survey",
+   "text": "门禁通过：「测算与报价」阶段完成（报价单签署）→ 「踏勘和尽调」阶段开启"
+  },
+  {
+   "type": "task_auto",
+   "task": "survey.assign",
+   "label": "分配踏勘",
+   "owner": "内部报价员（IQ）",
+   "text": "分配踏勘负责人继承「生成报价单」最终任务人（李工）· 已分配内部踏勘组"
+  },
+  {
+   "type": "handoff",
+   "task": "survey.assign",
+   "next": "survey.accept",
+   "next_label": "踏勘接单",
+   "next_owner": "踏勘技术员（SST）",
+   "text": "「踏勘接单」已开启 · 由 踏勘技术员（SST） 接手办理"
+  },
+  {
+   "type": "task_auto",
+   "task": "survey.accept",
+   "label": "踏勘接单",
+   "owner": "踏勘技术员（SST）",
+   "text": "踏勘组赵工（SST）接单 · 接单前分配任务保持未完成，由负责人继续跟进"
+  },
+  {
+   "type": "handoff",
+   "task": "survey.accept",
+   "next": "survey.result",
+   "next_label": "维护踏勘结果",
+   "next_owner": "踏勘技术员（SST）",
+   "text": "「维护踏勘结果」已开启 · 由 踏勘技术员（SST） 接手办理"
+  },
+  {
+   "type": "node_confirmed",
+   "node": "survey.result",
+   "label": "维护踏勘结果",
+   "owner": "踏勘技术员（SST）",
+   "silent": 1,
+   "suggest": 3,
+   "calc": 0,
+   "manual": 0,
+   "edited": [],
+   "provenance_real": 4,
+   "provenance_infer": 0,
+   "intro": "已打开「维护踏勘结果」节点，由 踏勘技术员（SST） 负责。规则库产出：静默填充 1 项，AI 建议 3 项待确认。每项预填均带来源溯源，可点开原始记录核对。"
+  },
+  {
+   "type": "handoff",
+   "task": "survey.result",
+   "next": "survey.dd",
+   "next_label": "尽调收资",
+   "next_owner": "内部销售经理（ISM）",
+   "text": "「尽调收资」已开启 · 由 内部销售经理（ISM） 接手办理"
+  },
+  {
+   "type": "node_confirmed",
+   "node": "survey.dd",
+   "label": "尽调收资",
+   "owner": "内部销售经理（ISM）",
+   "silent": 1,
+   "suggest": 0,
+   "calc": 0,
+   "manual": 0,
+   "edited": [],
+   "provenance_real": 1,
+   "provenance_infer": 0,
+   "intro": "已打开「尽调收资」节点，由 内部销售经理（ISM） 负责。规则库产出：静默填充 1 项。每项预填均带来源溯源，可点开原始记录核对。"
+  },
+  {
+   "type": "handoff",
+   "task": "survey.dd",
+   "next": "assess.solution",
+   "next_label": "解决方案输出",
+   "next_owner": "解决方案（SOL）",
+   "text": "「解决方案输出」已开启 · 由 解决方案（SOL） 接手办理"
+  },
+  {
+   "type": "gate_passed",
+   "task": "survey.dd",
+   "from_node": "survey",
+   "to_node": "assessment",
+   "text": "门禁通过：「踏勘和尽调」阶段完成（尽调收资）→ 「综合评估」阶段开启"
+  },
+  {
+   "type": "node_confirmed",
+   "node": "assess.solution",
+   "label": "解决方案输出",
+   "owner": "解决方案（SOL）",
+   "silent": 0,
+   "suggest": 1,
+   "calc": 0,
+   "manual": 0,
+   "edited": [],
+   "provenance_real": 0,
+   "provenance_infer": 1,
+   "intro": "已打开「解决方案输出」节点，由 解决方案（SOL） 负责。规则库产出：AI 建议 1 项待确认。每项预填均带来源溯源，可点开原始记录核对。"
+  },
+  {
+   "type": "handoff",
+   "task": "assess.solution",
+   "next": "assess.material",
+   "next_label": "完善项目资料",
+   "next_owner": "PMO（PMO）",
+   "text": "「完善项目资料」已开启 · 由 PMO（PMO） 接手办理"
+  },
+  {
+   "type": "node_confirmed",
+   "node": "assess.material",
+   "label": "完善项目资料",
+   "owner": "PMO（PMO）",
+   "silent": 0,
+   "suggest": 0,
+   "calc": 0,
+   "manual": 1,
+   "edited": [],
+   "provenance_real": 0,
+   "provenance_infer": 1,
+   "intro": "已打开「完善项目资料」节点，由 PMO（PMO） 负责。规则库产出：1 项无数据源需手动录入。每项预填均带来源溯源，可点开原始记录核对。"
+  },
+  {
+   "type": "handoff",
+   "task": "assess.material",
+   "next": "assess.finance",
+   "next_label": "财务合规评估",
+   "next_owner": "财务（FIN）",
+   "text": "「财务合规评估」已开启 · 由 财务（FIN） 接手办理"
+  },
+  {
+   "type": "node_confirmed",
+   "node": "assess.finance",
+   "label": "财务合规评估",
+   "owner": "财务（FIN）",
+   "silent": 0,
+   "suggest": 1,
+   "calc": 0,
+   "manual": 0,
+   "edited": [],
+   "provenance_real": 0,
+   "provenance_infer": 1,
+   "intro": "已打开「财务合规评估」节点，由 财务（FIN） 负责。规则库产出：AI 建议 1 项待确认。每项预填均带来源溯源，可点开原始记录核对。"
+  },
+  {
+   "type": "handoff",
+   "task": "assess.finance",
+   "next": "assess.tech",
+   "next_label": "技经评估",
+   "next_owner": "设计人员（DES）",
+   "text": "「技经评估」已开启 · 由 设计人员（DES） 接手办理"
+  },
+  {
+   "type": "node_confirmed",
+   "node": "assess.legal",
+   "label": "法务合规评估",
+   "owner": "法务（FL）",
+   "silent": 0,
+   "suggest": 1,
+   "calc": 0,
+   "manual": 0,
+   "edited": [],
+   "provenance_real": 0,
+   "provenance_infer": 1,
+   "intro": "已打开「法务合规评估」节点，由 法务（FL） 负责。规则库产出：AI 建议 1 项待确认。每项预填均带来源溯源，可点开原始记录核对。"
+  },
+  {
+   "type": "handoff",
+   "task": "assess.legal",
+   "next": "assess.tech",
+   "next_label": "技经评估",
+   "next_owner": "设计人员（DES）",
+   "text": "「技经评估」已开启 · 由 设计人员（DES） 接手办理"
+  },
+  {
+   "type": "node_confirmed",
+   "node": "assess.tech",
+   "label": "技经评估",
+   "owner": "设计人员（DES）",
+   "silent": 0,
+   "suggest": 0,
+   "calc": 2,
+   "manual": 0,
+   "edited": [],
+   "provenance_real": 0,
+   "provenance_infer": 2,
+   "intro": "已打开「技经评估」节点，由 设计人员（DES） 负责。规则库产出：AI 计算 2 项（可复算）。每项预填均带来源溯源，可点开原始记录核对。"
+  },
+  {
+   "type": "handoff",
+   "task": "assess.tech",
+   "next": "assess.decision",
+   "next_label": "线下投决",
+   "next_owner": "销管（SM）",
+   "text": "「线下投决」已开启 · 由 销管（SM） 接手办理"
+  },
+  {
+   "type": "node_confirmed",
+   "node": "assess.decision",
+   "label": "线下投决",
+   "owner": "销管（SM）",
+   "silent": 0,
+   "suggest": 1,
+   "calc": 0,
+   "manual": 0,
+   "edited": [],
+   "provenance_real": 0,
+   "provenance_infer": 1,
+   "intro": "已打开「线下投决」节点，由 销管（SM） 负责。规则库产出：AI 建议 1 项待确认。每项预填均带来源溯源，可点开原始记录核对。"
+  },
+  {
+   "type": "handoff",
+   "task": "assess.decision",
+   "next": "assess.approve",
+   "next_label": "立项",
+   "next_owner": "PMO（PMO）",
+   "text": "「立项」已开启 · 由 PMO（PMO） 接手办理"
+  },
+  {
+   "type": "node_confirmed",
+   "node": "assess.approve",
+   "label": "立项",
+   "owner": "PMO（PMO）",
+   "silent": 0,
+   "suggest": 1,
+   "calc": 0,
+   "manual": 0,
+   "edited": [],
+   "provenance_real": 0,
+   "provenance_infer": 1,
+   "intro": "已打开「立项」节点，由 PMO（PMO） 负责。规则库产出：AI 建议 1 项待确认。每项预填均带来源溯源，可点开原始记录核对。"
+  },
+  {
+   "type": "handoff",
+   "task": "assess.approve",
+   "next": "contract.sign",
+   "next_label": "意向合同签署",
+   "next_owner": "内部销售经理（ISM）",
+   "text": "「意向合同签署」已开启 · 由 内部销售经理（ISM） 接手办理"
+  },
+  {
+   "type": "gate_passed",
+   "task": "assess.approve",
+   "from_node": "assessment",
+   "to_node": "contract_intent",
+   "text": "门禁通过：「综合评估」阶段完成（立项）→ 「意向合同签署」阶段开启"
+  },
+  {
+   "type": "node_confirmed",
+   "node": "contract.sign",
+   "label": "意向合同签署",
+   "owner": "内部销售经理（ISM）",
+   "silent": 1,
+   "suggest": 1,
+   "calc": 1,
+   "manual": 0,
+   "edited": [],
+   "provenance_real": 0,
+   "provenance_infer": 3,
+   "intro": "已打开「意向合同签署」节点，由 内部销售经理（ISM） 负责。规则库产出：静默填充 1 项，AI 建议 1 项待确认，AI 计算 1 项（可复算）。每项预填均带来源溯源，可点开原始记录核对。"
+  },
+  {
+   "type": "handoff",
+   "task": "contract.sign",
+   "next": "closing.sign",
+   "next_label": "完成正式签约",
+   "next_owner": "内部销售经理（ISM）",
+   "text": "「完成正式签约」已开启 · 由 内部销售经理（ISM） 接手办理"
+  },
+  {
+   "type": "gate_passed",
+   "task": "contract.sign",
+   "from_node": "contract_intent",
+   "to_node": "closing",
+   "text": "门禁通过：「意向合同签署」阶段完成（意向合同签署）→ 「签约完成」阶段开启"
+  },
+  {
+   "type": "node_confirmed",
+   "node": "closing.sign",
+   "label": "完成正式签约",
+   "owner": "内部销售经理（ISM）",
+   "silent": 3,
+   "suggest": 0,
+   "calc": 0,
+   "manual": 0,
+   "edited": [],
+   "provenance_real": 2,
+   "provenance_infer": 1,
+   "intro": "已打开「完成正式签约」节点，由 内部销售经理（ISM） 负责。规则库产出：静默填充 3 项。每项预填均带来源溯源，可点开原始记录核对。"
+  },
+  {
+   "type": "sop_done",
+   "task": "closing.sign",
+   "text": "商机 SOP 全流程办结 · 归档成单"
+  }
+ ],
+ "stats": {
+  "total": 47,
+  "modes": {
+   "silent": 17,
+   "suggest": 21,
+   "calc": 5,
+   "manual": 4
+  },
+  "verdicts": {
+   "real": 27,
+   "infer": 16,
+   "none": 4
+  }
+ },
+ "signed": true,
+ "opportunity": {
+  "name": "华威科技 · 车棚光伏意向项目",
+  "account": "-",
+  "amount": null,
+  "contract_no": "-",
+  "sop_template": "商机-意大利_车棚_SOP V18"
+ },
+ "sources": [
+  {
+   "ref_id": "CARD-001",
+   "kind": "ocr",
+   "title": "L. Ferrari · 华威科技 名片（正面）",
+   "verdict": "real",
+   "excerpt": [
+    "HUAWEI TECH S.R.L.",
+    "L. Ferrari · Responsabile Acquisti",
+    "+39 335 123 4567",
+    "l.ferrari@huawei-tech.it",
+    "Via Torino 21, 20123 Milano"
+   ],
+   "meta": [
+    [
+     "采集",
+     "2026-10-27 · 意大利能源展（Milano）"
+    ],
+    [
+     "录入",
+     "陈晨（ISM）· 现场扫码 14:32"
+    ],
+    [
+     "归属",
+     "线索 #L-2026-118"
+    ]
+   ],
+   "confidence": 0.97
+  },
+  {
+   "ref_id": "CARD-002",
+   "kind": "ocr",
+   "title": "L. Ferrari 名片背面 · 手写备注",
+   "verdict": "real",
+   "excerpt": [
+    "nuova pensilina ~1.000 m²",
+    "autoconsumo + incentivi",
+    "~850.000 kWh/anno",
+    "budget da definire"
+   ],
+   "meta": [
+    [
+     "采集",
+     "2026-10-27 · 与正面同批扫描"
+    ],
+    [
+     "说明",
+     "手写估算，报价前需以账单复核"
+    ]
+   ],
+   "confidence": 0.89
+  },
+  {
+   "ref_id": "LEAD-118",
+   "kind": "record",
+   "title": "线索 #L-2026-118 · 录入存档",
+   "verdict": "real",
+   "excerpt": [
+    "线索名称：华威科技 · 车棚光伏意向项目",
+    "渠道来源：展会（10-27 意大利能源展）",
+    "状态：已确认 · 待转商机"
+   ],
+   "meta": [
+    [
+     "录入时间",
+     "2026-10-27 14:36"
+    ],
+    [
+     "录入人",
+     "陈晨（ISM）"
+    ]
+   ],
+   "confidence": null
+  },
+  {
+   "ref_id": "RULE-SOP-MATCH",
+   "kind": "rule",
+   "title": "SOP 模板自动匹配日志",
+   "verdict": "infer",
+   "excerpt": [
+    "解决方案类型 = 车棚",
+    "地区 = 意大利（Lombardia）",
+    "→ 匹配：商机-意大利_车棚_SOP V18",
+    "→ 节点流：初步沟通 ⇢ 测算与报价 ⇢ 踏勘和尽调 ⇢ 综合评估 ⇢ 意向合同签署 ⇢ 签约完成"
+   ],
+   "meta": [
+    [
+     "规则",
+     "SOP-MATCH-ITALY-V18"
+    ],
+    [
+     "触发",
+     "线索转商机"
+    ]
+   ],
+   "confidence": null
+  },
+  {
+   "ref_id": "BILL-001",
+   "kind": "attachment",
+   "title": "电费账单 · 2026-10",
+   "verdict": "real",
+   "excerpt": [
+    "Intestatario: HONGFA MACCHINE S.R.L.",
+    "Potenza impegnata: 400 V / 三相",
+    "Consumo annuo: ~1.42 GWh",
+    "DSO: e-Distribuzione"
+   ],
+   "meta": [
+    [
+     "归档",
+     "CRM 附件库"
+    ],
+    [
+     "周期",
+     "近 12 个月"
+    ]
+   ],
+   "confidence": null
+  },
+  {
+   "ref_id": "SUR-AREA",
+   "kind": "attachment",
+   "title": "屋顶面积复核 · 卫星测绘报告",
+   "verdict": "real",
+   "excerpt": [
+    "CRM 录入屋顶面积：1,112 m²",
+    "卫星正射影像复核：1,068 m²",
+    "偏差 4%（±5% 容差内，沿用 CRM 值）"
+   ],
+   "meta": [
+    [
+     "测绘",
+     "2026-10-18"
+    ],
+    [
+     "文件",
+     "Ortofoto-正射影像图.tif"
+    ]
+   ],
+   "confidence": null
+  },
+  {
+   "ref_id": "ATT-LIB",
+   "kind": "attachment",
+   "title": "CRM 附件库 · 收资与资信材料",
+   "verdict": "real",
+   "excerpt": [
+    "消防合规证明-CPI.pdf",
+    "屋顶上方照片-4张.zip",
+    "屋顶下方照片-3张.zip",
+    "平面图.pdf",
+    "电费账单.pdf"
+   ],
+   "meta": [
+    [
+     "归档",
+     "2026-10-08 ~ 10-18"
+    ],
+    [
+     "份数",
+     "7 份必填附件全部已归档"
+    ]
+   ],
+   "confidence": null
+  },
+  {
+   "ref_id": "RULE-PPA-CALC",
+   "kind": "rule",
+   "title": "PPA 电价双目标配比 · 计算规则",
+   "verdict": "infer",
+   "excerpt": [
+    "目标函数：客户收益 × 公司 IRR 双目标",
+    "锚点：当地电网 €0.13/kWh",
+    "输出：€0.11/kWh"
+   ],
+   "meta": [
+    [
+     "可复算",
+     "是"
+    ],
+    [
+     "依赖",
+     "面积 / 年用电量 / 辐照"
+    ]
+   ],
+   "confidence": null
+  },
+  {
+   "ref_id": "QUOTE-CASE",
+   "kind": "record",
+   "title": "报价测算底稿 · 同园区案例",
+   "verdict": "real",
+   "excerpt": [
+    "同园区成交案例：恒力纺织",
+    "Milano 日照 1,248 kWh/m²·年"
+   ],
+   "meta": [
+    [
+     "来源",
+     "10-14 邮件初版方案 + CRM 收资记录"
+    ]
+   ],
+   "confidence": null
+  },
+  {
+   "ref_id": "SURVEY-DRAFT-001",
+   "kind": "attachment",
+   "title": "踏勘一组 · 现场草稿回填",
+   "verdict": "real",
+   "excerpt": [
+    "建筑高度 6.5 m（激光测距）",
+    "屋顶朝向 180°（正南）",
+    "坡度 5° · 彩钢瓦",
+    "现场照片 12 张 · 结构图 1 份"
+   ],
+   "meta": [
+    [
+     "回填",
+     "踏勘一组 · 2026-10-31"
+    ],
+    [
+     "状态",
+     "草稿 · 现场待确认"
+    ]
+   ],
+   "confidence": null
+  },
+  {
+   "ref_id": "SOL-DOC",
+   "kind": "attachment",
+   "title": "意大利车棚解决方案 v2",
+   "verdict": "infer",
+   "excerpt": [
+    "标准 PPA 模板 · 无条款修改",
+    "IRR 8.6%（红线 8%）",
+    "付款与开票条款合规"
+   ],
+   "meta": [
+    [
+     "上传",
+     "解决方案组 S"
+    ],
+    [
+     "版本",
+     "v2"
+    ]
+   ],
+   "confidence": null
+  },
+  {
+   "ref_id": "RULE-IRR",
+   "kind": "rule",
+   "title": "技经 IRR 红线比对规则",
+   "verdict": "infer",
+   "excerpt": [
+    "IRR = 8.6%",
+    "公司红线 = 8%",
+    "8.6% > 8% → 通过"
+   ],
+   "meta": [
+    [
+     "可复算",
+     "是"
+    ]
+   ],
+   "confidence": null
+  },
+  {
+   "ref_id": "RULE-ARCHIVE",
+   "kind": "rule",
+   "title": "签约归档系统动作",
+   "verdict": "real",
+   "excerpt": [
+    "正式合同编号生成 CT-2026-0421",
+    "商机状态 → 已成单归档"
+   ],
+   "meta": [
+    [
+     "执行",
+     "系统自动"
+    ]
+   ],
+   "confidence": null
+  },
+  {
+   "ref_id": "RULE-IC-REVIEW",
+   "kind": "rule",
+   "title": "初步沟通提交 · 销管审核日志",
+   "verdict": "infer",
+   "excerpt": [
+    "收资 6 项齐全（账单/面积/附件…）",
+    "资信初筛无异常",
+    "→ 建议：审核通过（审核通过才开启测算与报价）"
+   ],
+   "meta": [
+    [
+     "审核人",
+     "吴销管（SM）"
+    ],
+    [
+     "规则",
+     "IC-REVIEW-CHECKLIST"
+    ]
+   ],
+   "confidence": null
+  },
+  {
+   "ref_id": "RULE-QUOTE-SIGN",
+   "kind": "rule",
+   "title": "报价单签署 · 任务日志",
+   "verdict": "infer",
+   "excerpt": [
+    "报价单 v1 已发送客户",
+    "客户回签确认 · 装机 245 kWp · PPA €0.11/kWh",
+    "→ 签署完成自动开启踏勘和尽调"
+   ],
+   "meta": [
+    [
+     "签署人",
+     "李工（IQ · 认领人）"
+    ]
+   ],
+   "confidence": null
+  },
+  {
+   "ref_id": "RULE-PROJECT-APPROVE",
+   "kind": "rule",
+   "title": "立项 · 系统动作日志",
+   "verdict": "infer",
+   "excerpt": [
+    "投决结论：通过",
+    "→ 立项完成 · 自动开启意向合同签署"
+   ],
+   "meta": [
+    [
+     "立项人",
+     "PMO"
+    ]
+   ],
+   "confidence": null
+  },
+  {
+   "ref_id": "SRC-NONE",
+   "kind": "manual",
+   "title": "无数据源",
+   "verdict": "infer",
+   "excerpt": [
+    "C",
+    "R",
+    "M",
+    " ",
+    "与",
+    "历",
+    "史",
+    "纪",
+    "要",
+    "中",
+    "均",
+    "无",
+    "该",
+    "值",
+    "，",
+    "A",
+    "I",
+    " ",
+    "无",
+    "法",
+    "推",
+    "断",
+    "，",
+    "不",
+    "做",
+    "预",
+    "填"
+   ],
+   "meta": [
+    [
+     "结论",
+     "请手动录入"
+    ]
+   ],
+   "confidence": null
+  }
+ ],
+ "rules": {
+  "lead": [
+   "R-CARD-FRONT · 名片正面 OCR 带入",
+   "R-CARD-BACK · 名片背面手写备注带入",
+   "R-LEAD-INPUT · 线索无源字段（手动）"
+  ],
+  "convert": [
+   "R-LEAD-CARRY · 线索带入（已确认线索复制）",
+   "R-SOP-MATCH · SOP 模板自动匹配"
+  ],
+  "initial_communication": [],
+  "quote": [],
+  "survey": [],
+  "assessment": [],
+  "contract_intent": [],
+  "closing": []
+ },
+ "agents": [
+  {
+   "role": "MKT",
+   "display_name": "市场人员",
+   "description": "负责录入线索 / 查看已录入线索（与内部销售经理共同办理）；展会名片采集与快速建档",
+   "tools": [
+    "crm.read",
+    "crm.write",
+    "prefill.confirm"
+   ],
+   "owns_tasks": [
+    "lead"
+   ],
+   "can_approve": false
+  },
+  {
+   "role": "ISM",
+   "display_name": "内部销售经理",
+   "description": "负责线索转商机（锁定 SOP）、初步沟通收资、踏勘后尽调收资、意向合同签署、正式签约",
+   "tools": [
+    "crm.read",
+    "crm.write",
+    "prefill.confirm"
+   ],
+   "owns_tasks": [
+    "convert",
+    "ic.submit",
+    "survey.dd",
+    "contract.sign",
+    "closing.sign"
+   ],
+   "can_approve": false
+  },
+  {
+   "role": "SM",
+   "display_name": "销管",
+   "description": "负责初步沟通提交后的销管审核（审核通过才开启测算与报价）、线下投决",
+   "tools": [
+    "task.review",
+    "approve.sop",
+    "prefill.confirm"
+   ],
+   "owns_tasks": [
+    "ic.review",
+    "assess.decision"
+   ],
+   "can_approve": true
+  },
+  {
+   "role": "IQ",
+   "display_name": "内部报价员",
+   "description": "报价任务先认领再办理（认领人=任务负责人）；生成报价单、报价单签署；分配踏勘（负责人继承报价最终任务人）",
+   "tools": [
+    "calc.ppa",
+    "quote.draft",
+    "quote.sign",
+    "survey.dispatch",
+    "prefill.confirm"
+   ],
+   "owns_tasks": [
+    "quote.claim",
+    "quote.generate",
+    "quote.sign",
+    "survey.assign"
+   ],
+   "can_approve": false
+  },
+  {
+   "role": "SST",
+   "display_name": "踏勘技术员",
+   "description": "负责踏勘接单（接单前分配任务保持未完成）、现场实测并维护踏勘结果",
+   "tools": [
+    "survey.accept",
+    "draft.import",
+    "prefill.confirm"
+   ],
+   "owns_tasks": [
+    "survey.accept",
+    "survey.result"
+   ],
+   "can_approve": false
+  },
+  {
+   "role": "SOL",
+   "display_name": "解决方案",
+   "description": "综合评估第一步：解决方案输出（固定人员，产出解决方案文档版本）",
+   "tools": [
+    "solution.output",
+    "prefill.confirm"
+   ],
+   "owns_tasks": [
+    "assess.solution"
+   ],
+   "can_approve": false
+  },
+  {
+   "role": "PMO",
+   "display_name": "PMO",
+   "description": "综合评估第二步完善项目资料；法务/财务并行评估后接技经评估，投决通过后立项",
+   "tools": [
+    "assess.collect",
+    "project.approve",
+    "prefill.confirm"
+   ],
+   "owns_tasks": [
+    "assess.material",
+    "assess.approve"
+   ],
+   "can_approve": false
+  },
+  {
+   "role": "FL",
+   "display_name": "法务",
+   "description": "综合评估第三步（与财务并行）：法务合规评估",
+   "tools": [
+    "assess.compliance",
+    "prefill.confirm"
+   ],
+   "owns_tasks": [
+    "assess.legal"
+   ],
+   "can_approve": false
+  },
+  {
+   "role": "FIN",
+   "display_name": "财务",
+   "description": "综合评估第三步（与法务并行）：财务合规评估",
+   "tools": [
+    "assess.compliance",
+    "prefill.confirm"
+   ],
+   "owns_tasks": [
+    "assess.finance"
+   ],
+   "can_approve": false
+  },
+  {
+   "role": "DES",
+   "display_name": "设计人员",
+   "description": "法务/财务并行评估完成后：技经评估（IRR 红线比对），结论提交线下投决",
+   "tools": [
+    "assess.irr",
+    "prefill.confirm"
+   ],
+   "owns_tasks": [
+    "assess.tech"
+   ],
+   "can_approve": false
+  }
+ ],
+ "node_labels": {
+  "lead": "录入线索",
+  "convert": "线索转商机",
+  "ic.submit": "完成初步沟通",
+  "ic.review": "初步沟通审核",
+  "quote.claim": "报价任务认领",
+  "quote.generate": "生成报价单",
+  "quote.sign": "报价单签署",
+  "survey.assign": "分配踏勘",
+  "survey.accept": "踏勘接单",
+  "survey.result": "维护踏勘结果",
+  "survey.dd": "尽调收资",
+  "assess.solution": "解决方案输出",
+  "assess.material": "完善项目资料",
+  "assess.legal": "法务合规评估",
+  "assess.finance": "财务合规评估",
+  "assess.tech": "技经评估",
+  "assess.decision": "线下投决",
+  "assess.approve": "立项",
+  "contract.sign": "意向合同签署",
+  "closing.sign": "完成正式签约"
+ }
+}

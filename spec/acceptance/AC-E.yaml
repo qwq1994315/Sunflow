@@ -1,0 +1,61 @@
+# 验收用例 · E 提取（ai_extract 字段：ic.submit / survey.dd / survey.result）
+
+- id: AC-E-01
+  title: 三类来源各命中一个字段
+  refs: [MOD-09, MOD-12, MOD-13]
+  given: 飞书群消息、飞书文档、语音三类来源各含一个可提取字段
+  when: 进入任务并触发提取
+  then: [三类均产出 real 溯源，点击可展开原文（语音为转写文本+时间段）]
+
+- id: AC-E-02
+  title: 同义词命中
+  refs: [MOD-09, contracts/routine.schema.json]
+  given: 文档中写「彩钢瓦面积」
+  when: 提取
+  then: [命中 roof_area_sqm，溯源指向该段原文]
+
+- id: AC-E-03
+  title: 已确认字段不被覆盖
+  refs: [MOD-08, MOD-10]
+  given: 用户已确认 roof_area_sqm
+  when: 再上传一份写着不同面积的文档
+  then: [该字段值不被覆盖，仅在冲突区提示]
+
+- id: AC-E-04
+  title: 与 CRM 值超容差
+  refs: [MOD-10, domain/conflict-rules.yaml]
+  given: 提取值与 CRM 确权值差值超过 tolerance
+  when: 渲染冲突
+  then: [标红并列两个值, 若字段必填则禁止提交]
+
+- id: AC-E-05
+  title: 违规输出处置
+  refs: [MOD-09 (H1-H5)]
+  given: 模型输出含未知字段 / 无溯源值 / 猜测值 / extractable=false 字段的值
+  when: 输出校验
+  then:
+    - 未知字段丢弃并记 schema_violation
+    - 无溯源 fill 作废
+    - confidence<0.5 且 source_ref 为空的值丢弃
+    - extractable=false 字段的值丢弃并记 action_rejected
+
+- id: AC-E-06
+  title: OCR 低置信度
+  refs: [MOD-12]
+  given: 扫描 PDF 某段落 OCR 置信度 <0.6
+  when: 解析完成
+  then: [对应段落标黄提示人工核对]
+
+- id: AC-E-07
+  title: 大 PDF 异步解析
+  refs: [MOD-12, MOD-08]
+  given: 上传 20 页 PDF
+  when: 解析进行中
+  then: [60s 内 pending→parsing→done, 期间其他分组可正常填写与确认]
+
+- id: AC-E-08
+  title: 改值后改回原值
+  refs: [MOD-08, MOD-13]
+  given: 字段 F 为 AI 预填（real）
+  when: 用户改值后又改回原值
+  then: [档位 manual → real，溯源浮层内容不变]

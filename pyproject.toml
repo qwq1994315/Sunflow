@@ -1,0 +1,25 @@
+[project]
+name = "sunflow-ainative"
+version = "0.1.0"
+description = "SunFlow AI-Native CRM 产品思考验证工程：本体定义 / Agent / SOP(LangGraph) / AI 执行规则库"
+requires-python = ">=3.10"
+dependencies = [
+    "langgraph>=0.2",
+    "fastapi>=0.110",
+    "uvicorn>=0.27",
+]
+
+[project.optional-dependencies]
+# 接入真实大模型时安装：pip install -e ".[openai]"
+openai = ["openai>=1.30"]
+dev = ["pytest>=8"]
+
+[project.scripts]
+sunflow = "sunflow.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["sunflow*"]

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<!-- 开发探针 2：角色页子任务卡点击 → 后端确认办结链路 -->
+<html lang="zh-CN"><head><meta charset="UTF-8"><title>role probe</title></head>
+<body>
+<iframe id="f" style="width:900px;height:400px"></iframe>
+<pre id="log"></pre>
+<script>
+const log = m => document.getElementById("log").textContent += "PROBE " + m + "\n";
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+(async () => {
+  await fetch("/api/reset", { method: "POST" });
+  document.getElementById("f").src = "/role/sm";
+  const W = document.getElementById("f").contentWindow;
+  for (let i = 0; i < 100 && !(W.SUNFLOW_BRIDGE && W.SUNFLOW_BRIDGE.sid); i++) await sleep(200);
+  const sid = W.SUNFLOW_BRIDGE.sid;
+  log("sid=" + sid);
+  const jpost = (u, b) => fetch(u, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b || {}) }).then(r => r.json());
+  const jget = u => fetch(u).then(r => r.json());
+
+  // 1. 未轮到时点击 → 应播报「还不能办理」
+  const card = W.document.querySelector('.stall-card[data-sftask="ic.review"]');
+  card.click();
+  await sleep(1500);
+  log("未轮到点击-播报拦截=" + W.document.body.textContent.includes("还不能办理"));
+
+  // 2. API 驱动到 ic.review 等待，再点卡 → 应真实办结并推进到 quote.claim(自动)→quote.generate
+  await jpost("/api/" + sid + "/confirm", { edits: {} });   // lead
+  await jpost("/api/" + sid + "/confirm", { edits: {} });   // convert
+  await jpost("/api/" + sid + "/confirm", { edits: {} });   // ic.submit
+  card.click();
+  await sleep(2000);
+  const txt = W.document.body.textContent;
+  log("审核卡点击-已办结播报=" + txt.includes("「初步沟通审核」已办结"));
+  log("推进到生成报价单=" + txt.includes("生成报价单"));
+  log("卡置灰done=" + (card.style.opacity === "0.55" || card.style.opacity === ".55"));
+  const cur = await jget("/api/" + sid);
+  log("api当前等待=" + (cur.node ? cur.node.node : "done") + " · 阶段quote=" + cur.stage_status.quote);
+  log("PROBE DONE");
+})();
+</script>
+</body></html>

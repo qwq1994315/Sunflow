@@ -1,0 +1,109 @@
+# MCP 工具目录（crm.* 命名空间）
+# 所有外部能力的唯一入口。鉴权、三层权限过滤、审计均在 MCP 层完成。
+# 编排层 / 子 Agent / Skill 不得绕过本目录中的工具直连任何外部系统（AGENTS.md DEP-2）。
+
+tool_prefix: crm.
+auth_context: 所有工具隐式携带 auth.exchange 产出的会话上下文（crm_user_id + roles），不出现在入参 schema 里
+
+tools:
+  - name: crm.auth.exchange
+    purpose: BOT 登录态 → CRM 用户上下文（crm_user_id + roles + permissions）
+    schema: auth-exchange.schema.json
+    cache: { ttl_seconds: 300, side: bot }
+    errors: [WS_401, WS_403]
+
+  - name: crm.workspace.queue
+    purpose: 拉取处理队列（todo / pool / start 三类条目）
+    schema: queue-list.schema.json
+    errors: [WS_401, WS_403, WS_503]
+    permission: { layer: data, note: "pool/start 未配置权限的角色返回空数组，不返回错误" }
+
+  - name: crm.entry.start
+    purpose: SOP 起点发起（如「录入线索」），创建项目 + 任务实例
+    request:
+      required: [start_key, user_id, idempotency_key]
+      idempotency_key: "user_id + start_key + 客户端请求 ID"
+    response:
+      required: [task_key, project_id]
+    errors: [WS_403, WS_503]
+    rules:
+      - 幂等键命中返回同一个 task_key，不新建项目
+      - 起点是标准 SOP 任务，表单由 Routine 决定，前端不允许拼字段
+
+  - name: crm.pool.claim
+    purpose: 任务池认领（先到先得，CAS）
+    schema: pool-claim.schema.json
+    errors: [WS_403, WS_409, WS_410]
+
+  - name: crm.task.status
+    purpose: 任务状态 + 门禁校验（进入办理页前实时调用）
+    schema: task-status.schema.json
+
+  - name: crm.facts.get
+    purpose: 项目全量确权事实包（数据/字段权限过滤，不做字段裁剪）
+    schema: fact-package.schema.json
+    cache: { key: "facts:{project_id}", scope: session, ttl_seconds: 300 }
+    errors: [WS_404, WS_413, WS_503]
+
+  - name: crm.materials.upload
+    purpose: 附件上传（原件存 CRM 基座，BOT 知识库只解析/索引）
+    request:
+      required: [project_id, file]
+      limits: { single_file_mb: 50, per_task_total_mb: 200, formats: [PDF, JPG, PNG, MP3, WAV, DOCX] }
+    response:
+      required: [file_id, parse_status]   # parse_status: pending 起，异步
+      optional: [doc_ref]
+    rules:
+      - 解析异步：上传即返回 file_id + parse_status=pending，前端轮询或订阅
+      - 附件必须绑定 project_id，未关联项目不进入任何提取流程
+      - 同一文件按哈希去重，重复上传提示「该文件已上传」
+      - 解析超时 >60s 转后台，不阻塞表单填写
+      - OCR 置信度 <0.6 的段落标黄提示人工核对
+      - doc_ref 可回溯到原文件具体页/时间段
+
+  - name: crm.knowledge.search
+    purpose: 项目知识空间 RAG 检索（BOT 知识库提供）
+    request:
+      required: [space, query, top_k, filters]
+      space: "crm.project.{project_id}"   # 强制，跨空间检索=违规（AGENTS.md §7-2）
+      top_k: 8
+      similarity_threshold: 0.72
+    response:
+      required: [chunks]  # chunk: { ref_id, excerpt, meta, score }
+    rules:
+      - 命中必须带出处：ref_id + 原文摘录 + 元信息（群名/文档标题/时间/发言人）
+      - 返回后 CRM 侧再按 Routine sources 过滤一次（不依赖平台）
+      - 置信度 0.72–0.8：允许生成草稿，confidence 取检索分，UI 标黄
+      - 无命中：返回空，字段进 unresolved，不生成猜测值
+      - 平台检索超时：降级 BM25 通道，溯源标 retrieval=keyword
+    errors: [WS_429, WS_503]
+
+  - name: crm.feishu.pull
+    purpose: 飞书按需拉取（群消息/文档/语音），经 BOT 连接器，CRM 不持有凭证
+    request:
+      required: [project_id, task_key, sources]   # sources 来自 Routine data_sources.feishu
+    response:
+      required: [messages, docs, voices, data_source_status]   # ok | partial | unavailable
+    policy_ref: domain/integration-feishu.yaml
+    errors: [WS_429, WS_503]
+
+  - name: crm.skill.invoke
+    purpose: Skill 调用（calc.ppa / quote.draft / plan.generate / compliance.check / finance.redline / calc.tech / prefill.confirm / approve.sop / survey.dispatch）
+    schema: skill-call.schema.json
+    rules:
+      - 仅 Routine 字段声明 compute_by 时可被触发
+      - Skill 的外部依赖（成本库/电价库）同样经 MCP，不允许直连
+
+  - name: crm.task.submit
+    purpose: 汇总提交，写回 CRM 并触发状态迁移 + 门禁事件 + 下游派发
+    schema: submit.schema.json
+    errors: [WS_409, WS_422, WS_423, WS_503]
+
+  - name: crm.memory.read / crm.memory.write
+    purpose: BOT 记忆层读写（契约见 domain/memory-policy.yaml）
+    rules:
+      - 主键 task_key；情景记忆只写摘要；组织记忆不启用
+      - 读取必须带 project_id + role 过滤；平台不可用时降级「无记忆」，不影响办理
+
+# 错误码统一定义：domain/error-codes.yaml
+# 审计事件统一定义：domain/events.yaml

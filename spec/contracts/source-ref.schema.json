@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "crm.contracts/source-ref",
+  "title": "SourceRef — 溯源引用",
+  "description": "任何 AI 产出值必须携带的溯源结构。real 档要求 excerpt 为原文连续片段；infer 档不得有 excerpt，必须在 note 写明依据。",
+  "type": "object",
+  "required": ["ref_id", "kind"],
+  "properties": {
+    "ref_id": {
+      "type": "string",
+      "description": "来源标识。飞书消息=message_id；飞书文档=doc_id；附件=file_id；CRM 事实=固定值 CRM-FACT；Skill=audit_id；规则/历史=rule:{id} 或 project:{id}"
+    },
+    "kind": {
+      "type": "string",
+      "enum": ["feishu_msg", "feishu_doc", "attachment", "crm_fact", "skill", "rule", "history"]
+    },
+    "title": { "type": "string", "description": "来源标题（文档名/群名/文件名）" },
+    "excerpt": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "原文连续片段。多条材料共同支撑时允许多条，每条必须可独立回溯。infer 档必须为空数组或缺省。"
+    },
+    "meta": {
+      "type": "array",
+      "items": { "type": "array", "prefixItems": [{ "type": "string" }, { "type": "string" }], "minItems": 2, "maxItems": 2 },
+      "description": "键值对元信息：[['群','项目尽调群'],['时间','2026-11-03 14:22'],['发言人','张三']]"
+    },
+    "page": { "type": "integer", "description": "附件页码（附件来源时必填）" },
+    "time_range": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2, "description": "语音起止秒（语音来源时必填）" },
+    "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+    "note": { "type": "string", "description": "infer 档必填：推断依据（哪条规则/哪个同类项目）" },
+    "snapshot_available": { "type": "boolean", "default": true, "description": "来源已删除/撤回时为 false，此时保留摘录快照并标注「来源已不可访问」" }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<!-- 开发探针：iframe 加载产品页，脚本驱动 v3Confirm 包装链路，结果写入 <pre> 供 dump-dom 断言 -->
+<html lang="zh-CN"><head><meta charset="UTF-8"><title>bridge probe</title></head>
+<body>
+<iframe id="f" style="width:900px;height:400px"></iframe>
+<pre id="log"></pre>
+<script>
+const log = m => document.getElementById("log").textContent += "PROBE " + m + "\n";
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+(async () => {
+  await fetch("/api/reset", { method: "POST" });
+  document.getElementById("f").src = "/";
+  const W = document.getElementById("f").contentWindow;
+  // 等原型 + bridge 就绪
+  for (let i = 0; i < 100 && !(W.SUNFLOW_BRIDGE && W.SUNFLOW_BRIDGE.sid); i++) await sleep(200);
+  log("sid=" + W.SUNFLOW_BRIDGE.sid);
+  // 模拟 lead 表单全部办结
+  W.sopUI("lead").done = { 0: 1 };
+  await W.SUNFLOW_BRIDGE._sync("lead");
+  await sleep(1200);
+  const txt1 = W.document.body.textContent;
+  log("lead同步后-含推进播报=" + txt1.includes("后端图已推进"));
+  log("lead同步后-等待节点=线索转商机:" + txt1.includes("线索转商机"));
+  // 剧本错位测试：直接办 quote（后端还在 convert）应播报不推进
+  W.sopUI("quote").done = { 0: 1, 1: 1 };
+  await W.SUNFLOW_BRIDGE._sync("quote");
+  await sleep(1200);
+  const txt2 = W.document.body.textContent;
+  log("quote错位-含未推进播报=" + txt2.includes("未推进后端"));
+  // convert 办结 → 后端应推进到 初步沟通
+  W.sopUI("convert").done = { 0: 1 };
+  await W.SUNFLOW_BRIDGE._sync("convert");
+  await sleep(1200);
+  const txt3 = W.document.body.textContent;
+  log("convert同步后-等待初步沟通=" + txt3.includes("初步沟通"));
+  // 后端状态直查
+  const r = await fetch("/api/" + W.SUNFLOW_BRIDGE.sid).then(r => r.json());
+  log("api当前等待=" + (r.node ? r.node.node : "done"));
+  log("PROBE DONE");
+})();
+</script>
+</body></html>

@@ -1,0 +1,80 @@
+# 验收用例 · X 通用（权限 / 幂等 / 并发）
+# 每条用例可独立执行；refs 指向实现该行为的模块与规则编号。
+
+- id: AC-X-01
+  title: 单角色 ISM 登录
+  refs: [MOD-01, MOD-02]
+  given: 一个只有 ISM 角色的账号
+  when: 登录并进入工作台
+  then:
+    - 队列不含 ic.review（销管任务）
+    - 出现「录入线索」起点条目
+    - 不出现踏勘/报价池区块（整块不渲染，无空状态）
+
+- id: AC-X-02
+  title: ISM + IQ 双角色登录
+  refs: [MOD-01, MOD-02, domain/roles.yaml]
+  given: 一个同时持有 ISM 与 IQ 角色的账号
+  when: 登录并进入工作台
+  then:
+    - 两角色任务同时可见且按条目去重
+    - 条目标注所属角色，无角色 Tab
+
+- id: AC-X-03
+  title: 角色池权限清空
+  refs: [MOD-02, domain/permissions.yaml]
+  given: 某角色的池权限配置被清空
+  when: 该角色登录
+  then: [池区块整块不渲染，无空状态占位]
+
+- id: AC-X-04
+  title: 两账号并发认领同一池条目
+  refs: [MOD-03, contracts/pool-claim.schema.json]
+  given: 两个有池权限的账号同时看到同一池条目
+  when: 同时点击认领
+  then:
+    - 恰好一个成功、一个收到 WS_409
+    - 3 秒内另一账号的池列表不再出现该条目
+    - 失败方看到「该任务已被 X 认领」
+
+- id: AC-X-05
+  title: 办结后他人进入同一任务
+  refs: [MOD-04]
+  given: A 账号已办结任务 T
+  when: B 账号点击任务 T
+  then: [被拦截，提示含办结人姓名与时间，提交按钮置灰]
+
+- id: AC-X-06
+  title: 双击起点
+  refs: [MOD-03, contracts/mcp-tools.yaml#crm.entry.start]
+  given: 用户在队列看到「录入线索」起点
+  when: 快速双击两次
+  then: [只创建一个项目，两次返回同一 task_key]
+
+- id: AC-X-07
+  title: 提交中断网重试
+  refs: [MOD-14]
+  given: 用户点击提交后网络中断
+  when: 恢复后重试同一笔提交
+  then: [CRM 只产生一条记录，record_id 不变]
+
+- id: AC-X-08
+  title: 同一任务两人同时进入
+  refs: [MOD-04, MOD-05]
+  given: 用户 X 正在办理任务 T
+  when: 用户 Y 进入任务 T
+  then: [Y 只读，提示「X 正在办理」，Y 不可提交]
+
+- id: AC-X-09
+  title: 字段权限过滤
+  refs: [MOD-06, domain/permissions.yaml]
+  given: 移除某角色对字段 F 的字段权限
+  when: 该角色请求项目事实包
+  then: [F 既不在 entities 也不在 field_meta，且无空占位]
+
+- id: AC-X-10
+  title: 队列部分失败
+  refs: [MOD-02, domain/degradation.yaml]
+  given: 待办接口 mock 为 500，池接口正常
+  when: 进入工作台
+  then: [待办区错误条+重试，池区与起点区正常渲染]

@@ -1,0 +1,63 @@
+# 冲突消解规则（可执行定义）
+# 输入：同一字段的多个候选（facts 确权值 / 提取值 / Skill 计算值）
+# 输出：{field, resolved_value, candidates[], conflict_type, needs_user_choice}
+
+# 判定条件：满足任一即为冲突
+conditions:
+  - id: numeric_over_tolerance
+    define: abs(a-b) > tolerance[field]
+    example: 装机 2.6 vs 3.0，容差 0.01 → 冲突
+  - id: unit_inconvertible
+    define: 单位不在换算表内且不相等
+    example: 万元 vs 元/MW
+  - id: enum_mismatch
+    define: 两个合法枚举值不相等
+    example: 消纳方式「全额上网」vs「自发自用」
+  - id: same_priority_diff
+    define: 同优先级来源给出不同值
+    example: 两份文档写不同面积
+  - id: crm_fact_mismatch
+    define: facts 确权值与提取值不一致
+    example: CRM 2.6 vs 文档 3.0
+
+# 裁决顺序（高 → 低）
+source_priority: [crm_fact, feishu_doc, feishu_msg, attachment, chat, infer]
+
+# 处理矩阵
+resolution_matrix:
+  - type: 高优先级覆盖低优先级（差值在容差内）
+    ui: 静默取高优先级值，溯源指向高优先级来源
+    user_can: 展开查看被覆盖的值
+    severity: none
+  - type: 高优先级覆盖低优先级（差值超容差）
+    ui: 标红，显示「与已有数据不一致」，两个值并列
+    user_can: 二选一，或手动输入第三值
+    severity: red
+  - type: 同优先级冲突
+    ui: 标黄，两个候选并列
+    user_can: 二选一
+    severity: yellow
+  - type: 与 CRM 确权值冲突
+    ui: 标红 + 「CRM 已登记为 X」
+    user_can: 二次确认才能覆盖，并填理由
+    severity: red
+  - type: 跨角色冲突（不同 Agent 对同一字段）
+    ui: 按 authority_role 决定权威值，非权威方标「已失效」
+    user_can: 备注说明，不可强行覆盖
+    severity: red
+
+rules:
+  - 冲突不阻断提交；但必填字段处于冲突状态时不允许提交（必须先选一个）
+  - 每次选择记 conflict_resolved 事件（最终值 + 放弃值）
+  - 人工覆盖权威值必须填写理由，记 override 事件，进入审计
+  - 判定由编排层执行，不依赖模型
+
+edge_cases:
+  - case: 候选值超过 3 个
+    handling: 只展示前 3 个（按来源优先级），其余折叠为「查看全部候选」
+  - case: 冲突字段非必填
+    handling: 允许留空提交，冲突标记保留在审计
+  - case: 字段类型不同（一处文本一处数字）
+    handling: 不自动转换，按「不可比」处理，标黄并列由人选
+  - case: 同一材料重复上传
+    handling: 先去重再判定，不产生假冲突

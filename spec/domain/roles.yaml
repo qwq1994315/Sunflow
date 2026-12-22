@@ -1,0 +1,92 @@
+# 角色清单（Persona 定义的唯一权威来源）
+# 规则：
+# - 一个用户可持多个角色（roles 是数组，按集合判断）
+# - 角色决定：可见队列条目 / 可办理任务 / 可用 Skill；审批权决定 decision 字段是否可写
+# - 无权限 = 不渲染（不置灰、不返回）
+# - Persona 只声明「关注什么、能用什么 Skill」，不声明「怎么做」（做法在 Routine）
+# - 同一角色跨任务复用同一份 Persona
+
+roles:
+  - code: ISM
+    name: 销售
+    duty: 线索获取、客户沟通与签约推进
+    approval_right: false
+    persona_focus: [客户关系, 报价预期, 成交概率, 竞对动态]
+    skills: [prefill.confirm]
+
+  - code: SM
+    name: 销管
+    duty: 线索与初步沟通的质量把关
+    approval_right: true
+    persona_focus: [线索质量, 资料完整性, 流程合规]
+    skills: [prefill.confirm, approve.sop]
+
+  - code: IQ
+    name: 报价员
+    duty: 尽调收资、测算报价与踏勘分派
+    approval_right: false
+    persona_focus: [容量, 电价, 消纳, 收益率, 成本结构]
+    skills: [calc.ppa, quote.draft, survey.dispatch]
+
+  - code: SST
+    name: 踏勘
+    duty: 现场踏勘与实测数据维护
+    approval_right: false
+    persona_focus: [现场条件, 屋面结构, 并网点, 实测数据]
+    skills: [prefill.confirm]
+
+  - code: SOL
+    name: 方案
+    duty: 解决方案设计与人员分派
+    approval_right: false
+    persona_focus: [技术路线, 设备选型, 方案差异点]
+    skills: [plan.generate]
+
+  - code: PMO
+    name: PMO
+    duty: 项目资料完善与投决组织
+    approval_right: true
+    persona_focus: [资料完备度, 投决要素, 排期冲突]
+    skills: [prefill.confirm]
+
+  - code: FL
+    name: 法务
+    duty: 合同条款与合规评估
+    approval_right: true
+    persona_focus: [合同条款, 履约风险, 主体资质]
+    skills: [compliance.check]
+
+  - code: FIN
+    name: 财务
+    duty: 财务红线与回款条件评估
+    approval_right: true
+    persona_focus: [回款条件, 红线指标, 税务合规]
+    skills: [finance.redline]
+
+  - code: DES
+    name: 技经
+    duty: 技术经济性测算
+    approval_right: false
+    persona_focus: [发电量, 衰减, 造价, IRR敏感性]
+    skills: [calc.tech]
+
+  - code: PM
+    name: 项目经理
+    duty: 立项决策
+    approval_right: true
+    persona_focus: [立项条件, 交付边界, 资源到位情况]
+    skills: [prefill.confirm]
+
+edge_cases:
+  - case: 用户无任何角色
+    behavior: 显示「当前账号未分配角色，请联系管理员」，不展示队列
+  - case: 角色中途被回收
+    behavior: 下一次接口调用返回 403，前端提示「权限已变更，请刷新」
+  - case: 一人多角色且任务归属重叠
+    behavior: 队列按条目去重，标签标注所属角色，不做角色 Tab
+  - case: 同一角色配置两份 Persona
+    behavior: 以最新发布版本为准，冲突写入发布告警
+  - case: Persona 引用未注册 Skill
+    behavior: 发布时校验失败，指出 Skill 名
+  - case: 任务归属角色与 Persona 不匹配
+    behavior: 阻断进入任务，记配置错误

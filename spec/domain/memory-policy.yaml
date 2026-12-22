@@ -1,0 +1,32 @@
+# 记忆读写契约（复用 BOT 记忆层，CRM 不建设记忆存储）
+# 主键 task_key（一期无对话，记忆单元=一次任务办理）
+# 平台不可用时降级「无记忆」，不影响任务办理
+
+layers:
+  working:
+    writes: [当前任务会话的 FlowState, 已确认字段, 临时输入]
+    lifecycle: 会话结束即清；快照保留 7 天用于恢复
+    readable_by: 当前任务会话（主/子 Agent）
+    phase: P1
+  episodic:
+    writes: [已完成任务摘要（项目、任务、结论、关键变更）]
+    lifecycle: 任务办结后 180 天，之后归档
+    readable_by: 同项目同角色
+    phase: P1
+  organizational:
+    writes: []
+    phase: P2   # 一期不启用
+
+rules:
+  - 情景记忆只写摘要，不写原文、不写字段全量（原文在 CRM 基座，按需取）
+  - 读取必须带 project_id + role 过滤，不允许跨项目读取情景记忆
+  - CRM 不实现记忆的存储、淘汰与向量化，只调用平台接口
+
+# 明确不进入记忆的内容（合规底线；研发默认行为必须是「不存」，例外须走架构评审）
+never_store:
+  - { content: 原始音频文件, handling: 会话结束即删，只保留转写文本, reason: 存储成本 + 隐私 }
+  - { content: 飞书群消息原文, handling: 只进 30 分钟缓存，不落库；溯源引用只存 message_id, reason: 一期不做全量同步 }
+  - { content: 附件原件, handling: 存 CRM 基座（项目归属+权限），不进记忆层, reason: 避免双份 }
+  - { content: 模型完整输入输出, handling: 不存全文；只存 trace_id 与结构化结果, reason: 体积与合规 }
+  - { content: 用户身份凭证/token, handling: 只存服务端内存, reason: 安全 }
+  - { content: 被忽略/被覆盖的值, handling: 只存事件（值+时间+操作人），不存上下文全文, reason: 审计够用即可 }

@@ -1,0 +1,29 @@
+# 验收用例 · S Skill 计算（quote.generate / assess.solution / assess.tech）
+
+- id: AC-S-01
+  title: 触发 calc.ppa
+  refs: [MOD-11]
+  given: 字段声明 compute_by=calc.ppa 且必填输入齐全
+  when: 用户点击「AI 计算」
+  then: [生成含预估金额与利润率的草稿，字段溯源 kind=skill 且带 audit_id]
+
+- id: AC-S-02
+  title: Skill 超时退化
+  refs: [MOD-11, domain/field-strategies.yaml]
+  given: Skill 服务 8s 未返回
+  when: 超时触发
+  then: [该字段进 unresolved 并可手填，其余分组可正常确认与提交]
+
+- id: AC-S-03
+  title: 覆盖 Skill 结果
+  refs: [MOD-11, domain/permissions.yaml]
+  given: Skill 已回填某字段
+  when: 用户手动改值
+  then: [必须填写理由，记 override 事件进入审计]
+
+- id: AC-S-04
+  title: 幂等与确定性
+  refs: [MOD-11, domain/numeric-rules.yaml]
+  given: 同一组参数
+  when: 重放计算 10 次
+  then: [结果完全一致，无重复计费（同幂等键返回首次结果）]

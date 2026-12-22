@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "crm.contracts/skill-call",
+  "title": "skill.invoke — Skill 调用协议",
+  "description": "仅当 Routine 字段声明 compute_by 时由子 Agent 触发；路径：子 Agent → MCP → Skill；Skill 的外部依赖同样经 MCP。",
+  "request": {
+    "type": "object",
+    "required": ["skill_name", "params", "project_id", "task_key", "idempotency_key"],
+    "properties": {
+      "skill_name": { "type": "string", "description": "必须在 Persona 挂载清单内，否则拒绝记 action_rejected" },
+      "params": { "type": "object", "description": "结构化参数；必填输入为空时不调用，字段标「缺少输入」" },
+      "project_id": { "type": "string" },
+      "task_key": { "type": "string" },
+      "idempotency_key": { "type": "string", "description": "project_id + task_key + skill_name + 参数哈希" }
+    },
+    "additionalProperties": false
+  },
+  "response": {
+    "type": "object",
+    "required": ["result", "confidence", "explain", "audit_id"],
+    "properties": {
+      "result": { "type": "object" },
+      "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+      "explain": { "type": "string" },
+      "audit_id": { "type": "string" },
+      "error_code": { "type": "string", "description": "业务规则拒绝时返回（如容量为 0）" }
+    },
+    "additionalProperties": false
+  },
+  "x-rules": [
+    "超时 ≤8s；超时中断降级，字段进 unresolved，不阻塞整张表单",
+    "结果仅写入声明了 compute_by 的字段，不得扩散",
+    "用户可覆盖 Skill 结果但需填理由，记 override 事件",
+    "结果超出合理区间：写入但标黄提示核对",
+    "数值口径统一（domain/numeric-rules.yaml），Skill 不得自行定义精度/单位"
+  ]
+}

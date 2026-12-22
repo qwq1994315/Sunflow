@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "crm.contracts/pool-claim",
+  "title": "pool.claim — 任务池认领（抢单）",
+  "description": "先到先得、乐观锁 CAS、不排队不重试。认领成功即返回 task_key，前端直接路由办理页。",
+  "request": {
+    "type": "object",
+    "required": ["pool_item_id", "user_id", "idempotency_key"],
+    "properties": {
+      "pool_item_id": { "type": "string" },
+      "user_id": { "type": "string", "description": "crm_user_id" },
+      "idempotency_key": { "type": "string", "description": "客户端生成，10 分钟内唯一；同键重放返回首次结果" }
+    },
+    "additionalProperties": false
+  },
+  "response": {
+    "type": "object",
+    "required": ["task_key", "project_id", "claimed_at", "owner"],
+    "properties": {
+      "task_key": { "type": "string" },
+      "project_id": { "type": "string" },
+      "claimed_at": { "type": "integer" },
+      "owner": { "type": "string" }
+    },
+    "additionalProperties": false
+  },
+  "errors": [
+    { "code": "WS_409", "when": "已被他人认领", "client": "提示「该任务已被 X 认领」+ 自动刷新池" },
+    { "code": "WS_403", "when": "角色无该池权限", "client": "提示「你所在的角色不能认领此类任务」" },
+    { "code": "WS_410", "when": "条目已过期/下架", "client": "提示「该任务已关闭」+ 从列表移除" }
+  ],
+  "x-rules": [
+    "以 pool_item_id 版本号做 CAS，冲突即失败",
+    "成功后该池条目对其他用户立即不可见",
+    "认领是 auto 任务（无 HITL），直接办结并记事件，随即生成后续人工任务给认领人",
+    "三件事同时成立：生成待办 + 跳转办理页 + 列表后台刷新（不阻塞跳转）"
+  ]
+}

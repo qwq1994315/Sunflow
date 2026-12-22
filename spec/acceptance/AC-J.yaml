@@ -1,0 +1,29 @@
+# 验收用例 · J 决策字段（ic.review / assess.legal / assess.finance）
+
+- id: AC-J-01
+  title: 审核通过
+  refs: [MOD-14, domain/state-machine.yaml]
+  given: 审批权角色在审核任务中选择 approve 并提交
+  when: 提交成功
+  then: [任务办结，门禁事件发出且不重复，下游任务派发到对应 owner 角色的队列]
+
+- id: AC-J-02
+  title: 空驳回阻断
+  refs: [MOD-14, contracts/submit.schema.json]
+  given: decision=reject 但 comment 为空
+  when: 点击提交
+  then: [提交被阻断，提示「驳回必须填写意见」]
+
+- id: AC-J-03
+  title: 被审字段缺失时审核人不可代填
+  refs: [MOD-07, MOD-08, domain/field-strategies.yaml]
+  given: 被审对象的某字段缺失
+  when: 审核角色打开任务
+  then: [看板该字段标「待补」, 该字段对审核角色只读，不可代填]
+
+- id: AC-J-04
+  title: 无审批权角色产出 decision
+  refs: [MOD-09, domain/roles.yaml, domain/field-strategies.yaml]
+  given: 无审批权角色的会话
+  when: 模型输出中尝试产出 decision 字段值
+  then: [写入被丢弃，记 action_rejected]

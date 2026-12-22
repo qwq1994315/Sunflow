@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<!-- 开发探针 5：内部销售经理冷启动看板（快速开始 6 卡 + 项目查看列表/详情 + chips 清理） -->
+<html lang="zh-CN"><head><meta charset="UTF-8"><title>projects probe</title></head>
+<body>
+<iframe id="f" style="width:1280px;height:820px;border:1px solid #ddd"></iframe>
+<pre id="log"></pre>
+<script>
+const log = m => document.getElementById("log").textContent += "PROBE " + m + "\n";
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const jpost = (u, b) => fetch(u, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b || {}) }).then(r => r.json());
+const F = document.getElementById("f");
+if (location.search.includes("big")) { F.style.height = "2400px"; F.style.width = "1320px"; }
+/* ?shot → iframe 铺满视口、隐藏探针日志，截图出来就是产品页面本身（开发用） */
+if (location.search.includes("shot")) {
+  F.style.width = "100vw"; F.style.height = "100vh"; F.style.border = "0";
+  document.body.style.margin = "0"; document.getElementById("log").style.display = "none";
+}
+const W = () => F.contentWindow;
+
+async function load(role) {
+  F.src = "/role/" + role;
+  const t0 = Date.now();
+  await new Promise((res) => {
+    const t = setInterval(() => {
+      try {
+        if (W().SUNFLOW_ROLE_VISIBLE !== undefined) { clearInterval(t); res(); }
+      } catch (e) {}
+      if (Date.now() - t0 > 15000) { clearInterval(t); res(); }
+    }, 100);
+  });
+  await sleep(400);
+}
+const qaTitles = () => [...W().document.querySelectorAll(".qa-grid .qa")]
+  .filter(q => q.style.display !== "none")
+  .map(q => q.querySelector(".q-t").textContent.trim());
+
+(async () => {
+  await jpost("/api/reset", {});
+  await load("ism");
+  const doc = W().document;
+
+  /* 1. 快速开始 6 卡顺序 */
+  const titles = qaTitles();
+  const want = ["客户拜访准备", "推进 SOP 任务", "录入线索", "项目查看", "跟进记录", "数据看板"];
+  log((JSON.stringify(titles) === JSON.stringify(want) ? "PASS " : "FAIL ") + "qa 顺序 · " + JSON.stringify(titles));
+
+  /* 2. chat 区 chips：来源占比 / 报价趋势已移除 */
+  const chips = [...doc.querySelectorAll(".quick-chips span")].map(s => s.textContent.trim());
+  const gone = !chips.some(c => c.includes("来源占比") || c.includes("报价趋势"));
+  log((gone ? "PASS " : "FAIL ") + "chips 已移除来源占比/报价趋势 · 现有=" + JSON.stringify(chips));
+
+  /* 3. 点「项目查看」→ 项目列表 */
+  const projQa = [...doc.querySelectorAll('.qa[data-qa="projects"]')][0];
+  projQa.click();
+  await sleep(900);
+  const body1 = W().document.getElementById("wsBody").textContent.replace(/\s+/g, " ");
+  const names = ["宏发机械", "威盛包装", "盛丰电子", "恒力纺织", "华威科技", "天马精工", "联盛家居"];
+  log((names.every(n => body1.includes(n)) ? "PASS " : "FAIL ") + "项目列表渲染 · 含 7 个项目（实时 1 + 演示 6）");
+  log((body1.includes("演示项目") && body1.includes("引擎实时") ? "PASS " : "FAIL ") + "列表区分「引擎实时」与「演示项目」");
+  log((body1.includes("等待我处理") && body1.includes("推进中（他人手上）") ? "PASS " : "FAIL ") + "列表 KPI 区（等待我处理 / 他人手上）");
+  const tabs = [...doc.querySelectorAll(".ws-tabs > *")].map(t => t.textContent.trim());
+  log((doc.querySelector(".ws-title").textContent.includes("与我相关的项目") ? "PASS " : "FAIL ")
+      + "工作区标题=「" + doc.querySelector(".ws-title").textContent + "」");
+
+  /* 4. 点恒力纺织（正卡在「等我处理」的项目）→ 与点待办同一条路径：直接进节点办理页 */
+  const row = [...doc.querySelectorAll("[data-proj]")].find(el => el.textContent.includes("恒力纺织"));
+  log((row ? "PASS " : "FAIL ") + "恒力纺织行可点击 · waiting_me 角标=" + (row && row.textContent.includes("等待我处理")));
+  row.click();
+  await sleep(1300);
+  const t4 = (W().document.getElementById("wsTitle") || { textContent: "" }).textContent;
+  const dcards4 = W().document.querySelectorAll("#wsBody .v3-dcard").length;
+  const steps4 = W().document.querySelectorAll("#wsBody .mini-pipeline .mp-step").length;
+  log((/意向合同签署/.test(t4) && dcards4 >= 1 ? "PASS " : "FAIL ")
+      + "等我处理的项目 → 点进去直接是 SOP 办理页（与点待办一致）· " + t4 + " / 分组卡 " + dcards4);
+  log((steps4 === 6 ? "PASS " : "FAIL ") + "办理页顶部 6 阶段横向流水线 · " + steps4);
+  log((!W().document.getElementById("nodeCard") ? "PASS " : "FAIL ") + "此时不是只读档案（尚未出现汇总复核表）");
+
+  /* 4b. 办理页右上角「🏗 项目档案」→ 项目详情页，并停在这条待办所在的 SOP 阶段节点上 */
+  const plink = W().document.querySelector(".sf-proj-link");
+  log((plink ? "PASS " : "FAIL ") + "办理页头部提供「项目档案」入口");
+  if (plink) {
+    plink.click();
+    const t0 = Date.now();
+    while (Date.now() - t0 < 9000 && !/\/home\/ism\/project\//.test(W().location.pathname)) await sleep(120);
+    await sleep(1800);
+  }
+  const LD = W().document;
+  const lUrl = W().location.pathname + W().location.search;
+  const lSel = (LD.querySelector("#steps .stp.sel span") || {}).textContent || "";
+  const lFocus = LD.querySelector(".tk.focus");
+  const lNote = ((LD.querySelector(".land-note") || {}).textContent || "").replace(/\s+/g, " ");
+  log((lUrl === "/home/ism/project/proj-hengli?node=contract.sign" ? "PASS " : "FAIL ")
+      + "点「项目档案」→ 项目详情页（带 ?node=）· " + lUrl);
+  log((/意向合同/.test(lSel) ? "PASS " : "FAIL ") + "落在对应 SOP 阶段（阶段条选中）· " + lSel);
+  log((lFocus && lFocus.dataset.k === "contract.sign" ? "PASS " : "FAIL ")
+      + "对应子任务卡高亮定位 · " + (lFocus ? lFocus.dataset.k : "-"));
+  log((/已从办理页定位到/.test(lNote) && lNote.includes("意向合同") ? "PASS " : "FAIL ") + "落地提示条 · " + lNote);
+  log(((LD.querySelector("#ptabs .tabx.on") || {}).textContent === "任务信息" && !!LD.querySelector(".fpanel") ? "PASS " : "FAIL ")
+      + "落在「任务信息」页签并展开该节点字段");
+
+  /* 5. 他人手上的项目（盛丰电子）→ 点进去是只读项目档案 */
+  await load("ism");
+  const qaP5 = W().document.querySelector('.qa[data-qa="projects"]');
+  log((qaP5 ? "PASS " : "FAIL ") + "回工作台可再进「项目查看」");
+  if (qaP5) { qaP5.click(); await sleep(1000); }
+  const rowS0 = [...W().document.querySelectorAll("[data-proj]")].find(el => el.textContent.includes("盛丰电子"));
+  if (rowS0) { rowS0.click(); await sleep(1200); }
+  const A = W().document;
+  log((!A.querySelector("#wsBody .v3-dcard") && A.getElementById("sopFlow") ? "PASS " : "FAIL ")
+      + "他人手上的项目 → 只读项目档案（不进办理页）");
+  const flow = A.getElementById("sopFlow");
+  const steps = flow ? flow.querySelectorAll(".mp-row > .mp-step") : [];
+  log((flow && flow.querySelector(".mp-pre") && steps.length >= 6 ? "PASS " : "FAIL ")
+      + "SOP 横向流水线 · 前置胶囊 + " + steps.length + " 个阶段横排");
+  const onStep = flow && flow.querySelector(".mp-row .mp-step[data-on]");
+  log((!!onStep ? "PASS " : "FAIL ") + "流水线标出当前阶段 · " + (onStep ? onStep.textContent.trim() : "-"));
+
+  /* 5a. 点已办结节点（前置 · 线索转商机）→ 汇总复核：字段逐行 + 可下载 */
+  const preStep = flow && flow.querySelector('.mp-row [data-stage="前置 · 线索流转"]');
+  if (preStep) { preStep.click(); await sleep(300); }
+  const doneNode = W().document.querySelector('#sopFlow .sec-step.done[data-node="convert"]');
+  if (doneNode) { doneNode.click(); await sleep(350); }
+  const card0 = A.getElementById("nodeCard");
+  const thAll = card0 ? [...card0.querySelectorAll(".sf-rev-th span")].map(s => s.textContent.trim()) : [];
+  const th = thAll.slice(0, 4);
+  log((card0 && card0.textContent.includes("汇总复核") ? "PASS " : "FAIL ") + "节点卡 = 汇总复核（只读审核视图）");
+  log((JSON.stringify(th) === JSON.stringify(["状态", "字段", "取值", "来源"]) ? "PASS " : "FAIL ")
+      + "表头四列 = 状态/字段/取值/来源 · " + JSON.stringify(th));
+  const dl0 = card0 && card0.querySelector("[data-dl]");
+  log((dl0 && typeof dl0.onclick === "function" ? "PASS " : "FAIL ") + "已流转节点数据可下载（⬇ 下载本节点数据）");
+  if (card0 && doneNode) {
+    const rows = card0.querySelectorAll(".sf-rev-r").length;
+    const groups = card0.querySelectorAll(".sf-rev-g").length;
+    const ok = card0.querySelectorAll(".sf-rev-ok").length;
+    log((card0.textContent.includes("已由") ? "PASS " : "FAIL ") + "已办结节点标注已由谁提交");
+    log((rows >= 4 ? "PASS " : "FAIL ") + "字段逐行列出 · " + rows + " 行 / " + groups + " 组");
+    log((ok >= 4 ? "PASS " : "FAIL ") + "每行有提交状态（✓ 已填）· " + ok + " 行已填");
+    const gsrc = card0.querySelector(".sf-rev-src[data-gsrc]");
+    if (gsrc) {
+      gsrc.click();
+      await sleep(180);
+      const ex = card0.querySelector(".sf-rev-g .proj-ex");
+      log((ex && ex.style.display === "block" && ex.textContent.length > 20 ? "PASS " : "FAIL ")
+          + "来源可点开原始单据摘录（逐字段可溯源）");
+      gsrc.click();
+    } else log("FAIL 未找到来源入口");
+  } else log("FAIL 未找到已办结节点");
+
+  /* 5c. 卡片翻页（上一/下一节点）+「回到当前节点」重新选中进行中节点 */
+  const nav = W().document.querySelector('#nodeCard [data-nav="1"]');
+  if (nav && !nav.disabled) {
+    const before = W().document.getElementById("nodeCard").textContent.slice(0, 30);
+    nav.click(); await sleep(250);
+    const after = W().document.getElementById("nodeCard").textContent.slice(0, 30);
+    log((before !== after ? "PASS " : "FAIL ") + "节点卡翻页（下一节点切换表单内容）");
+  } else log("FAIL 未找到翻页按钮");
+  const loc = W().document.getElementById("tlLocate");
+  if (loc) {
+    loc.click();
+    await sleep(350);
+    const cur = W().document.querySelector("#sopFlow .sec-step.sf-cur");
+    const card3 = W().document.getElementById("nodeCard");
+    /* 盛丰电子当前没有进行中的节点（技经评估待启动），所以只校验「定位后选中某个当前节点 + 节点卡重渲染」 */
+    log((!!cur && !!card3 && card3.textContent.length > 20 ? "PASS " : "FAIL ")
+        + "回到当前节点（流水线选中当前节点）· " + (cur ? cur.textContent.trim().slice(0, 20) : "-"));
+  } else log("FAIL 未找到回到当前节点按钮");
+
+  /* 5d. 他人手上的项目：档案只读，不给「去办理」入口 */
+  log((!A.querySelector("#nodeCard [data-open]") ? "PASS " : "FAIL ") + "他人项目档案不提供「去办理」（只读）");
+
+  /* 5e. 在别人手上的项目（盛丰电子）→ 点进去就是只读档案，不是办理页 */
+  /* 办理页是独立页签，回列表要先回「工作台总览」（页签条里的总览只在多页签时出现） */
+  const navOv = W().document.querySelector('.nav-item[data-nav="overview"]');
+  if (navOv) { navOv.click(); await sleep(900); }
+  let qaP = W().document.querySelector('.qa[data-qa="projects"]');
+  if (!qaP) {
+    const tabOv0 = [...W().document.querySelectorAll(".ws-tabs > *")].find(t => t.textContent.includes("总览"));
+    if (tabOv0) { tabOv0.click(); await sleep(800); }
+    qaP = W().document.querySelector('.qa[data-qa="projects"]');
+  }
+  if (qaP) { qaP.click(); await sleep(1000); }
+  const rowS = [...W().document.querySelectorAll("[data-proj]")].find(el => el.textContent.includes("盛丰电子"));
+  if (rowS) {
+    rowS.click();
+    await sleep(1000);
+    log((!W().document.querySelector("#wsBody .v3-dcard") && W().document.getElementById("sopFlow") ? "PASS " : "FAIL ")
+        + "他人手上的项目 → 只读项目档案（不进办理页）");
+    log((W().document.getElementById("wsBody").textContent.includes("汇总复核") ? "PASS " : "FAIL ")
+        + "只读档案的节点卡同样是汇总复核表");
+    log((W().document.getElementById("wsBody").textContent.includes("当前卡在") ? "PASS " : "FAIL ")
+        + "档案标明当前卡在谁手上（可催办）");
+    /* 未流转节点：只有表单模板，不出「去办理」 */
+    const st5 = W().document.querySelector('#sopFlow .mp-step[data-stage="05 意向合同签署"]');
+    if (st5) { st5.click(); await sleep(350); }
+    const pn = W().document.querySelector('#sopFlow .sec-step[data-node="contract.sign"]');
+    if (pn) { pn.click(); await sleep(350); }
+    const cP = W().document.getElementById("nodeCard");
+    const txtP = cP ? cP.textContent : "";
+    log((txtP.includes("待填写") ? "PASS " : "FAIL ") + "未流转节点全项「待填写」");
+    log((!/1,320|0\.108|92\b/.test(txtP) ? "PASS " : "FAIL ") + "未流转节点不含任何预填数值");
+    log((txtP.includes("尚未流转到") ? "PASS " : "FAIL ") + "未流转节点提示负责人尚未办理");
+    log((!cP.querySelector("[data-open]") ? "PASS " : "FAIL ") + "未流转节点无「去办理」入口");
+    log((!cP.querySelector("[data-dl]") ? "PASS " : "FAIL ") + "未流转节点不提供下载（无数据可导）");
+  } else log("FAIL 未找到盛丰电子项目行");
+
+  /* 5f. 引擎实时项目卡在「线索转商机」等我处理 → 点进去也走办理路径（不报错、有表单） */
+  const curL = await (await fetch("/api/current")).json();
+  await fetch("/api/" + curL.session + "/confirm", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ edits: {}, task: "lead" }),
+  });
+  await load("ism");
+  W().document.querySelector('.qa[data-qa="projects"]').click();
+  await sleep(1000);
+  const rowL = [...W().document.querySelectorAll("[data-proj]")].find(el => el.textContent.includes("引擎实时"));
+  if (rowL) {
+    rowL.click();
+    await sleep(1400);
+    const tL = (W().document.getElementById("wsTitle") || { textContent: "" }).textContent;
+    const bL = W().document.getElementById("wsBody").textContent.replace(/\s+/g, " ");
+    log((/转商机/.test(tL) && W().document.querySelectorAll("#wsBody .v3-dcard").length >= 1 ? "PASS " : "FAIL ")
+        + "引擎实时项目卡在我这里 → 点进去同样进办理页 · " + tL);
+    log((/分组确认|静默填充/.test(bL) ? "PASS " : "FAIL ") + "实时旅程办理页有分组确认/AI 填充");
+    const back2 = W().document.querySelector(".sf-proj-link");
+    log((back2 ? "PASS " : "FAIL ") + "实时办理页也能切回项目档案");
+  } else log("FAIL 未找到引擎实时项目行");
+  await jpost("/api/reset", {});   /* 复位旅程：后面几段断言按「新旅程停在录入线索」的口径 */
+
+  /* 6. 其他角色同样落设计稿：销管 6 卡（v3 已去掉 SOP 门禁配置 / 操作日志，项目查看保留） */
+  await load("sm");
+  const smTitles = qaTitles();
+  const smWant = ["待我审核", "线索池", "AI 预审报告", "SLA 预警", "审核看板", "项目查看"];
+  log((JSON.stringify(smTitles) === JSON.stringify(smWant) ? "PASS " : "FAIL ") + "销管页 6 卡按设计稿 v3 · " + JSON.stringify(smTitles));
+  log((!smTitles.includes("SOP 门禁配置") && !smTitles.includes("操作日志") ? "PASS " : "FAIL ")
+      + "销管页不出现「SOP 门禁配置」「操作日志」（配置留在后台）");
+
+  /* 7. 待办：「录入线索」不占待办（主动发起）；ISM 冷启动只剩拜访日程卡 */
+  await load("ism");
+  const visTxt = [...W().document.querySelectorAll(".stall-card")]
+    .filter(c => c.style.display !== "none" && !c.dataset.empty)
+    .map(c => c.textContent.replace(/\s+/g, " ").trim());
+  log((!visTxt.some(t => t.includes("录入线索")) ? "PASS " : "FAIL ") + "录入线索不占待办（主动发起）· " + JSON.stringify(visTxt.map(t => t.slice(0, 14))));
+  log((visTxt.some(t => t.includes("拜访")) ? "PASS " : "FAIL ") + "ISM 冷启动保留拜访日程卡");
+  const dt = await (await fetch("/api/todos?role=ism")).json();
+  const nTodo = W().document.querySelectorAll(".stall-card[data-todo]").length;
+  /* 口径：页面待办 = 接口条数；总卡 = 待办 + 拜访日程 */
+  log((nTodo === dt.count && visTxt.length === dt.count + 1 ? "PASS " : "FAIL ")
+      + "待办条数与接口一致（" + dt.count + " 条项目待办 + 拜访日程）· 接口=" + dt.count + " 页面待办=" + nTodo + " 总卡=" + visTxt.length);
+
+  /* 8. 项目查看可重复打开（切回总览后再点一次：验证文档级接管不受 DOM 重建影响） */
+  const tabOv = [...W().document.querySelectorAll(".ws-tabs > *")].find(t => t.textContent.includes("总览"));
+  if (tabOv) { tabOv.click(); await sleep(700); }
+  const qa2 = W().document.querySelector('.qa[data-qa="projects"]');
+  if (qa2) qa2.click();
+  await sleep(900);
+  const b3 = W().document.getElementById("wsBody").textContent;
+  log((b3.includes("相关项目") ? "PASS " : "FAIL ") + "项目查看二次打开（切回总览后）");
+
+  /* 9. 自愈：别的角色页面推进流程后，本页不刷新也会在 6 秒轮询内更新待办 */
+  const cur0 = await (await fetch("/api/current")).json();
+  await fetch("/api/" + cur0.session + "/confirm", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ edits: {}, task: "lead" }),
+  });
+  let healed = false;
+  for (let i = 0; i < 12 && !healed; i++) {
+    await sleep(900);
+    healed = [...W().document.querySelectorAll(".stall-card[data-todo]")]
+      .some(c => c.textContent.includes("线索转商机"));
+  }
+  log((healed ? "PASS " : "FAIL ") + "待办自愈（他人推进后 6s 内自动出现「线索转商机」）");
+
+  /* 10. 旅程被重置（新会话）后，已打开的页面必须跟随新旅程，不能钉死旧会话
+   *     —— 这就是「待办一个都没有」的复现路径：旧会话早已走过本角色环节 */
+  const confirmOnce = async (task) => fetch("/api/current").then(r => r.json()).then(c =>
+    fetch("/api/" + c.session + "/confirm", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ edits: {}, task }),
+    }).then(r => r.json()));
+  for (let i = 0; i < 8; i++) {
+    const c = await (await fetch("/api/current")).json();
+    if ((c.waiting || []).includes("quote.generate")) break;
+    const t = (c.waiting || [])[0];
+    if (!t) break;
+    await confirmOnce(t);
+  }
+  await load("ism");   /* 此时 ISM 无待办（引擎停在报价员手上） */
+  const engineVis = [...W().document.querySelectorAll(".stall-card")]
+    .filter(c => c.style.display !== "none" && (c.dataset.sftask || c.dataset.sfopen || c.dataset.task))
+    .map(c => c.dataset.sftask || c.dataset.sfopen || c.dataset.task)
+    .filter(k => k !== "visit");   /* 拜访卡是原型自带的非 SOP 卡，按角色常显 */
+  log((engineVis.length === 0 ? "PASS " : "FAIL ") + "ISM 无待办时不残留引擎任务卡 · " + JSON.stringify(engineVis));
+
+  await jpost("/api/reset", {});   /* 新旅程：页面持有的是旧 sid */
+  const visKeys = () => [...W().document.querySelectorAll(".stall-card")]
+    .filter(c => c.style.display !== "none" && !c.dataset.empty)
+    .map(c => c.dataset.todo ? "todo:" + c.dataset.todo
+                            : (c.dataset.sftask || c.dataset.sfopen || c.dataset.task || "?"));
+  let cleared = false;
+  for (let i = 0; i < 12 && !cleared; i++) {
+    await sleep(900);
+    cleared = !visKeys().some(k => k.includes("convert"));   /* 新旅程回到录入线索，实时待办里没有转商机 */
+  }
+  log((cleared ? "PASS " : "FAIL ") + "旅程重置后页面跟随新会话（转商机卡收起）");
+  const cur1 = await (await fetch("/api/current")).json();   /* 在新会话办结录入线索 */
+  await fetch("/api/" + cur1.session + "/confirm", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ edits: {}, task: "lead" }),
+  });
+  let refollowed = false;
+  for (let i = 0; i < 12 && !refollowed; i++) {
+    await sleep(900);
+    refollowed = visKeys().some(k => k.includes("convert"));
+  }
+  log((refollowed ? "PASS " : "FAIL ") + "新会话推进后页面同步（线索转商机重新出现）");
+
+  /* 11. 只读档案的导出：节点级 + 项目级（已流转节点的数据可看可下载） */
+  await jpost("/api/reset", {});
+  await load("ism");
+  [...W().document.querySelectorAll('.qa[data-qa="projects"]')][0].click();
+  await sleep(900);
+  const rowH = [...W().document.querySelectorAll("[data-proj]")].find(el => el.textContent.includes("盛丰电子"));
+  if (rowH) rowH.click();
+  await sleep(1000);
+  const dlp = W().document.getElementById("projDl");
+  log((dlp && typeof dlp.onclick === "function" ? "PASS " : "FAIL ") + "档案提供「导出全流程节点」（整项目 CSV）");
+  const nodeDl = W().document.querySelector("#nodeCard [data-dl]");
+  log((nodeDl && typeof nodeDl.onclick === "function" ? "PASS " : "FAIL ") + "当前节点「下载本节点数据」已绑定");
+  log((W().document.querySelectorAll("#sopFlow .sec-step").length >= 8 ? "PASS " : "FAIL ")
+      + "档案里可逐节点点开（本阶段节点链可切换）· " + W().document.querySelectorAll("#sopFlow .sec-step").length + " 个");
+
+  /* 12. 节点回看 = 办理页那张表单：审核节点必须带出被审核的收资 29 项（2026-11-05 反馈「字段都少了」） */
+  await jpost("/api/reset", {});
+  await load("ism");
+  [...W().document.querySelectorAll('.qa[data-qa="projects"]')][0].click();
+  await sleep(900);
+  const tm = [...W().document.querySelectorAll("[data-proj]")].find(el => el.textContent.includes("天马精工"));
+  if (tm) tm.click();
+  await sleep(1200);
+  const stg1 = W().document.querySelector('#sopFlow .mp-step[data-stage="01 初步沟通"]');
+  if (stg1) { stg1.click(); await sleep(450); }
+  const nSubBtn = W().document.querySelector('#sopFlow .sec-step[data-node="ic.submit"]');
+  if (nSubBtn) { nSubBtn.click(); await sleep(650); }
+  const nSub = W().document.querySelectorAll("#nodeCard .sf-rev-r").length;
+  const nSubG = W().document.querySelectorAll("#nodeCard .sf-rev-g").length;
+  const nRevBtn = W().document.querySelector('#sopFlow .sec-step[data-node="ic.review"]');
+  if (nRevBtn) { nRevBtn.click(); await sleep(650); }
+  const nRev = W().document.querySelectorAll("#nodeCard .sf-rev-r").length;
+  const nRevG = W().document.querySelectorAll("#nodeCard .sf-rev-g").length;
+  log((nSub === 29 && nSubG === 4 ? "PASS " : "FAIL ") + "收资节点回看 = 表单 29 项 / 4 组 · " + nSub + " 项 / " + nSubG + " 组");
+  log((nRev === nSub + 4 ? "PASS " : "FAIL ") + "审核节点回看 = 收资 29 项 + 审核结论 4 项 · " + nRev + " 项");
+  log((nRevG === 5 ? "PASS " : "FAIL ") + "审核节点按分层分 5 组（4 组被审表单 + 1 组审核结论）· " + nRevG + " 组");
+  const ncard = W().document.getElementById("nodeCard");
+  const ovX = ncard ? ncard.scrollWidth - ncard.clientWidth : -1;
+  log((ovX >= 0 && ovX <= 1 ? "PASS " : "FAIL ") + "节点卡在 1280 宽下不横向溢出 · 溢出 " + ovX + "px");
+
+  log("PROBE DONE");
+
+  /* 末态停留在项目视图（供人工/截图检查，不计入断言）：?stop=list 停在列表，默认停在盛丰电子只读档案 */
+  await jpost("/api/reset", {});   /* 复位旅程，避免探针推进的状态留给用户 */
+  await load("ism");
+  [...W().document.querySelectorAll('.qa[data-qa="projects"]')][0].click();
+  await sleep(900);
+  if (location.search.includes("vis=review")) {
+    const r = [...W().document.querySelectorAll("[data-proj]")].find(el => el.textContent.includes("盛丰电子"));
+    if (r) r.click();
+    await sleep(1100);
+    const s1 = W().document.querySelector('#sopFlow .mp-step[data-stage="01 初步沟通"]');
+    if (s1) { s1.click(); await sleep(450); }
+    const dn = W().document.querySelector('#sopFlow .sec-step[data-node="ic.submit"]');
+    if (dn) { dn.click(); await sleep(700); }
+    log("VISUAL READY 盛丰电子 · 已办结节点汇总复核（多字段节点）");
+  }
+  if (location.search.includes("vis=waiting")) {
+    const r = [...W().document.querySelectorAll("[data-proj]")].find(el => el.textContent.includes("恒力纺织"));
+    if (r) r.click();
+    await sleep(1400);
+    log("VISUAL READY 恒力纺织 · 等我处理 → 直接进 SOP 办理页");
+  }
+  if (location.search.includes("vis=pending")) {
+    const r = [...W().document.querySelectorAll("[data-proj]")].find(el => el.textContent.includes("盛丰电子"));
+    if (r) r.click();
+    await sleep(1100);
+    const s5 = W().document.querySelector('#sopFlow .mp-step[data-stage="05 意向合同签署"]');
+    if (s5) { s5.click(); await sleep(300); }
+    const pn = W().document.querySelector('#sopFlow .sec-step[data-node="contract.sign"]');
+    if (pn) pn.click();
+    await sleep(700);
+    log("VISUAL READY 盛丰电子 · 未流转节点（表单模板）");
+  }
+  if (location.search.includes("vis=ismreview")) {
+    const r = [...W().document.querySelectorAll("[data-proj]")].find(el => el.textContent.includes("天马精工"));
+    if (r) r.click();
+    await sleep(1200);
+    const s1 = W().document.querySelector('#sopFlow .mp-step[data-stage="01 初步沟通"]');
+    if (s1) { s1.click(); await sleep(450); }
+    const rv = W().document.querySelector('#sopFlow .sec-step[data-node="ic.review"]');
+    if (rv) { rv.click(); await sleep(700); }
+    log("VISUAL READY 天马精工 · 初步沟通审核（审核页 = 收资表单 29 项 + 审核结论）");
+  }
+  if (location.search.includes("vis=smform")) {
+    await load("sm");
+    const sc = W().document.querySelector(".stall-card[data-todo]") || W().document.querySelector(".stall-card[data-sftask]");
+    if (sc) { sc.click(); await sleep(2400); }
+    log("VISUAL READY 销管 · 初步沟通审核办理页（被审 29 项 + 审核结论，逐组确认）");
+  }
+  if (location.search.includes("vis=live")) {
+    const r = [...W().document.querySelectorAll("[data-proj]")].find(el => el.textContent.includes("引擎实时"));
+    if (r) r.click();
+    await sleep(1500);
+    const card = W().document.getElementById("nodeCard");
+    log((card ? "PASS " : "FAIL ") + "引擎实时项目在他人手上时按只读档案渲染（汇总复核）");
+    log("VISUAL READY 引擎实时项目详情");
+  }
+  if (!location.search.includes("stop=list") && !location.search.includes("vis=")) {
+    const r2 = [...W().document.querySelectorAll("[data-proj]")].find(el => el.textContent.includes("盛丰电子"));
+    if (r2) r2.click();
+    await sleep(1100);
+    log("VISUAL READY 项目详情（只读档案）");
+  } else {
+    log("VISUAL READY 项目列表");
+  }
+})();
+</script>
+</body></html>

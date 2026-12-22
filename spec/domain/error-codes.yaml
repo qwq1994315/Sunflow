@@ -1,0 +1,14 @@
+# 错误码表（全部接口统一）
+
+codes:
+  - { code: WS_401, http: 401, meaning: 未认证 / token 过期, client: 跳登录，保留回跳地址 }
+  - { code: WS_403, http: 403, meaning: 角色无权, client: 提示权限不足，不暴露资源存在 }
+  - { code: WS_404, http: 404, meaning: 资源不存在或无权访问, client: 统一提示「不存在或无权访问」 }
+  - { code: WS_409, http: 409, meaning: 冲突：已被认领 / 已办结, client: 提示具体占有人 + 刷新 }
+  - { code: WS_410, http: 410, meaning: 条目已关闭 / 过期, client: 从列表移除 }
+  - { code: WS_422, http: 422, meaning: 参数不合法 / 必填未确认, client: 高亮字段 }
+  - { code: WS_423, http: 423, meaning: 提交进行中, client: 锁定按钮 }
+  - { code: WS_429, http: 429, meaning: 频率限制, client: 退避重试提示 }
+  - { code: WS_413, http: 413, meaning: 返回体超限（>5MB）, client: 按实体分页并行取完合并 }
+  - { code: WS_500, http: 500, meaning: 服务内部错误, client: 通用错误页 + 重试 }
+  - { code: WS_503, http: 503, meaning: 依赖不可用（CRM / 飞书）, client: 按 domain/degradation.yaml 降级 }

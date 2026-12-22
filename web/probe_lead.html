@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<!-- 开发探针 3：角色页「录入线索」入口（快速开始卡，主动发起不占待办）→ 工作区打开表单 → 分组确认办结 → 后端推进 -->
+<html lang="zh-CN"><head><meta charset="UTF-8"><title>lead probe</title></head>
+<body>
+<iframe id="f" style="width:900px;height:400px"></iframe>
+<pre id="log"></pre>
+<script>
+const log = m => document.getElementById("log").textContent += "PROBE " + m + "\n";
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+(async () => {
+  await fetch("/api/reset", { method: "POST" });
+  document.getElementById("f").src = "/role/ism";
+  const W = document.getElementById("f").contentWindow;
+  for (let i = 0; i < 100 && !(W.SUNFLOW_BRIDGE && W.SUNFLOW_BRIDGE.sid); i++) await sleep(200);
+  const sid = W.SUNFLOW_BRIDGE.sid;
+  log("sid=" + sid);
+
+  // 0. 「录入线索」不占待办区（主动发起）；入口在快速开始卡
+  const todoLead = W.document.querySelector('.stall-card[data-sfopen="lead"]');
+  log("待办区无录入线索卡=" + !todoLead);
+
+  // 1. 点击快速开始「录入线索」卡
+  const card = W.document.querySelector('.qa[data-qa="lead"]');
+  log("快速开始卡存在=" + !!card + " · 可见=" + (card && card.style.display !== "none"));
+  card.click();
+  await sleep(2500);
+
+  // 2. 工作区应打开录入线索表单（wsTitle 变化）
+  const wsTitle = W.document.getElementById("wsTitle");
+  log("工作区标题=" + (wsTitle ? wsTitle.textContent : "?"));
+  log("表单已打开=" + W.document.body.textContent.includes("「录入线索」任务办理"));
+  log("chat无直接办结=" + !W.document.body.textContent.includes("「录入线索」已办结"));
+
+  // 3. 分组确认办结（sopUI.done 全部 section + bridge 同步）
+  const ui = W.sopUI("lead");
+  const secs = ui && ui.form && ui.form.sections ? ui.form.sections.length : 3;
+  const done = {}; for (let i = 0; i < secs; i++) done[i] = 1;
+  W.sopUI("lead").done = done;
+  await W.SUNFLOW_BRIDGE._sync("lead");
+  await sleep(1500);
+  const txt = W.document.body.textContent;
+  log("办结后-含推进播报=" + txt.includes("后端图已推进"));
+  log("办结后-等待线索转商机=" + txt.includes("线索转商机"));
+
+  // 4. 后端状态直查
+  const r = await fetch("/api/" + sid).then(r => r.json());
+  log("api当前等待=" + (r.node ? r.node.node : "done"));
+
+  // 5. 再点一次快速开始卡 → 原型剧本应导向「转商机」（convertAsk），不再重开录入表单
+  card.click();
+  await sleep(2000);
+  const txt2 = W.document.body.textContent;
+  log("重复点击导向转商机=" + txt2.includes("L-2026-118"));
+  log("PROBE DONE");
+})();
+</script>
+</body></html>

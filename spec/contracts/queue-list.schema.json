@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "crm.contracts/queue-list",
+  "title": "workspace.queue — 处理队列获取",
+  "description": "三类条目（todo/pool/start）共用同一任务模型，区别只在获取方式。pool/start 按角色常驻，未配置权限即不返回（空数组，非错误）。",
+  "request": {
+    "type": "object",
+    "required": ["user_id", "roles", "scope"],
+    "properties": {
+      "user_id": { "type": "string", "description": "crm_user_id" },
+      "roles": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+      "scope": { "type": "string", "enum": ["todo", "pool", "start", "all"], "description": "all 时一次返回三类，三类各自独立游标" },
+      "domain": { "type": "string", "enum": ["crm", "supply"], "description": "业务域过滤，缺省返回全部" },
+      "cursor": { "type": "string" },
+      "limit": { "type": "integer", "default": 20, "maximum": 50 }
+    },
+    "additionalProperties": false
+  },
+  "response": {
+    "type": "object",
+    "required": ["items", "next_cursor", "total"],
+    "properties": {
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["item_id", "kind", "title", "badge", "urgent", "action"],
+          "properties": {
+            "item_id": { "type": "string", "description": "task_key / pool_item_id / start_key" },
+            "kind": { "type": "string", "enum": ["todo", "pool", "start"], "description": "与任务 source 一一对应：assigned/pool/start" },
+            "title": { "type": "string" },
+            "project_id": { "type": ["string", "null"], "description": "起点类为 null" },
+            "project_name": { "type": ["string", "null"] },
+            "node_label": { "type": ["string", "null"], "description": "阶段名；池/起点类为 null" },
+            "badge": { "type": "string", "description": "徽标文案（阶段名 / 池名 / 「SOP 起点」）" },
+            "urgent": { "type": "boolean", "description": "24h 内到期" },
+            "due_at": { "type": ["integer", "null"], "description": "秒级 Unix timestamp" },
+            "action": { "type": "string", "enum": ["open", "claim", "start"] },
+            "domain": { "type": "string", "enum": ["crm", "supply"] }
+          },
+          "additionalProperties": false
+        }
+      },
+      "next_cursor": { "type": ["string", "null"] },
+      "total": { "type": "integer" },
+      "stale": { "type": "boolean", "default": false, "description": "WS_503 时返回缓存快照（≤5分钟）并置 true，前端显示「数据可能不是最新」" }
+    },
+    "additionalProperties": false
+  },
+  "errors": [
+    { "code": "WS_401", "when": "未认证", "client": "跳登录" },
+    { "code": "WS_403", "when": "角色无权访问该 scope", "client": "该 scope 返回空数组" },
+    { "code": "WS_503", "when": "CRM 不可用", "client": "缓存快照 + stale=true" }
+  ],
+  "x-rules": [
+    "只返回 status=待办 的任务；auto 类型任务（如 quote.claim）不出现在人工待办",
+    "排序：urgent 降序 → due_at 升序 → pool 按池内最早到期 → start 固定置底",
+    "pool 与 start 各自独立分页，不占用待办配额",
+    "部分失败不影响其他区块：待办接口失败时待办区错误条，池与起点正常渲染"
+  ]
+}

@@ -1,0 +1,36 @@
+# 验收用例 · V 看板与结构断言
+
+- id: AC-V-01
+  title: 模型补充置空后的兜底
+  refs: [MOD-07]
+  given: 模型补充结果强制置空
+  when: 渲染看板
+  then: [must_show 全部字段仍完整展示]
+
+- id: AC-V-02
+  title: 同任务两角色
+  refs: [MOD-07, MOD-08]
+  given: 同一任务分别用两个角色账号打开
+  when: 对比表单与看板
+  then: [分组与字段完全一致, 看板关注项可不同]
+
+- id: AC-V-03
+  title: 缺值字段占位
+  refs: [MOD-07]
+  given: facts 中缺 3 个 must_show 字段的值
+  when: 渲染看板
+  then: [对应位置显示「待补」而非消失, 「查看全部字段」可见这些字段]
+
+- id: AC-V-04
+  title: 看板溯源展开
+  refs: [MOD-07, MOD-13]
+  given: 看板上有 real 与 infer 字段各一
+  when: 点击溯源
+  then: [real 展示原文摘录+元信息, infer 只列依据，无伪造原文]
+
+- id: AC-V-05
+  title: Routine 分组归属缺失
+  refs: [MOD-16, domain/routine-validation.yaml]
+  given: 删除 Routine 中某字段的分组归属
+  when: 发布该 Routine
+  then: [发布被拒并指出字段名]

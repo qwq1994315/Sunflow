@@ -1,0 +1,29 @@
+# 任务实例状态机 + 门禁模型
+# 权威实现在 CRM 基座（sops/state.py）；本产品只做查询与校验，不另建流程引擎。
+
+task_status:
+  states: [pending, active, done, invalid]
+  transitions:
+    - { from: pending,  to: active,  event: open,        guard: "gate_ok == true 且权限校验通过" }
+    - { from: active,   to: done,    event: submit,      guard: "全部 required 字段 confirmed=true 且无未解决冲突" }
+    - { from: active,   to: pending, event: reject,      guard: "decision=reject 且 comment 非空；退回上一节点" }
+    - { from: [pending, active], to: invalid, event: withdraw, guard: "上游任务被撤销/项目关闭" }
+  rules:
+    - 每次进入办理页实时查询，不使用列表页快照（contracts/task-status.schema.json）
+    - 校验超时 = 阻断，不做乐观放行
+    - 门禁数据缺失 = gate_ok=false，gate_missing=['门禁状态未知']
+
+node_gate:
+  description: 阶段开启条件，由上一阶段收口事件触发；下游任务所有前驱完成才可执行，汇合守卫在下游任务入口
+  examples:
+    - { node: quote,   requires: [ic.review.done] }
+    - { node: survey,  requires: [quote.sign.done] }
+    - { node: assess,  requires: [survey.result.done, survey.dd.done] }   # 并行汇合
+    - { node: contract, requires: [assess.approve.done] }
+  rules:
+    - 门禁未满足时阻断并列出缺失条件（人类可读），不给「仍要进入」入口
+    - 门禁事件去重，不多发（验收 AC-F-01）
+
+concurrency:
+  same_task: "同一 project_id+task_key 只允许一个活跃会话；第二人只读，提示「X 正在办理」"
+  same_project_parallel_tasks: 6   # 踏勘链 ∥ 尽调、法务 ∥ 财务等

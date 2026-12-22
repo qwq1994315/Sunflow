@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CRM · WiseGlow</title>
+<style>
+:root{
+  --bg:#f7f7f9;
+  --panel:#ffffff;
+  --line:#ececf1;
+  --line-2:#e2e2ea;
+  --t1:#1b1b21;
+  --t2:#67677a;
+  --t3:#9a9aa8;
+  --brand:#5b5bd6;
+  --brand-2:#4a4ac4;
+  --brand-soft:#eeeefb;
+  --warn:#a8620a;
+  --warn-soft:#fffaf2;
+  --warn-line:#efa63f;
+  --ok-dot:#22a06b;
+  --rail-w:208px;
+  --chrome-h:50px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Helvetica Neue",Arial,sans-serif;
+  font-size:13px;color:var(--t1);background:var(--panel);
+  display:flex;overflow:hidden;-webkit-font-smoothing:antialiased;
+}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+a{cursor:pointer;text-decoration:none;color:inherit}
+.ic{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* ================= BOT 左侧导航（宿主骨架，应用不可改） ================= */
+.rail{width:var(--rail-w);flex:0 0 var(--rail-w);background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:10px 8px 8px}
+.brand{height:38px;display:flex;align-items:center;gap:8px;padding:0 8px;margin-bottom:8px}
+.brand-logo{width:19px;height:19px;flex:none}
+.brand-name{font-size:13.5px;font-weight:600;letter-spacing:.1px;color:#22222a}
+.brand-col{margin-left:auto;color:#c6c6d2;display:grid;place-items:center;width:18px;height:18px;border-radius:5px}
+.brand-col:hover{background:#f4f4f8;color:#8a8a99}
+
+.rail-group{display:flex;flex-direction:column;gap:1px}
+.rail-group + .rail-group{margin-top:8px}
+.nav{display:flex;align-items:center;gap:9px;height:31px;padding:0 8px;border-radius:6px;color:#3f3f4a;font-size:12.5px;cursor:pointer;position:relative}
+.nav:hover{background:#f5f5f8}
+.nav .ic{width:15px;height:15px;color:#6f6f80}
+.nav.on{background:#f1f1f6;color:#1b1b21;font-weight:500}
+.nav.on .ic{color:var(--brand)}
+.nav .num{margin-left:auto;font-size:11px;color:#a5a5b4;font-variant-numeric:tabular-nums;line-height:1}
+.nav .num.red{background:#e8503a;color:#fff;border-radius:8px;padding:2px 5px;font-size:9.5px;font-weight:500}
+.nav .chev{margin-left:auto;color:#c2c2ce;display:grid;place-items:center}
+.nav .chev .ic{width:12px;height:12px}
+.nav .dot{margin-left:auto;width:6px;height:6px;border-radius:50%;background:#4f7cf7}
+.rail-foot{margin-top:auto;padding:10px 8px 2px;display:flex;align-items:center;gap:8px;border-top:1px solid var(--line)}
+.rail-foot .avatar{width:24px;height:24px;border-radius:50%;background:#e8e8f5;color:#4a4ac4;display:grid;place-items:center;font-size:10.5px;font-weight:600}
+.rail-foot .who{font-size:12px;color:var(--t2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ================= BOT 顶部标签栏（宿主骨架，应用不可改） ================= */
+.app{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--panel)}
+.chrome{height:var(--chrome-h);flex:none;display:flex;align-items:center;gap:2px;padding:0 14px 0 12px;border-bottom:1px solid var(--line);background:var(--panel)}
+.cbtn{width:27px;height:27px;border-radius:6px;display:grid;place-items:center;color:#5f5f6e}
+.cbtn:hover{background:#f4f4f8}
+.cbtn.off{color:#cfcfda}
+.cbtn .ic{width:14px;height:14px}
+.chrome .sep-v{width:1px;height:16px;background:var(--line-2);margin:0 6px}
+.tabsearch{width:376px;height:29px;border:1px solid var(--line-2);border-radius:6px;display:flex;align-items:center;gap:7px;padding:0 9px;margin-left:4px;color:#a8a8b6;font-size:12px;background:#fff}
+.tabsearch:hover{border-color:#d3d3de}
+.tabsearch .ic{width:13px;height:13px;color:#b4b4c0}
+.tabsearch .sp{flex:1}
+.tabsearch .go{font-size:11.5px;color:#a8a8b6}
+.tabsearch .kbd{font-size:10px;color:#b4b4c0;border:1px solid var(--line-2);border-radius:3px;padding:0 3px;line-height:14px}
+.tools{margin-left:auto;display:flex;align-items:center;gap:1px}
+.preview-pill{height:25px;padding:0 9px;border-radius:6px;background:#fdeeeb;color:#d9503f;font-size:11.5px;display:flex;align-items:center;gap:4px;font-weight:500}
+.lang{height:26px;padding:0 6px;border-radius:6px;font-size:12px;color:#3f3f4a;display:flex;align-items:center;gap:3px}
+.lang:hover{background:#f4f4f8}
+.lang .chev-d{width:6px;height:6px;border-right:1.2px solid #9a9aa8;border-bottom:1.2px solid #9a9aa8;transform:rotate(45deg) translate(-1px,-1px)}
+.me{width:25px;height:25px;border-radius:50%;background:#f0d9d2;color:#a8543a;display:grid;place-items:center;font-size:10px;font-weight:600;margin-left:2px}
+
+/* ================= 应用内容区 ================= */
+.body{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;background:var(--panel)}
+
+.appbar{height:50px;display:flex;align-items:center;gap:10px;padding:0 26px;flex:none;position:relative;z-index:20}
+.app-mark{width:22px;height:22px;border-radius:6px;background:linear-gradient(140deg,#6f6fdd,#4a4ac4);color:#fff;display:grid;place-items:center;flex:none}
+.app-mark .ic{width:12px;height:12px;stroke-width:1.8}
+.app-titles{display:flex;flex-direction:column;gap:1px;min-width:0}
+.app-name{font-size:16px;font-weight:600;letter-spacing:-.1px;line-height:1.2}
+.app-sum{font-size:11.5px;color:var(--t3);line-height:1.2}
+.sp{flex:1}
+.btn{display:inline-flex;align-items:center;gap:6px;height:29px;padding:0 11px;border-radius:7px;font-size:12.5px;color:var(--t2);border:1px solid transparent;white-space:nowrap}
+.btn:hover{background:#f4f4f8;color:var(--t1)}
+.btn .ic{width:13px;height:13px}
+.btn.ai{color:var(--brand);background:var(--brand-soft)}
+.btn.ai:hover{background:#e5e5f8}
+.btn.primary{background:var(--brand);color:#fff;padding:0 12px}
+.btn.primary:hover{background:var(--brand-2);color:#fff}
+
+/* 阶段卡片 */
+.stages{display:flex;gap:9px;padding:0 26px 9px;flex:none;overflow-x:auto;scrollbar-width:none}
+.stages::-webkit-scrollbar{display:none}
+.stage-card{
+  flex:1 0 122px;min-width:122px;height:70px;border:1px solid var(--line);border-radius:9px;
+  background:#fbfbfe;padding:7px 10px 8px;cursor:pointer;transition:.14s;
+}
+.stage-card:hover{border-color:#d4d4e4;background:#fff}
+.stage-card.on{background:#fff;border-color:var(--brand);box-shadow:0 1px 4px rgba(91,91,214,.14)}
+.stage-no{font-size:9.5px;color:var(--t3);letter-spacing:.3px}
+.stage-name{font-size:11.5px;font-weight:500;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stage-meta{font-size:10px;color:var(--t3);margin-top:4px}
+.stage-meta b{color:var(--t2);font-weight:500}
+.stage-bar{height:2px;border-radius:1px;background:#edecf4;margin-top:6px;overflow:hidden}
+.stage-bar i{display:block;height:100%;background:var(--brand);opacity:.65}
+
+/* 今日待办 + 快速开始 */
+.duo{display:flex;gap:18px;padding:4px 26px 2px;flex:none}
+.sec{min-width:0}
+.today{flex:1}
+.quick{width:334px;flex:none}
+.sec-h{display:flex;align-items:center;gap:7px;height:20px;margin-bottom:6px}
+.sec-h.pad{padding:0 26px}
+.sec-h .t{font-size:12px;font-weight:500}
+.sec-h .n{font-size:10.5px;color:var(--brand);background:var(--brand-soft);border-radius:9px;padding:1px 6px;font-weight:500}
+.sec-h .a{margin-left:auto;font-size:11px;color:var(--t3)}
+.sec-h .a:hover{color:var(--brand)}
+
+.today-row{display:flex;gap:10px}
+.tcard{
+  flex:1;min-width:0;height:74px;border:1px solid var(--line);border-radius:9px;background:#fff;
+  padding:8px 10px;display:flex;flex-direction:column;cursor:pointer;transition:.14s;
+}
+.tcard:hover{border-color:#d4d4e4;box-shadow:0 2px 7px rgba(25,25,40,.06)}
+.tcard.risk{background:var(--warn-soft);border-color:#f6e2c2;border-left:3px solid var(--warn-line);padding-left:8px}
+.tcard .r1{display:flex;align-items:center;gap:5px}
+.tcard .tt{font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tcard .tag{font-size:9.5px;color:var(--brand);background:var(--brand-soft);border-radius:4px;padding:1px 4px;flex:none}
+.tcard.risk .tag{color:var(--warn);background:#f8e8cd}
+.tcard .sub{font-size:10.5px;color:var(--t3);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tcard .r3{margin-top:auto;display:flex;align-items:center;gap:6px}
+.tcard .due{font-size:10.5px;color:var(--warn);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tcard .due.calm{color:var(--t3)}
+.tcard .go{margin-left:auto;font-size:11px;color:var(--brand);font-weight:500;white-space:nowrap}
+
+.quick-box{border:1px solid var(--line);border-radius:9px;background:#fbfbfe;padding:6px;height:74px}
+.q-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;height:100%}
+.q-item{display:flex;align-items:center;gap:6px;padding:0 8px;border-radius:6px;background:#fff;border:1px solid var(--line);font-size:11px;color:var(--t1);cursor:pointer;overflow:hidden}
+.q-item:hover{border-color:#d4d4e4;background:#fafaff}
+.q-item .ic{width:11px;height:11px;color:var(--brand)}
+.q-item span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* 筛选条 */
+.filters{height:43px;display:flex;align-items:center;gap:7px;padding:0 26px;flex:none}
+.chip{height:27px;padding:0 10px;border-radius:6px;font-size:12px;color:var(--t2);display:inline-flex;align-items:center;gap:5px;border:1px solid transparent}
+.chip:hover{background:#f5f5f8;color:var(--t1)}
+.chip.act{background:#f2f2f8;color:var(--t1);border-color:var(--line-2)}
+.chip .caret{width:6px;height:6px;border-right:1.3px solid currentColor;border-bottom:1.3px solid currentColor;transform:rotate(45deg) translateY(-1px);opacity:.55}
+.search{margin-left:4px;height:29px;width:226px;border-radius:7px;background:#f6f6f9;display:flex;align-items:center;gap:7px;padding:0 10px;color:var(--t3);font-size:12px}
+.search:hover{background:#f2f2f6}
+.search .ic{width:13px;height:13px}
+.seg{display:flex;background:#f4f4f8;border-radius:7px;padding:2px}
+.seg button{height:25px;padding:0 10px;border-radius:5px;font-size:12px;color:var(--t2)}
+.seg button.on{background:#fff;color:var(--t1);font-weight:500;box-shadow:0 1px 2px rgba(20,20,30,.06)}
+
+/* 表格 */
+.table-wrap{flex:1;min-height:0;overflow:auto;padding:0 26px 0}
+.grid-head,.row{display:grid;grid-template-columns:minmax(180px,2fr) 88px 172px 96px 140px 70px;gap:16px;align-items:center}
+.grid-head{position:sticky;top:0;background:var(--panel);height:30px;border-bottom:1px solid var(--line);z-index:2}
+.grid-head div{font-size:11px;color:var(--t3);display:flex;align-items:center;gap:4px}
+.grid-head .sort{opacity:.5;font-size:9px}
+.row{height:52px;border-bottom:1px solid var(--line);cursor:pointer;padding:0 6px;margin:0 -6px;border-radius:7px}
+.row:hover{background:#fafafc;border-bottom-color:transparent}
+.row:hover .proj-name{color:var(--brand)}
+.cell{min-width:0}
+.proj-name{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.proj-sub{font-size:11px;color:var(--t3);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.health{display:flex;align-items:center;gap:6px;font-size:12px}
+.health .d{width:6px;height:6px;border-radius:50%;flex:none}
+.health.warn{color:var(--warn)}.health.warn .d{background:#e8952f}
+.health.ok{color:var(--t2)}.health.ok .d{background:var(--ok-dot)}
+.stage{font-size:12px;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{height:3px;border-radius:2px;background:#eeeef3;margin-top:4px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:2px;background:var(--brand)}
+.bar-sub{font-size:10.5px;color:var(--t3);margin-top:2px}
+.who{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--t2)}
+.who .av{width:21px;height:21px;border-radius:50%;display:grid;place-items:center;font-size:9.5px;font-weight:600;flex:none}
+.next{font-size:12px;color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.next-sub{font-size:10.5px;color:var(--t3);margin-top:1px}
+.todo{font-size:12px;color:var(--t2)}
+.todo.hot{color:#b4451c;font-weight:500}
+
+/* 翻页 */
+.pager{height:38px;display:flex;align-items:center;gap:12px;padding:0 26px;border-top:1px solid var(--line);font-size:11.5px;color:var(--t3);flex:none}
+.pg{display:flex;gap:4px;margin-left:auto}
+.pg button{min-width:25px;height:25px;border-radius:5px;font-size:11.5px;color:var(--t2);padding:0 6px}
+.pg button:hover{background:#f4f4f8}
+.pg button.on{background:var(--brand-soft);color:var(--brand);font-weight:500}
+
+
+/* ================= 协作栏：chat 与主区联动，不遮罩 ================= */
+.workarea{flex:1;min-height:0;display:flex;overflow:hidden}
+.copilot{
+  flex:0 0 0;width:0;min-width:0;background:#fcfcfe;border-left:1px solid var(--line);
+  display:flex;flex-direction:column;overflow:hidden;
+  transition:flex-basis .24s cubic-bezier(.3,.8,.4,1),width .24s cubic-bezier(.3,.8,.4,1);
+}
+.copilot.show{flex:0 0 344px;width:344px}
+.cp-h{height:46px;flex:none;display:flex;align-items:center;gap:8px;padding:0 12px 0 14px;border-bottom:1px solid var(--line)}
+.cp-name{font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:6px}
+.cp-name .ic{width:13px;height:13px;color:var(--brand)}
+.cp-scope{flex:none;padding:7px 14px;font-size:11px;color:var(--t3);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:6px}
+.cp-scope b{color:var(--t2);font-weight:500}
+.cp-live{margin-left:auto;font-size:10px;color:#12855a;display:flex;align-items:center;gap:4px}
+.cp-live::before{content:"";width:5px;height:5px;border-radius:50%;background:#22a06b}
+.cp-body{flex:1;min-height:0;overflow:auto;padding:14px}
+.cp-msg{margin-bottom:14px;display:flex;gap:8px}
+.cp-msg.user{justify-content:flex-end}
+.cp-msg .mk{width:20px;height:20px;border-radius:6px;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center;flex:none}
+.cp-msg .mk .ic{width:11px;height:11px}
+.cp-msg .bub{font-size:12px;line-height:1.6}
+.cp-msg.user .bub{background:#f2f2f8;padding:6px 10px;border-radius:8px;max-width:86%}
+.cp-msg > div{min-width:0}
+.acts{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.act{font-size:11.5px;color:var(--t2);border:1px solid var(--line-2);background:#fff;border-radius:13px;padding:4px 9px;cursor:pointer;white-space:nowrap}
+.act:hover{border-color:var(--brand);color:var(--brand);background:var(--brand-soft)}
+.cp-card{border:1px solid var(--line);border-radius:8px;padding:9px 10px;margin-top:8px;background:#fff}
+.cp-card .ct{font-size:11.5px;font-weight:500;display:flex;align-items:center;gap:5px}
+.cp-card .ct .ic{width:11px;height:11px;color:#12855a}
+.cp-card .cs{font-size:11px;color:var(--t3);margin-top:3px}
+.cp-card .ca{font-size:11.5px;color:var(--brand);margin-top:6px;cursor:pointer;display:inline-block}
+.cp-foot{flex:none;border-top:1px solid var(--line);padding:10px 12px 9px;background:#fff}
+.cp-input{display:flex;align-items:center;gap:7px;border:1px solid var(--line-2);border-radius:8px;padding:7px 8px 7px 10px}
+.cp-input .ph{flex:1;font-size:12px;color:var(--t3)}
+.cp-input .send{width:22px;height:22px;border-radius:5px;background:var(--brand);color:#fff;display:grid;place-items:center;flex:none}
+.cp-input .send .ic{width:11px;height:11px}
+.cp-hint{font-size:10px;color:#b8b8c6;margin:6px 2px 0}
+
+/* 协作态：主区切到聚焦列，把宽度让给对话但表格仍然可读 */
+body.chat-open .grid-head,body.chat-open .row{grid-template-columns:262px 1fr 150px 84px;gap:14px}
+body.chat-open .grid-head div:nth-child(2),body.chat-open .grid-head div:nth-child(4),
+body.chat-open .row > *:nth-child(2),body.chat-open .row > *:nth-child(4){display:none}
+/* 快速开始是「去别的功能」的入口，与当前这张表无关，协作时收起 */
+body.chat-open .quick{display:none}
+/* 阶段卡缩窄，8 张仍然一屏放得下，不出现横向滚动 */
+body.chat-open .stage-card{flex:1 0 94px;min-width:94px;height:66px;padding:6px 8px 7px}
+body.chat-open .stage-name{font-size:11px}
+body.chat-open .stage-meta{font-size:9.5px}
+body.chat-open .stage-no{font-size:9px}
+
+@keyframes hitpulse{0%{background:#fff5e6}70%{background:#fff5e6}100%{background:transparent}}
+.row.hit{animation:hitpulse 1.8s ease-out}
+.chip.on-filter{background:var(--brand-soft);border-color:#d7d7f2;color:var(--brand)}
+
+/* 弹层 */
+.pop{position:absolute;top:46px;right:26px;width:388px;background:var(--panel);border:1px solid var(--line-2);border-radius:11px;box-shadow:0 14px 40px rgba(20,20,30,.13);padding:13px;display:none;z-index:30}
+.pop.show{display:block}
+.pop-h{font-size:11px;color:var(--t3);margin:2px 2px 8px;display:flex;align-items:center;gap:6px}
+.pop-h .ic{width:12px;height:12px;color:var(--brand)}
+.ai-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:13px}
+.ai-card{border:1px solid var(--line);border-radius:8px;padding:9px;cursor:pointer;background:#fcfcfe}
+.ai-card:hover{border-color:#d6d6e8;background:#f8f8fd}
+.ai-card .t{font-size:12px;font-weight:500;display:flex;align-items:center;gap:5px}
+.ai-card .t .ic{width:11px;height:11px;color:var(--brand)}
+.ai-card .d{font-size:10.5px;color:var(--t3);margin-top:4px;line-height:1.45}
+.quick-links{display:grid;grid-template-columns:repeat(3,1fr);gap:1px 8px}
+.quick-links a{font-size:12px;color:var(--t2);padding:6px 8px;border-radius:6px}
+.quick-links a:hover{background:#f4f4f8;color:var(--t1)}
+
+/* 抽屉：只覆盖应用内容区，不越界到 BOT 骨架 */
+.scrim{position:fixed;top:var(--chrome-h);left:var(--rail-w);right:0;bottom:0;background:rgba(22,22,30,.24);opacity:0;pointer-events:none;transition:opacity .22s;z-index:40}
+.scrim.show{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:var(--chrome-h);right:0;bottom:0;width:400px;background:var(--panel);z-index:50;border-left:1px solid var(--line-2);box-shadow:-10px 0 34px rgba(20,20,30,.07);transform:translateX(102%);transition:transform .26s cubic-bezier(.3,.8,.4,1);display:flex;flex-direction:column}
+.drawer.show{transform:translateX(0)}
+.dr-h{height:50px;display:flex;align-items:center;gap:8px;padding:0 16px;border-bottom:1px solid var(--line);flex:none}
+.dr-h .t{font-size:13px;font-weight:600}
+.dr-scope{font-size:11px;color:var(--t3);padding:8px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:6px}
+.dr-scope b{font-weight:500;color:var(--t2)}
+.dr-body{flex:1;overflow:auto;padding:16px}
+.msg{margin-bottom:15px}
+.msg.ai{display:flex;gap:9px}
+.msg.ai .mk{width:21px;height:21px;border-radius:6px;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center;flex:none}
+.msg.ai .mk .ic{width:11px;height:11px}
+.bub{font-size:12px;line-height:1.65}
+.msg.user{display:flex;justify-content:flex-end}
+.msg.user .bub{background:#f2f2f8;padding:7px 11px;border-radius:9px;max-width:84%}
+.sug{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
+.sug span{font-size:11.5px;color:var(--t2);border:1px solid var(--line-2);border-radius:13px;padding:4px 9px;cursor:pointer}
+.sug span:hover{border-color:#c9c9dd;color:var(--t1)}
+.mini{border:1px solid var(--line);border-radius:8px;padding:9px 10px;margin-top:8px;background:#fcfcfe;cursor:pointer}
+.mini:hover{border-color:#d6d6e8}
+.mini .mt{font-size:12px;font-weight:500}
+.mini .ms{font-size:11px;color:var(--t3);margin-top:3px}
+.mini .ma{font-size:11.5px;color:var(--brand);margin-top:6px}
+.dr-foot{border-top:1px solid var(--line);padding:11px 16px;flex:none}
+.dr-input{display:flex;align-items:center;gap:8px;border:1px solid var(--line-2);border-radius:8px;padding:7px 9px}
+.dr-input .ph{flex:1;font-size:12px;color:var(--t3)}
+.dr-input .send{width:23px;height:23px;border-radius:5px;background:var(--brand);color:#fff;display:grid;place-items:center}
+.dr-input .send .ic{width:12px;height:12px}
+</style>
+</head>
+<body>
+
+<svg style="display:none">
+  <symbol id="i-chat" viewBox="0 0 16 16"><path d="M2.5 4.2h11v7.2h-6.2L4 14v-2.6H2.5z"/></symbol>
+  <symbol id="i-home" viewBox="0 0 16 16"><path d="M2.2 7L8 2.2 13.8 7V14h-4v-4h-3.6v4h-4z"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 16 16"><rect x="2.4" y="3.4" width="11.2" height="10.2" rx="1.6"/><path d="M2.4 6.4h11.2M5.6 2v2.4M10.4 2v2.4"/></symbol>
+  <symbol id="i-msg" viewBox="0 0 16 16"><path d="M2.4 3.6h11.2v8H7.4L4.6 14v-2.4H2.4z"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 16 16"><rect x="2" y="3.8" width="12" height="8.4" rx="1.4"/><path d="M2.4 4.4L8 8.8l5.6-4.4"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 16 16"><path d="M3.8 2h5.2l3.2 3.2V14H3.8z"/><path d="M8.8 2v3.4h3.4"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 16 16"><path d="M2.2 4.2h4.2l1.4 1.8h6v6.8H2.2z"/></symbol>
+  <symbol id="i-overview" viewBox="0 0 16 16"><rect x="2.2" y="2.6" width="11.6" height="10.8" rx="1.6"/><path d="M2.2 6.2h11.6M5.6 2.6v3.6"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 16 16"><path d="M8 1.8l5.2 1.8v4c0 3-2.1 5.4-5.2 6.4C4.9 13 2.8 10.6 2.8 7.6v-4z"/><path d="M5.8 7.8l1.6 1.6 3-3.2"/></symbol>
+  <symbol id="i-brief" viewBox="0 0 16 16"><rect x="2.2" y="5.2" width="11.6" height="7.8" rx="1.4"/><path d="M6 5.2V3.6h4v1.6"/></symbol>
+  <symbol id="i-more" viewBox="0 0 16 16"><rect x="2.4" y="2.4" width="4.6" height="4.6" rx="1"/><rect x="9" y="2.4" width="4.6" height="4.6" rx="1"/><rect x="2.4" y="9" width="4.6" height="4.6" rx="1"/><rect x="9" y="9" width="4.6" height="4.6" rx="1"/></symbol>
+  <symbol id="i-set" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.2"/><path d="M8 2.2v1.6M8 12.2v1.6M2.2 8h1.6M12.2 8h1.6M4.2 4.2l1.1 1.1M10.7 10.7l1.1 1.1M11.8 4.2l-1.1 1.1M5.3 10.7l-1.1 1.1"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 16 16"><path d="M8 1.8l1.5 4.3 4.3 1.5-4.3 1.5L8 14.2 6.5 9.1 2.2 7.6l4.3-1.5z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 16 16"><circle cx="7.2" cy="7.2" r="4.4"/><path d="M10.6 10.6l3 3"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 16 16"><path d="M2.4 3.6h11.2L9.4 8.4v4.4l-2.8 1.4V8.4z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></symbol>
+  <symbol id="i-send" viewBox="0 0 16 16"><path d="M2.6 8h10.2M8.6 3.6L13 8l-4.4 4.4"/></symbol>
+  <symbol id="i-left" viewBox="0 0 16 16"><path d="M9.8 3.4L5.2 8l4.6 4.6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 16 16"><path d="M6.2 3.4L10.8 8l-4.6 4.6"/></symbol>
+  <symbol id="i-tablist" viewBox="0 0 16 16"><rect x="2.4" y="3" width="11.2" height="10" rx="1.6"/><path d="M2.4 6h11.2"/><circle cx="11.4" cy="11" r="1.1"/></symbol>
+  <symbol id="i-plusbox" viewBox="0 0 16 16"><rect x="2.4" y="2.4" width="11.2" height="11.2" rx="2"/><path d="M8 5.4v5.2M5.4 8h5.2"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 16 16"><path d="M9 1.8L4.2 9h3.2l-.6 5.2L12 7h-3.3z"/></symbol>
+  <symbol id="i-bubble" viewBox="0 0 16 16"><path d="M2.4 3.6h11.2v6.6H7.6L5 13v-2.8H2.4z"/><path d="M5.2 6.2h5.6M5.2 8.2h3.4"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 16 16"><path d="M2.6 5h4M9 5h4.4M2.6 11h4M9 11h4.4"/><circle cx="7.4" cy="5" r="1.4"/><circle cx="7.4" cy="11" r="1.4"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 16 16"><path d="M3.2 12.8l.5-2.6 7-7a1.5 1.5 0 012.1 2.1l-7 7z"/><path d="M9.6 3.9l2.5 2.5"/></symbol>
+  <symbol id="i-grid4" viewBox="0 0 16 16"><rect x="2.4" y="2.4" width="4.4" height="4.4" rx="1"/><rect x="9.2" y="2.4" width="4.4" height="4.4" rx="1"/><rect x="2.4" y="9.2" width="4.4" height="4.4" rx="1"/><rect x="9.2" y="9.2" width="4.4" height="4.4" rx="1"/></symbol>
+  <symbol id="i-list" viewBox="0 0 16 16"><path d="M5.6 4.4h8M5.6 8h8M5.6 11.6h8"/><circle cx="2.9" cy="4.4" r=".8"/><circle cx="2.9" cy="8" r=".8"/><circle cx="2.9" cy="11.6" r=".8"/></symbol>
+  <symbol id="i-grid9" viewBox="0 0 16 16"><circle cx="4" cy="4" r="1"/><circle cx="8" cy="4" r="1"/><circle cx="12" cy="4" r="1"/><circle cx="4" cy="8" r="1"/><circle cx="8" cy="8" r="1"/><circle cx="12" cy="8" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="8" cy="12" r="1"/><circle cx="12" cy="12" r="1"/></symbol>
+  <symbol id="i-collapse" viewBox="0 0 16 16"><path d="M9.4 4.2L5.8 8l3.6 3.8"/><path d="M12.4 4.2L8.8 8l3.6 3.8"/></symbol>
+</svg>
+
+<!-- ============ BOT 左侧导航：与 Grid 完全一致，应用不可改 ============ -->
+<aside class="rail">
+  <div class="brand">
+    <svg class="brand-logo" viewBox="0 0 20 20" fill="none">
+      <circle cx="10" cy="10" r="9" fill="#3f6df5"/>
+      <path d="M6.2 6.6c2.6-.4 4.6.6 5.6 2.4 1.1 2 .5 4.4-1.3 5.4-1.6.9-3.6.2-4.5-1.4-.8-1.5-.4-3.3 1-4" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
+    </svg>
+    <div class="brand-name">WiseGlow</div>
+    <div class="brand-col"><svg class="ic" style="width:13px;height:13px"><use href="#i-collapse"/></svg></div>
+  </div>
+
+  <div class="rail-group">
+    <div class="nav"><svg class="ic"><use href="#i-edit"/></svg>新对话<span class="dot"></span></div>
+    <div class="nav"><svg class="ic"><use href="#i-grid4"/></svg>工作台<span class="num">3</span></div>
+    <div class="nav"><svg class="ic"><use href="#i-cal"/></svg>日程与会议<span class="num">55</span></div>
+    <div class="nav"><svg class="ic"><use href="#i-msg"/></svg>消息<span class="num red">99+</span></div>
+    <div class="nav"><svg class="ic"><use href="#i-mail"/></svg>邮件</div>
+    <div class="nav"><svg class="ic"><use href="#i-doc"/></svg>文档</div>
+  </div>
+
+  <div class="rail-group">
+    <div class="nav"><svg class="ic"><use href="#i-folder"/></svg>项目<span class="chev"><svg class="ic"><use href="#i-right"/></svg></span></div>
+    <div class="nav"><svg class="ic"><use href="#i-overview"/></svg>项目总览</div>
+    <div class="nav on"><svg class="ic"><use href="#i-shield"/></svg>CRM</div>
+    <div class="nav"><svg class="ic"><use href="#i-brief"/></svg>工作<span class="chev"><svg class="ic"><use href="#i-right"/></svg></span></div>
+    <div class="nav"><svg class="ic"><use href="#i-doc"/></svg>我的内容<span class="num">5</span></div>
+    <div class="nav"><svg class="ic"><use href="#i-list"/></svg>任务<span class="num">6</span></div>
+  </div>
+
+  <div class="rail-group">
+    <div class="nav"><svg class="ic"><use href="#i-grid9"/></svg>更多<span class="chev"><svg class="ic"><use href="#i-right"/></svg></span></div>
+    <div class="nav"><svg class="ic"><use href="#i-set"/></svg>设置</div>
+  </div>
+
+  <div class="rail-foot">
+    <div class="avatar">CY</div>
+    <div class="who">chengyanyun</div>
+  </div>
+</aside>
+
+<!-- ============ 右侧：BOT 顶栏 + 应用内容 ============ -->
+<div class="app">
+
+  <!-- BOT 顶部标签栏：与 Grid 完全一致，应用不可改 -->
+  <div class="chrome">
+    <button class="cbtn"><svg class="ic"><use href="#i-tablist"/></svg></button>
+    <button class="cbtn"><svg class="ic"><use href="#i-left"/></svg></button>
+    <button class="cbtn off"><svg class="ic"><use href="#i-right"/></svg></button>
+    <div class="tabsearch">
+      <svg class="ic"><use href="#i-search"/></svg>
+      <span>搜索全站...</span>
+      <div class="sp"></div>
+      <span class="go">搜索</span>
+      <span class="kbd">⌘K</span>
+    </div>
+    <div class="tools">
+      <button class="cbtn"><svg class="ic"><use href="#i-plusbox"/></svg></button>
+      <button class="cbtn"><svg class="ic"><use href="#i-bolt"/></svg></button>
+      <button class="cbtn"><svg class="ic"><use href="#i-bubble"/></svg></button>
+      <button class="cbtn"><svg class="ic"><use href="#i-folder"/></svg></button>
+      <button class="cbtn"><svg class="ic"><use href="#i-sliders"/></svg></button>
+      <div class="sep-v"></div>
+      <div class="preview-pill">Preview</div>
+      <button class="lang">中文<span class="chev-d"></span></button>
+      <div class="me">CY</div>
+      <button class="cbtn" style="width:20px"><span class="chev-d" style="margin-left:2px"></span></button>
+    </div>
+  </div>
+
+  <div class="workarea">
+  <div class="body">
+
+    <div class="appbar">
+      <div class="app-mark"><svg class="ic"><use href="#i-spark"/></svg></div>
+      <div class="app-titles">
+        <div class="app-name">CRM</div>
+        <div class="app-sum">21 个项目 · 今日 6 条待办（已完成 2）</div>
+      </div>
+      <div class="sp"></div>
+      <button class="btn ai" id="aiBtn"><svg class="ic"><use href="#i-spark"/></svg>问 CRM AI</button>
+      <button class="btn primary">+ 新建</button>
+      <div class="pop" id="quickPop">
+        <div class="pop-h"><svg class="ic"><use href="#i-spark"/></svg>AI 能力</div>
+        <div class="ai-grid">
+          <div class="ai-card"><div class="t"><svg class="ic"><use href="#i-spark"/></svg>客户拜访准备</div><div class="d">汇总项目进展、联系人、上次沟通，生成拜访清单</div></div>
+          <div class="ai-card"><div class="t"><svg class="ic"><use href="#i-spark"/></svg>PPA 测算</div><div class="d">按用电曲线与电价试算收益，出三档方案</div></div>
+          <div class="ai-card"><div class="t"><svg class="ic"><use href="#i-spark"/></svg>合同模板</div><div class="d">按项目类型与客户属性套用条款，标出改动处</div></div>
+          <div class="ai-card"><div class="t"><svg class="ic"><use href="#i-spark"/></svg>同类屋面档案</div><div class="d">检索相似项目的历史填报与踏勘结论</div></div>
+        </div>
+        <div class="pop-h">快捷入口</div>
+        <div class="quick-links">
+          <a>录入线索</a><a>新建项目</a><a>上传材料</a>
+          <a>产品库</a><a>报价模板</a><a>云文档</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="duo">
+      <section class="sec today">
+        <div class="sec-h"><span class="t">今日待办</span><span class="n">6</span><a class="a">查看全部 →</a></div>
+        <div class="today-row">
+          <div class="tcard risk">
+            <div class="r1"><span class="tag">风险</span><span class="tt">8D 逾期 48h，明日触违约线</span></div>
+            <div class="sub">供应商 8D · 抽检不合格 2 天</div>
+            <div class="r3"><span class="due">建议今日发函 + 冻结入库</span><span class="go">起草 →</span></div>
+          </div>
+          <div class="tcard">
+            <div class="r1"><span class="tt">法务合规评估</span><span class="tag">必填 2</span></div>
+            <div class="sub">意大利车棚 · 综合评估 6/8</div>
+            <div class="r3"><span class="due">明日 18:00</span><span class="go">开始办理 →</span></div>
+          </div>
+          <div class="tcard">
+            <div class="r1"><span class="tt">尽调收资</span><span class="tag">已填 14</span></div>
+            <div class="sub">屋顶-TITO2 · 踏勘和尽调 1/3</div>
+            <div class="r3"><span class="due calm">本周五</span><span class="go">开始办理 →</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="sec quick">
+        <div class="sec-h"><span class="t">快速开始</span><a class="a" id="quickMore">全部入口 →</a></div>
+        <div class="quick-box">
+          <div class="q-grid">
+            <div class="q-item"><svg class="ic"><use href="#i-spark"/></svg><span>客户拜访准备</span></div>
+            <div class="q-item"><svg class="ic"><use href="#i-spark"/></svg><span>PPA 测算</span></div>
+            <div class="q-item"><svg class="ic"><use href="#i-spark"/></svg><span>合同模板</span></div>
+            <div class="q-item"><svg class="ic"><use href="#i-spark"/></svg><span>同类屋面档案</span></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="sec-h pad"><span class="t">按阶段</span><span class="n">21 个项目</span><a class="a">项目总览 →</a></div>
+    <div class="stages">
+      <div class="stage-card"><div class="stage-no">01</div><div class="stage-name">初步沟通</div><div class="stage-meta"><b>3</b> 项目 · <b>5</b> 任务</div><div class="stage-bar"><i style="width:38%"></i></div></div>
+      <div class="stage-card"><div class="stage-no">02</div><div class="stage-name">测算与报价</div><div class="stage-meta"><b>2</b> 项目 · <b>4</b> 任务</div><div class="stage-bar"><i style="width:54%"></i></div></div>
+      <div class="stage-card"><div class="stage-no">03</div><div class="stage-name">踏勘和尽调</div><div class="stage-meta"><b>3</b> 项目 · <b>7</b> 任务</div><div class="stage-bar"><i style="width:29%"></i></div></div>
+      <div class="stage-card on"><div class="stage-no">04</div><div class="stage-name">综合评估</div><div class="stage-meta"><b>6</b> 项目 · <b>16</b> 任务</div><div class="stage-bar"><i style="width:72%"></i></div></div>
+      <div class="stage-card"><div class="stage-no">05</div><div class="stage-name">意向合同签署</div><div class="stage-meta"><b>2</b> 项目 · <b>2</b> 任务</div><div class="stage-bar"><i style="width:45%"></i></div></div>
+      <div class="stage-card"><div class="stage-no">06</div><div class="stage-name">签约完成</div><div class="stage-meta"><b>4</b> 项目 · <b>4</b> 任务</div><div class="stage-bar"><i style="width:88%"></i></div></div>
+      <div class="stage-card"><div class="stage-no">07</div><div class="stage-name">储备</div><div class="stage-meta"><b>0</b> 项目 · <b>0</b> 任务</div><div class="stage-bar"><i style="width:0%"></i></div></div>
+      <div class="stage-card"><div class="stage-no">08</div><div class="stage-name">已归档</div><div class="stage-meta"><b>1</b> 项目 · <b>0</b> 任务</div><div class="stage-bar"><i style="width:100%"></i></div></div>
+    </div>
+
+    <div class="filters">
+      <button class="chip act">全部项目<span class="caret"></span></button>
+      <button class="chip">全部状态<span class="caret"></span></button>
+      <button class="chip">需关注 <span style="color:var(--warn)">45</span></button>
+      <div class="search"><svg class="ic"><use href="#i-search"/></svg>搜索项目、客户、字段…</div>
+      <div class="sp"></div>
+      <button class="chip"><svg class="ic" style="width:12px;height:12px"><use href="#i-filter"/></svg>筛选</button>
+      <div class="seg"><button class="on">列表</button><button>阶段</button><button>时间</button></div>
+    </div>
+
+    <div class="table-wrap">
+      <div class="grid-head">
+        <div>项目<span class="sort">↕</span></div><div>健康<span class="sort">↕</span></div>
+        <div>阶段与进度<span class="sort">↕</span></div><div>负责人<span class="sort">↕</span></div>
+        <div>下一步</div><div>待补</div>
+      </div>
+
+      <div class="row">
+        <div class="cell"><div class="proj-name">意大利车棚</div><div class="proj-sub">SALES-2610-IT-0096 · Enel · 9 MW</div></div>
+        <div class="health warn"><span class="d"></span>需关注 12</div>
+        <div class="cell"><div class="stage">04 综合评估</div><div class="bar"><i style="width:75%"></i></div><div class="bar-sub">6/8 任务</div></div>
+        <div class="who"><span class="av" style="background:#eeeefb;color:#4a4ac4">CY</span>cheng</div>
+        <div class="cell"><div class="next">法务合规评估</div><div class="next-sub">待 Anna</div></div>
+        <div class="todo hot">2 必填</div>
+      </div>
+      <div class="row">
+        <div class="cell"><div class="proj-name">屋顶-TITO2</div><div class="proj-sub">SALES-2610-IT-0068 · Whitelist · 6 MW</div></div>
+        <div class="health ok"><span class="d"></span>正常</div>
+        <div class="cell"><div class="stage">03 踏勘和尽调</div><div class="bar"><i style="width:33%"></i></div><div class="bar-sub">1/3 任务</div></div>
+        <div class="who"><span class="av" style="background:#eef6f0;color:#12855a">XM</span>xueling</div>
+        <div class="cell"><div class="next">尽调收资</div><div class="next-sub">我主办</div></div>
+        <div class="todo">14 已填</div>
+      </div>
+      <div class="row">
+        <div class="cell"><div class="proj-name">ai 概览</div><div class="proj-sub">SALES-2610-IT-0103 · Enel · 3 MW</div></div>
+        <div class="health warn"><span class="d"></span>需关注 8</div>
+        <div class="cell"><div class="stage">02 测算与报价</div><div class="bar"><i style="width:75%"></i></div><div class="bar-sub">3/4 任务</div></div>
+        <div class="who"><span class="av" style="background:#eeeefb;color:#4a4ac4">CY</span>cheng</div>
+        <div class="cell"><div class="next">报价单签署</div><div class="next-sub">今日 20:00</div></div>
+        <div class="todo">—</div>
+      </div>
+      <div class="row">
+        <div class="cell"><div class="proj-name">1029-003-车棚</div><div class="proj-sub">SALES-2610-IT-0093 · Enel · 12 MW</div></div>
+        <div class="health ok"><span class="d"></span>正常</div>
+        <div class="cell"><div class="stage">04 综合评估</div><div class="bar"><i style="width:100%"></i></div><div class="bar-sub">8/8 任务</div></div>
+        <div class="who"><span class="av" style="background:#eef6f0;color:#12855a">XM</span>xueling</div>
+        <div class="cell"><div class="next">立项</div><div class="next-sub">我主办</div></div>
+        <div class="todo">—</div>
+      </div>
+      <div class="row">
+        <div class="cell"><div class="proj-name">UAT 商机复测 1700</div><div class="proj-sub">SALES-2610-IT-0083 · Whitelist · 8 MW</div></div>
+        <div class="health warn"><span class="d"></span>需关注 5</div>
+        <div class="cell"><div class="stage">01 初步沟通</div><div class="bar"><i style="width:50%"></i></div><div class="bar-sub">1/2 任务</div></div>
+        <div class="who"><span class="av" style="background:#fdf1ec;color:#b4451c">JL</span>jie.lan</div>
+        <div class="cell"><div class="next">完成初步沟通</div><div class="next-sub">我主办</div></div>
+        <div class="todo hot">4 必填</div>
+      </div>
+      <div class="row">
+        <div class="cell"><div class="proj-name">自有人员踏勘</div><div class="proj-sub">SALES-2610-IT-0084 · Enel · 5 MW</div></div>
+        <div class="health ok"><span class="d"></span>正常</div>
+        <div class="cell"><div class="stage">03 踏勘和尽调</div><div class="bar"><i style="width:66%"></i></div><div class="bar-sub">2/3 任务</div></div>
+        <div class="who"><span class="av" style="background:#eeeefb;color:#4a4ac4">CY</span>cheng</div>
+        <div class="cell"><div class="next">分配踏勘</div><div class="next-sub">待 IQ</div></div>
+        <div class="todo">—</div>
+      </div>
+      <div class="row">
+        <div class="cell"><div class="proj-name">车棚-Ai</div><div class="proj-sub">SALES-2610-IT-0095 · Enel · 7 MW</div></div>
+        <div class="health warn"><span class="d"></span>需关注 6</div>
+        <div class="cell"><div class="stage">04 综合评估</div><div class="bar"><i style="width:62%"></i></div><div class="bar-sub">5/8 任务</div></div>
+        <div class="who"><span class="av" style="background:#eeeefb;color:#4a4ac4">CY</span>cheng</div>
+        <div class="cell"><div class="next">财务合规评估</div><div class="next-sub">待 FIN</div></div>
+        <div class="todo hot">1 必填</div>
+      </div>
+      <div class="row">
+        <div class="cell"><div class="proj-name">商机任务 202610141526</div><div class="proj-sub">SALES-2610-IT-0059 · Enel · 5 MW</div></div>
+        <div class="health ok"><span class="d"></span>正常</div>
+        <div class="cell"><div class="stage">01 初步沟通</div><div class="bar"><i style="width:100%"></i></div><div class="bar-sub">2/2 任务</div></div>
+        <div class="who"><span class="av" style="background:#eef6f0;color:#12855a">XM</span>xueling</div>
+        <div class="cell"><div class="next">线索转商机</div><div class="next-sub">待 ISM</div></div>
+        <div class="todo">—</div>
+      </div>
+      <div class="row">
+        <div class="cell"><div class="proj-name">CESD</div><div class="proj-sub">SALES-2610-IT-0087 · Whitelist · 4 MW</div></div>
+        <div class="health ok"><span class="d"></span>正常</div>
+        <div class="cell"><div class="stage">05 意向合同签署</div><div class="bar"><i style="width:100%"></i></div><div class="bar-sub">2/2 任务</div></div>
+        <div class="who"><span class="av" style="background:#eef6f0;color:#12855a">XM</span>xueling</div>
+        <div class="cell"><div class="next">已提交，待复核</div><div class="next-sub">—</div></div>
+        <div class="todo">—</div>
+      </div>
+    </div>
+
+    <div class="pager">
+      <span id="pgCount">共 16 条</span>
+      <button class="chip" style="height:23px">25 条/页<span class="caret"></span></button>
+      <div class="pg"><button>‹</button><button class="on">1</button><button>2</button><button>3</button><button>›</button></div>
+    </div>
+
+  </div>
+
+  <aside class="copilot" id="copilot">
+    <div class="cp-h">
+      <div class="cp-name"><svg class="ic"><use href="#i-spark"/></svg>协作</div>
+      <div class="sp"></div>
+      <button class="cbtn" id="cpClose"><svg class="ic"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="cp-scope">正在讨论 <b>全部项目 · 综合评估</b><span class="cp-live">联动中</span></div>
+    <div class="cp-body" id="cpBody">
+      <div class="cp-msg">
+        <div class="mk"><svg class="ic"><use href="#i-spark"/></svg></div>
+        <div>
+          <div class="bub">我说的每一步都会直接改你左边这张表。试试：</div>
+          <div class="acts">
+            <button class="act" data-act="warn">只看逾期的</button>
+            <button class="act" data-act="stage">只看综合评估</button>
+            <button class="act" data-act="focus">定位意大利车棚</button>
+            <button class="act" data-act="clear">恢复全部</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="cp-foot">
+      <div class="cp-input"><div class="ph">问点什么，或让我改这张表…</div><div class="send"><svg class="ic"><use href="#i-send"/></svg></div></div>
+      <div class="cp-hint">Enter 发送 · 每条指令都会作用到主区</div>
+    </div>
+  </aside>
+  </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const pop = $('#quickPop');
+$('#quickMore').addEventListener('click', e => { e.stopPropagation(); pop.classList.toggle('show'); });
+document.addEventListener('click', e => { if (!pop.contains(e.target) && e.target.id !== 'quickMore') pop.classList.remove('show'); });
+pop.addEventListener('click', e => e.stopPropagation());
+
+function openCopilot(){
+  document.body.classList.add('chat-open');
+  $('#copilot').classList.add('show');
+}
+function closeCopilot(){
+  document.body.classList.remove('chat-open');
+  $('#copilot').classList.remove('show');
+  clearFilter();
+}
+$('#aiBtn').addEventListener('click', openCopilot);
+$('#cpClose').addEventListener('click', closeCopilot);
+document.addEventListener('keydown', e => { if (e.key === 'Escape'){ closeCopilot(); pop.classList.remove('show'); } });
+
+/* ---- 对话驱动主区：每条指令 = 一次视图补丁 ---- */
+const rows = () => Array.from(document.querySelectorAll('.row'));
+
+function pushMsg(role, html){
+  const wrap = document.createElement('div');
+  wrap.className = 'cp-msg' + (role === 'user' ? ' user' : '');
+  wrap.innerHTML = role === 'user'
+    ? '<div class="bub">' + html + '</div>'
+    : '<div class="mk"><svg class="ic"><use href="#i-spark"/></svg></div><div>' + html + '</div>';
+  $('#cpBody').appendChild(wrap);
+  $('#cpBody').scrollTop = $('#cpBody').scrollHeight;
+}
+
+function setCount(n){
+  const el = document.getElementById('pgCount');
+  if (el) el.textContent = n ? ('显示 ' + n + ' / 16 条') : '共 16 条';
+}
+function clearFilter(){
+  rows().forEach(r => { r.style.display = ''; r.classList.remove('hit'); });
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('on-filter'));
+  setCount(0);
+}
+
+function card(title, sub){
+  return '<div class="cp-card"><div class="ct"><svg class="ic"><use href="#i-shield"/></svg>' + title +
+         '</div><div class="cs">' + sub + '</div><a class="ca" data-act="clear">恢复全部 →</a></div>';
+}
+
+function doAct(act){
+  if (act === 'clear'){
+    clearFilter();
+    pushMsg('user', '恢复全部');
+    pushMsg('ai', '已恢复全部项目，筛选清空。');
+    return;
+  }
+  if (act === 'warn'){
+    clearFilter();
+    let n = 0;
+    rows().forEach(r => {
+      const w = r.querySelector('.health').classList.contains('warn');
+      if (!w) r.style.display = 'none'; else n++;
+    });
+    document.querySelectorAll('.chip').forEach(c => {
+      if (c.textContent.indexOf('需关注') >= 0) c.classList.add('on-filter');
+    });
+    setCount(n);
+    pushMsg('user', '只看逾期的');
+    pushMsg('ai', '筛出 <b>' + n + '</b> 个需关注的项目，其中 2 个有必填字段缺口。' +
+      card('已应用到左侧列表', '筛选：健康状态 = 需关注 · 保留 ' + n + ' 行'));
+    return;
+  }
+  if (act === 'stage'){
+    clearFilter();
+    let n = 0;
+    rows().forEach(r => {
+      const t = r.querySelector('.stage').textContent;
+      if (t.indexOf('综合评估') < 0) r.style.display = 'none'; else n++;
+    });
+    document.querySelectorAll('.stage-card').forEach(c => {
+      c.classList.remove('on');
+      if (c.textContent.indexOf('综合评估') >= 0) c.classList.add('on');
+    });
+    setCount(n);
+    pushMsg('user', '只看综合评估');
+    pushMsg('ai', '综合评估下 <b>' + n + '</b> 个项目，3 个已停滞超过 7 天。' +
+      card('已应用到左侧列表', '筛选：阶段 = 04 综合评估 · 保留 ' + n + ' 行'));
+    return;
+  }
+  if (act === 'focus'){
+    clearFilter();
+    const r = rows().find(x => x.querySelector('.proj-name').textContent.indexOf('意大利') >= 0);
+    if (r){ r.scrollIntoView({ block: 'center' }); r.classList.add('hit'); }
+    pushMsg('user', '定位意大利车棚');
+    pushMsg('ai', '已定位到 <b>意大利车棚</b>。它卡在法务合规评估，已停 6 天，还有 2 个必填没填。' +
+      card('已在左侧高亮该行', '综合评估 6/8 任务 · 下一步：法务合规评估（待 Anna）'));
+  }
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if (b) doAct(b.dataset.act);
+});
+
+document.querySelectorAll('.stage-card').forEach(c => c.addEventListener('click', () => {
+  document.querySelectorAll('.stage-card').forEach(x => x.classList.remove('on'));
+  c.classList.add('on');
+}));
+document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.seg button').forEach(x => x.classList.remove('on'));
+  b.classList.add('on');
+}));
+document.querySelectorAll('.nav').forEach(n => n.addEventListener('click', () => {
+  document.querySelectorAll('.nav').forEach(x => x.classList.remove('on'));
+  n.classList.add('on');
+}));
+</script>
+</body>
+</html>

@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8"><title>hub 角色能力卡回归</title>
+<style>html,body{margin:0;background:#fff}body{font:12px/1.5 ui-monospace,monospace}
+#log{position:fixed;left:0;top:0;width:430px;height:100%;overflow:auto;padding:10px;box-sizing:border-box;background:#fff;border-right:1px solid #ddd;white-space:pre-wrap;z-index:9}
+#fr{position:absolute;left:430px;top:0;border:0}</style>
+</head><body>
+<pre id="log">PROBE boot</pre>
+<iframe id="fr"></iframe>
+<script>
+const SHOT = /[?&]shot/.test(location.search);
+const ROLE_SHOT = (location.search.match(/[?&]r=([a-z0-9]+)/) || [])[1];   /* ?shot=1&r=fl2 */
+const W0 = SHOT ? innerWidth : innerWidth - 430, H0 = innerHeight;
+const fr = document.getElementById("fr");
+fr.style.width = W0 + "px"; fr.style.height = H0 + "px";
+if (SHOT) { document.getElementById("log").style.display = "none"; fr.style.left = "0"; }
+const log = []; let pass = 0, fail = 0;
+function say(s) { log.push(s); document.getElementById("log").textContent = log.join("\n"); }
+function chk(cond, name, extra) { cond ? pass++ : fail++; say((cond ? "PASS " : "FAIL ") + "PROBE " + name + (extra ? " · " + extra : "")); }
+const D = () => fr.contentDocument;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function waitFor(fn, ms) { const t0 = Date.now(); while (Date.now() - t0 < (ms || 8000)) { try { if (fn()) return true; } catch (e) {} await sleep(120); } return false; }
+function load(src) { return new Promise(res => { fr.onload = () => res(); fr.src = src; }); }
+function toolNames() { return [...D().querySelectorAll(".hub-tool .ht-t")].map(e => e.textContent.trim()); }
+function tabs() { return [...D().querySelectorAll("#wsTabs .ws-tab")].map(t => (t.classList.contains("active") ? "*" : "") + t.querySelector(".t-label").textContent.trim()); }
+function backHome() { const n = D().querySelector('.nav-item[data-nav="overview"]'); if (n) n.click(); }
+
+let running = false;
+fr.addEventListener("load", async () => {
+  if (fr.src.indexOf("/role/") < 0) return;   /* 忽略初始 about:blank 的 load */
+  if (running) return;                         /* 主流程只跑一次；后续 load() 换页不重入 */
+  running = true;
+  try {
+    if (SHOT) {
+      await waitFor(() => D().querySelectorAll(".hub-tool").length > 0, 22000);
+      await sleep(800);
+      if (/[?&]open/.test(location.search)) { const b = D().querySelector(".hub-brief-x"); if (b) b.click(); await sleep(400); }
+      /* 出图用：&tab=crm|sc 切业务域；&claim=1 再点一次认领 */
+      const tb = (location.search.match(/[?&]tab=(crm|sc)/) || [])[1];
+      if (tb) {
+        const t1 = [...D().querySelectorAll(".hub-tabs button")].find(x => x.dataset.terr === tb);
+        if (t1) { t1.click(); await sleep(420); }
+      }
+      if (/[?&]claim=1/.test(location.search)) { const c = D().querySelector(".hub-row.is-pool button[data-act='claim']"); if (c) c.click(); await sleep(560); }
+      document.title = "shot ready"; return;
+    }
+
+    /* ── 1. 销售经理：能力卡必须还是原来那几张 ── */
+    await waitFor(() => D().querySelectorAll(".hub-tool").length > 0, 22000);
+    await sleep(700);
+    say("── " + W0 + "×" + H0 + " ──");
+    const n1 = toolNames();
+    chk(n1.length === 5, "ism2 能力条 5 张卡", JSON.stringify(n1));
+    chk(n1.includes("客户拜访准备"), "保留【客户拜访准备】");
+    chk(n1.includes("项目查看"), "保留【项目查看】");
+    chk(n1.includes("推进 SOP 任务"), "保留【推进 SOP 任务】");
+    chk(/拜访宏发机械/.test((D().querySelector(".hub-ag") || {}).textContent || ""), "销售页日程首行仍是真实拜访安排");
+    chk(/快速开始/.test(D().querySelector(".hub-tools-h").textContent), "能力条头是「快速开始」", D().querySelector(".hub-tools-h").textContent.replace(/\s+/g, " "));
+    chk(!!D().querySelector(".hub-today .hub-cal-g"), "销售页右栏保留日历（跑外勤要排期）");
+    const toolsN = D().querySelector(".hub-tools"), gridN = D().querySelector(".hub-grid");
+    chk(!!toolsN && !!gridN && !!(toolsN.compareDocumentPosition(gridN) & 4), "销售页骨ag：能力条在队列之前");
+    const ov = D().getElementById("wsBody");
+    chk(ov.scrollHeight - ov.clientHeight <= 0, "一屏放得下（总览无纵向滚动）", (ov.scrollHeight - ov.clientHeight) + "px");
+    const rows = D().querySelector(".hub-rows");
+    chk(rows.scrollHeight - rows.clientHeight <= 1, "队列行全部露出（行区无滚动）", (rows.scrollHeight - rows.clientHeight) + "px");
+
+    /* ── 1b. Hero：首页的视觉抓手 ── */
+    const hero = D().querySelector(".hub-hero");
+    chk(!!hero, "首页有 Hero 抓手（一条深色大卡）");
+    const heroH1 = hero && hero.querySelector("h1");
+    chk(!!heroH1 && /今天有\s*\d+\s*项待办/.test(heroH1.textContent), "Hero 标题讲清「今天有几件事」",
+      heroH1 ? heroH1.textContent.replace(/\s+/g, "") : "无");
+    chk(!!hero && hero.querySelectorAll(".hub-htag").length >= 2, "Hero 带结论小签（最急 / 风险…）",
+      hero ? String(hero.querySelectorAll(".hub-htag").length) : "无");
+    chk(!!hero && hero.querySelectorAll(".hub-ring svg circle").length >= 4, "Hero 右侧有业务域环");
+    const hRect = hero.getBoundingClientRect(), tRect = hero.querySelector(".hub-hero-tags").getBoundingClientRect();
+    chk(tRect.bottom <= hRect.bottom - 2, "Hero 内容没被底边裁掉", Math.round(hRect.bottom - tRect.bottom) + "px 余量");
+    hero.querySelector(".hub-brief-x").click(); await sleep(320);
+    chk(hero.classList.contains("is-open") && hero.querySelectorAll(".hub-j").length >= 3, "点「展开判断」出多档判断",
+      String(hero.querySelectorAll(".hub-j").length));
+    hero.querySelector(".hub-brief-x").click(); await sleep(320);
+    chk(!hero.classList.contains("is-open"), "再点一次收起判断");
+
+    /* ── 1c. 队列条目分型：一级只有业务域；池/起点不是层级，是队列里的特殊行 ── */
+    const tabKeys = () => [...D().querySelectorAll(".hub-tabs button")].map(b => b.dataset.terr);
+    chk(tabKeys().join(",") === "all,crm,sc", "一级页签 = 全部 / CRM / 供应链（只有业务域）", tabKeys().join("/"));
+    chk(!D().querySelector(".hub-subs"), "没有「待认领 / 可发起」的层级入口（无二级 chip）");
+    /* 池与起点直接作为队列里的行：跟在待办后面，徽标区分类型，前面只隔一条说明行 */
+    const poolRows0 = D().querySelectorAll(".hub-row.is-pool");
+    const startRows0 = D().querySelectorAll(".hub-row.is-start");
+    chk(poolRows0.length === 1, "池条目直接列在队列里（ism 踏勘任务池 1 条）", String(poolRows0.length));
+    chk(/踏勘任务待接单/.test(poolRows0[0] ? poolRows0[0].textContent : ""), "池条目是「踏勘任务待接单」",
+      poolRows0[0] ? poolRows0[0].textContent.replace(/\s+/g, "").slice(0, 22) : "无");
+    chk(startRows0.length === 2, "可发起起点 2 条（录入线索 / 新建商机）", String(startRows0.length));
+    chk([...startRows0].some(r => /录入线索/.test(r.textContent)), "起点含「录入线索」（接真实链路）");
+    const gdivs0 = [...D().querySelectorAll(".hub-gdiv")];
+    chk(gdivs0.length === 2 && /公共池/.test(gdivs0[0].textContent) && /SLA/.test(gdivs0[0].textContent),
+      "池行前面有口径说明行（转入待办 + SLA 起算）", gdivs0.map(g => g.textContent.slice(0, 8)).join("|"));
+    chk(gdivs0.length === 2 && /SOP 起点/.test(gdivs0[1].textContent), "起点行前面有口径说明行");
+    chk(poolRows0[0].querySelector("button[data-act='claim']").getBoundingClientRect().width > 0, "认领按钮常显（不藏进 hover）");
+    /* 顺序：我的待办 → 公共池 → SOP 起点（跟在待办后面，不是并列的 tab） */
+    const kinds = [...D().querySelectorAll(".hub-rows > *")].map(el =>
+      el.classList.contains("hub-gdiv") ? "div" :
+      el.classList.contains("is-pool") ? "pool" :
+      el.classList.contains("is-start") ? "start" : "row");
+    chk(kinds.indexOf("pool") > 0 && kinds.indexOf("start") > kinds.lastIndexOf("pool"),
+      "队列顺序：我的待办 → 公共池 → SOP 起点", kinds.join(","));
+    /* 认领闭环：池行消失、说明行一起收，转入的行带「刚认领」标出现在待办顶部 */
+    poolRows0[0].querySelector("button[data-act='claim']").click();
+    await sleep(560);
+    const chatTxt1 = D().getElementById("chatArea").textContent;
+    chk(/踏勘任务池/.test(chatTxt1) && /认领/.test(chatTxt1), "认领后 Agent 给出口径确认（池名 + SLA 口径）");
+    chk(D().querySelectorAll(".hub-row.is-pool").length === 0 && D().querySelectorAll(".hub-gdiv").length === 1,
+      "池被认领完后，池条目与它的说明行一起消失");
+    const todoRows1 = [...D().querySelectorAll(".hub-row")];
+    chk(todoRows1.some(r => /刚认领/.test(r.textContent) && /踏勘/.test(r.textContent)),
+      "认领的行转入待办并带「刚认领」标", todoRows1.map(r => r.textContent.replace(/\s+/g, "").slice(0, 14)).join("|"));
+    /* 供应链域：不带 CRM 域内的池/起点行 */
+    [...D().querySelectorAll(".hub-tabs button")].find(b => b.dataset.terr === "sc").click();
+    await sleep(380);
+    chk(D().querySelectorAll(".hub-row.is-pool, .hub-row.is-start, .hub-gdiv").length === 0,
+      "供应链域只有本域待办（池/起点是 CRM 域内条目，不带过去）");
+    /* 回「全部」，别影响后面的用例 */
+    [...D().querySelectorAll(".hub-tabs button")].find(b => b.dataset.terr === "all").click();
+    await sleep(300);
+
+    /* ── 2. 点【项目查看】：真的开到项目视图 ── */
+    [...D().querySelectorAll(".hub-tool")].find(t => t.textContent.includes("项目查看")).click();
+    await waitFor(() => tabs().length > 1, 9000);
+    await sleep(600);
+    chk(tabs().length > 1, "点【项目查看】开出新页签", JSON.stringify(tabs()));
+    chk(/项目/.test(D().getElementById("wsBody").textContent), "项目视图内容已渲染");
+    backHome(); await sleep(800);
+
+    /* ── 3. 点【客户拜访准备】：开到拜访视图 ── */
+    [...D().querySelectorAll(".hub-tool")].find(t => t.textContent.includes("客户拜访准备")).click();
+    await sleep(900);
+    const visitTxt = D().getElementById("wsBody").textContent;
+    chk(/拜访/.test(visitTxt), "点【客户拜访准备】进入拜访视图", (visitTxt.match(/拜访[^\n]{0,10}/) || [""])[0]);
+    backHome(); await sleep(700);
+
+    /* ── 4. 换角色：卡不一样（千人千面） ── */
+    /* [角色, 必须有的卡, 不能有的卡, 右栏面板, 有待认领池, 有可发起起点] */
+    const CASES = [
+      ["iq2", ["报价任务池", "PPA 测算", "项目查看"], "客户拜访准备", "calc", true, false],
+      ["fl2", ["待我评估", "合同模板", "风险条款库"], "PPA 测算", "clause", true, false],
+      ["des2", ["技术方案库", "同类项目对标", "待我技经"], "风险条款库", "scheme", true, false],
+      ["sol2", ["待我分配", "方案输出", "技术路线对比"], "待我技经", "team", true, true],
+      ["sm2", ["待我审核", "线索池", "AI 预审报告"], "客户拜访准备", "gate", true, true],
+      ["pm2", ["待我立项", "在途项目", "里程碑倒排"], "PPA 测算", "", false, true],
+      ["pmo2", ["资料完整度", "投决排期", "项目组合看板"], "待我技经", "", false, true],
+    ];
+    for (const [r, must, mustNot, panelWant, poolWant, startWant] of CASES) {
+      await load("/role/" + r);
+      const ok = await waitFor(() => D().querySelectorAll(".hub-tool").length > 0, 20000);
+      await sleep(500);
+      const names = toolNames();
+      chk(ok && must.every(m => names.includes(m)), r + " 能力卡按角色拼装", JSON.stringify(names));
+      chk(!names.includes(mustNot), r + " 不串用别的角色的卡（无「" + mustNot + "」）");
+      /* 骨架：右栏换成这个角色自己的面板，日历不是标配 */
+      const side = D().querySelector(".hub-side");
+      if (panelWant) {
+        chk(!!side && side.dataset.panel === panelWant, r + " 右栏是该角色面板「" + panelWant + "」",
+          side ? side.dataset.panel : "无");
+      } else {
+        /* 第三种骨架：项目横带 + 队列满宽，没有右栏 */
+        const band = D().querySelector(".hub-band");
+        chk(!!band && band.querySelectorAll(".hub-band-c").length === 3, r + " 顶部项目横带 3 张",
+          band ? String(band.querySelectorAll(".hub-band-c").length) : "无");
+        chk(!side && !!D().querySelector(".hub-grid.solo"), r + " 无右栏、队列拿满宽");
+      }
+      chk(!D().querySelector(".hub-cal-g"), r + " 右栏不再套日历");
+      chk(!D().querySelector(".hub-ag"), r + " 不套销售的日程行");
+      const tools2 = D().querySelector(".hub-tools"), grid2 = D().querySelector(".hub-grid");
+      const toolsFirst = !!(tools2 && grid2 && (tools2.compareDocumentPosition(grid2) & 4));
+      chk(toolsFirst, r + " 快速开始栏在队列之前（各角色同一位置，不沉底）",
+        toolsFirst ? "能力条在前" : "能力条跑到队列后面了");
+      /* 条目分型 + 权限门控：一级只有业务域；池/起点行内联在队列里，没权限一行都不渲染 */
+      const keys2 = [...D().querySelectorAll(".hub-tabs button")].map(b => b.dataset.terr);
+      chk(keys2.every(k => ["all", "crm", "sc"].includes(k)), r + " 一级页签只有业务域", keys2.join("/"));
+      const poolN = D().querySelectorAll(".hub-row.is-pool").length;
+      const startN = D().querySelectorAll(".hub-row.is-start").length;
+      chk((poolN > 0) === poolWant,
+        r + (poolWant ? " 队列里有公共池条目（角色可抢单）" : " 不出现池条目（角色无认领权限）"), "pool=" + poolN);
+      chk((startN > 0) === startWant,
+        r + (startWant ? " 队列里有 SOP 起点条目" : " 不出现起点条目（角色不可发起 SOP）"), "start=" + startN);
+      const toolsRect = tools2 && tools2.getBoundingClientRect();
+      chk(!!toolsRect && toolsRect.bottom <= H0, r + " 快速开始栏完整落在首屏内", toolsRect ? Math.round(toolsRect.bottom) + "/" + H0 : "无");
+      const h3 = D().querySelector(".hub-hero h1");
+      chk(!!h3 && /项待办/.test(h3.textContent), r + " Hero 标题按本角色数据生成", h3 ? h3.textContent.replace(/\s+/g, "") : "无");
+      const ov2 = D().getElementById("wsBody");
+      chk(ov2.scrollHeight - ov2.clientHeight <= 0, r + " 一屏放得下", (ov2.scrollHeight - ov2.clientHeight) + "px");
+    }
+
+    /* ── 5. 点能力卡给的是角色结论，不是「演示占位」 ── */
+    await load("/role/sol2");
+    await waitFor(() => D().querySelectorAll(".hub-tool").length > 0, 20000);
+    await sleep(600);
+    [...D().querySelectorAll(".hub-tool")].find(t => t.textContent.includes("技术路线对比")).click();
+    await sleep(600);
+    const chat = D().getElementById("chatArea").textContent;
+    chk(/彩钢瓦/.test(chat) && /€0\.58/.test(chat), "能力卡点击后 Agent 给出该角色的具体结论");
+    chk(!/演示占位/.test(chat), "不再只弹「演示占位」");
+
+    /* ── 6. 非集团入口页（/role/ism）不受影响 ── */
+    await load("/role/ism");
+    await waitFor(() => D().querySelectorAll(".stall-card").length > 0, 15000);
+    await sleep(600);
+    chk(!D().querySelector(".hub-tools"), "/role/ism 不出现能力条（皮肤不外溢）");
+    chk(!!D().querySelector(".qa-grid"), "/role/ism 仍是冷启动六卡");
+
+    say("RESULT pass=" + pass + " fail=" + fail);
+  } catch (e) { fail++; say("FAIL PROBE 异常 " + (e && e.stack || e)); }
+});
+
+/* 出图模式加载指定角色，正常模式从销售经理页开始 */
+fr.src = "/role/" + (SHOT ? (ROLE_SHOT || "ism2") : "ism2");
+</script>
+</body></html>

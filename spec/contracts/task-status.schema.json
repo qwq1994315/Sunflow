@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "crm.contracts/task-status",
+  "title": "task.status — 状态查询与门禁校验",
+  "description": "每次进入办理页实时查询，不使用列表页快照。校验逻辑与 CRM SOP 状态机一致，前端不做旁路判断。",
+  "request": {
+    "type": "object",
+    "required": ["project_id", "task_key"],
+    "properties": {
+      "project_id": { "type": "string" },
+      "task_key": { "type": "string" }
+    },
+    "additionalProperties": false
+  },
+  "response": {
+    "type": "object",
+    "required": ["status", "gate_ok", "gate_missing"],
+    "properties": {
+      "status": { "type": "string", "enum": ["pending", "active", "done", "invalid"] },
+      "gate_ok": { "type": "boolean" },
+      "gate_missing": { "type": "array", "items": { "type": "string" }, "description": "未满足的门禁条件（人类可读）" },
+      "owner": { "type": "string", "description": "当前负责人（含姓名），status=done 时必有" },
+      "done_at": { "type": "integer", "description": "办结时间，status=done 时必有" }
+    },
+    "additionalProperties": false
+  },
+  "x-rules": [
+    "status=done：前端提示「该任务已由 {owner} 于 HH:MM 办结」，提交按钮置灰",
+    "gate_ok=false：阻断进入并列出 gate_missing，不给「仍要进入」入口",
+    "查询超时：阻断进入提示重试，不做乐观放行",
+    "门禁数据缺失：gate_ok=false，gate_missing=['门禁状态未知']",
+    "任务存在但无权限：按 WS_404 处理，不区分「不存在」与「无权限」"
+  ]
+}

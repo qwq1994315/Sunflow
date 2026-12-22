@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<!-- 开发探针 4：全角色待办巡检（10 角色 · 双并行汇合 + ISM/IQ/SST 项目待办）——
+     待办 = 所有项目里等我处理的节点：引擎实时旅程（华威科技）+ 演示项目（ISM / IQ / SST）；
+     角色口径：测算与报价整段归内部报价员，踏勘和尽调归内部报价员 ∥ 踏勘技术员 -->
+<html lang="zh-CN"><head><meta charset="UTF-8"><title>todo probe</title></head>
+<body>
+<iframe id="f" style="width:1280px;height:820px;border:1px solid #ddd"></iframe>
+<pre id="log"></pre>
+<script>
+const log = m => document.getElementById("log").textContent += "PROBE " + m + "\n";
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const jget = u => fetch(u).then(r => r.json());
+const jpost = (u, b) => fetch(u, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b || {}) }).then(r => r.json());
+const F = document.getElementById("f");
+/* 审图用：?wide 把应用拉到真实桌面宽度，便于看版面（不影响断言）；?w=1440 指定宽度 */
+if (location.search.indexOf("wide") >= 0) { F.style.width = "1660px"; F.style.height = "900px"; }
+const MW = location.search.match(/[?&]w=(\d+)/);
+if (MW) { F.style.width = MW[1] + "px"; F.style.height = "900px"; }
+const ROLES = ["ism", "sm", "iq", "sst", "sol", "pmo", "fl", "fin", "des", "pm"];
+
+async function visibleCards(role) {
+  F.src = "/role/" + role;
+  const t0 = Date.now();
+  await new Promise((res) => {
+    const t = setInterval(() => {
+      try {
+        if (F.contentWindow && F.contentWindow.SUNFLOW_ROLE_VISIBLE !== undefined) { clearInterval(t); res(); }
+      } catch (e) {}
+      if (Date.now() - t0 > 15000) { clearInterval(t); res(); }
+    }, 100);
+  });
+  await sleep(250);
+  const W = F.contentWindow;
+  const cards = [...W.document.querySelectorAll(".stall-card")]
+    .filter(c => c.style.display !== "none" && !c.querySelector(".stall-title").textContent.includes("没有流转"));
+  return {
+    vis: cards.map(c => c.textContent.replace(/\s+/g, " ").trim()),
+    n: cards.length,
+    headline: (W.document.querySelector("#ovGreet h2 .hl") || { textContent: "" }).textContent.trim(),
+    notTodo: cards.some(c => c.textContent.includes("录入线索")),
+    emptyShown: W.document.body.textContent.includes("当前没有流转到你手上的任务"),
+  };
+}
+function expect(name, got, wantSub) {
+  const ok = wantSub.every(s => got.some(g => g.includes(s)));
+  log((ok ? "PASS " : "FAIL ") + name + " · 可见=" + JSON.stringify(got));
+}
+function expectNone(name, got, bad) {
+  const ok = !got.some(g => bad.some(s => g.includes(s)));
+  log((ok ? "PASS " : "FAIL ") + name + " · 可见=" + JSON.stringify(got));
+}
+function expectEmpty(name, r) {
+  log(((r.vis.length === 0 && r.emptyShown) ? "PASS " : "FAIL ") + name + " 空态 · 可见=" + JSON.stringify(r.vis) + " 空提示=" + r.emptyShown);
+}
+
+/* 各角色「等我处理」的演示项目（2026-11-17 口径）：
+   ISM = 初步沟通 / 意向合同 / 正式签约；IQ = 生成报价单 + 踏勘和尽调；SST = 踏勘和尽调
+   （报价单签署已归 ISM：报价员只出单，双签是销售对外的事） */
+const DEMO_ISM = ["宏发机械", "恒力纺织", "联盛家居"];
+const DEMO_IQ = ["新元精密", "威盛包装"];
+/* 抽样：expect 是「包含」语义，这里列两条代表即可；SST 实际演示数据已扩到 6 条，
+   条数由上面 /api/todos 的断言单独校验，增减 SURVEY_DEMO 不会影响这里的包含检查。 */
+const DEMO_SST = ["华瑞精密", "永泰纺织"];
+
+(async () => {
+  await jpost("/api/reset", {});
+  let cur = await jget("/api/current");
+  log("初始等待=" + JSON.stringify(cur.waiting));
+
+  /* cp0：待办接口本身（不经过页面）：结构 + 语义字段 + 顺序 */
+  let api = await jget("/api/todos?role=ism");
+  log("接口待办数=" + api.count + " · 客户=" + JSON.stringify(api.todos.map(t => t.customer)));
+  log((DEMO_ISM.every(c => api.todos.some(t => t.customer === c)) ? "PASS " : "FAIL ") + "接口返回 4 条 ISM 演示项目待办");
+  log((api.todos.every(t => t.meta && t.hint && t.action) ? "PASS " : "FAIL ") + "每条待办都带停留时长/交接语义/动作文案");
+  log((!api.todos.some(t => t.task === "lead") ? "PASS " : "FAIL ") + "「录入线索」不进待办（主动发起）");
+  const apiIQ = await jget("/api/todos?role=iq");
+  const iqTasks = apiIQ.todos.map(t => t.task);
+  log((apiIQ.count === 2 && iqTasks.includes("quote.generate") && iqTasks.includes("survey.assign") ? "PASS " : "FAIL ")
+      + "「生成报价单」/ 分配踏勘人员 归内部报价员 · " + JSON.stringify(apiIQ.todos.map(t => t.customer + "·" + t.task)));
+  const apiSST = await jget("/api/todos?role=sst");
+  /* 2026-11-17 口径：踏勘技术员的待办统一叫「维护踏勘结果」，只有两种状态 ——
+     待接单（只能接单/拒单，点不进表单）与处理中（可进表单回填）。 */
+  /* 演示数据 2026-11-18 扩到 6 条：断言只校验「数量充足 + 两种状态都有 + 任务名统一」，
+     不写死条数，之后增减 SURVEY_DEMO 不用再改探针。 */
+  log((apiSST.todos.length >= 5 && apiSST.todos.every(t => t.label === "维护踏勘结果")
+       && apiSST.todos.some(t => t.status === "待接单") && apiSST.todos.some(t => t.status === "处理中")
+    ? "PASS " : "FAIL ")
+    + "SST 多条「维护踏勘结果」（待接单 / 处理中）· "
+    + JSON.stringify(apiSST.todos.map(t => t.customer + "·" + t.status)));
+  log((!api.todos.some(t => ["quote.generate", "survey.assign"].includes(t.task)) ? "PASS " : "FAIL ")
+      + "ISM 不持有生成报价单 / 分配踏勘人员（报价单签署归他对外拿签）");
+  const apiOther = await jget("/api/todos?role=sm");
+  log((apiOther.count === 0 ? "PASS " : "FAIL ") + "销管暂不发演示项目待办 · sm=" + apiOther.count);
+
+  /* cp1：waiting=[lead] —— 录入线索不占待办；ISM 3 个项目待办 + 拜访日程，IQ/SST 各拿自己那几张 */
+  const cp1 = {};
+  for (const r of ROLES) cp1[r] = await visibleCards(r);
+  expectEmpty("cp1-sm 无录入线索卡", cp1.sm);
+  expect("cp1-ism 演示项目待办（初步沟通 / 意向 / 签约）", cp1.ism.vis, DEMO_ISM);
+  expectNone("cp1-ism 不持有生成报价单 / 踏勘和尽调", cp1.ism.vis, ["威盛包装", "尽调"]);
+  log((cp1.ism.notTodo ? "FAIL " : "PASS ") + "cp1-录入线索不占待办（主动发起）");
+  log((cp1.ism.vis.some(t => t.includes("拜访")) ? "PASS " : "FAIL ") + "cp1-ism 拜访日程卡仍在");
+  log((cp1.ism.n === 5 ? "PASS " : "FAIL ") + "cp1-ism 待办 4 条 + 日程 1 条 = 5 项 · 实际 " + cp1.ism.n);
+  log((cp1.ism.headline.includes("5 项待办") ? "PASS " : "FAIL ") + "cp1-总览问候语跟随真实待办数 · " + cp1.ism.headline);
+  expect("cp1-iq 生成报价单 + 分配踏勘人员", cp1.iq.vis, ["新元精密", "测算与报价", "威盛包装", "踏勘和尽调"]);
+  expect("cp1-sst 两条维护踏勘结果", cp1.sst.vis, ["华瑞精密", "永泰纺织", "踏勘和尽调"]);
+  for (const r of ["sol", "pmo", "fin", "des", "pm"]) expectEmpty("cp1-" + r, cp1[r]);
+  /* fl：2026-11-18 法务合规评估试点起不再是空态（盛丰电子的综合评估节点挂在法务手上） */
+  expect("cp1-fl 法务合规评估（盛丰电子）", cp1.fl.vis, ["盛丰电子"]);
+
+  /* cp2：办结 lead → waiting=[convert]：ISM 见「线索转商机」（标注线索停留天数），共 6 条 */
+  await jpost("/api/" + cur.session + "/confirm", { edits: {}, task: "lead" });
+  cur = await jget("/api/current");
+  log("cp2等待=" + JSON.stringify(cur.waiting));
+  const cp2ism = (await visibleCards("ism")).vis;
+  expect("cp2-ism 转商机", cp2ism, ["线索转商机"]);
+  log((cp2ism.some(t => t.includes("SOP 未明确")) ? "PASS " : "FAIL ") + "cp2-ism 转商机卡同原型（SOP 未明确）");
+  log((cp2ism.some(t => t.includes("华威科技")) ? "PASS " : "FAIL ") + "cp2-实时旅程待办排在最前（SOP 顺序）");
+  expectEmpty("cp2-sm", await visibleCards("sm"));
+
+  /* cp3：convert → 引擎等 ISM 提交初步沟通；再办结 ic.submit → 销管见审核 */
+  await jpost("/api/" + cur.session + "/confirm", { edits: {}, task: "convert" });
+  cur = await jget("/api/current");
+  log("cp3等待=" + JSON.stringify(cur.waiting));
+  const cp3ism = (await visibleCards("ism")).vis;
+  expectNone("cp3-ism 转商机已收起", cp3ism, ["线索转商机"]);
+  expect("cp3-ism 实时旅程初步沟通已派到我（与宏发演示待办并存）", cp3ism, ["华威科技", "初步沟通", "宏发机械"]);
+  await jpost("/api/" + cur.session + "/confirm", { edits: {}, task: "ic.submit" });
+  cur = await jget("/api/current");
+  log("cp3b等待=" + JSON.stringify(cur.waiting));
+  expect("cp3b-sm 初步沟通审核", (await visibleCards("sm")).vis, ["华威科技", "初步沟通"]);
+
+  /* cp4：推进到报价单签署（2026-11-17 口径：报价员只出单，客户双签归 ISM）*/
+  const until = async (target) => {
+    for (let i = 0; i < 30; i++) {
+      cur = await jget("/api/current");
+      const w = cur.waiting || [];
+      if (w.includes(target) || cur.status === "done") return;
+      await jpost("/api/" + cur.session + "/confirm", { edits: {} });
+    }
+  };
+  await until("quote.sign");
+  cur = await jget("/api/current");
+  log("cp4等待=" + JSON.stringify(cur.waiting));
+  expect("cp4-ism 报价单签署归销售（对外拿客户双签）", (await visibleCards("ism")).vis,
+    ["华威科技", "天马精工", "测算与报价"]);
+  const cp4iq = (await visibleCards("iq")).vis;
+  expectNone("cp4-iq 报价单签署不在报价员待办", cp4iq.filter(t => t.includes("华威科技")), ["签署", "测算与报价"]);
+  expect("cp4-iq 自己的演示待办仍在（新元精密 · 测算与报价）", cp4iq, ["新元精密", "测算与报价"]);
+
+  /* cp5：签署完成 → 踏勘结果 ∥ 尽调收资 并行等待：sst 与 iq 同时有活（都属踏勘和尽调阶段） */
+  await jpost("/api/" + cur.session + "/confirm", { edits: {}, task: "quote.sign" });
+  cur = await jget("/api/current");
+  log("cp5等待=" + JSON.stringify(cur.waiting) + " · 并行数=" + cur.pending_parallel);
+  expect("cp5-sst 维护踏勘结果", (await visibleCards("sst")).vis, ["华威科技", "踏勘和尽调"]);
+  expect("cp5-iq 尽调收资（与踏勘并行）", (await visibleCards("iq")).vis, ["华威科技", "踏勘和尽调"]);
+  expectNone("cp5-ism 踏勘和尽调不在销售待办", (await visibleCards("ism")).vis, ["华威科技"]);
+  const iqApi = await jget("/api/todos?role=iq");
+  const sstApi = await jget("/api/todos?role=sst");
+  const iqAct = (iqApi.todos.find(t => t.customer === "华威科技") || {}).action;
+  const sstAct = (sstApi.todos.find(t => t.customer === "华威科技") || {}).action;
+  log((iqAct === "去收资" && sstAct === "去回填" ? "PASS " : "FAIL ")
+      + "同一阶段两条支线：报价员「" + iqAct + "」/ 踏勘技术员「" + sstAct + "」");
+
+  /* cp6：按任务确认 dd（不应顺带办结 result） */
+  await jpost("/api/" + cur.session + "/confirm", { edits: {}, task: "survey.dd" });
+  cur = await jget("/api/current");
+  log("cp6-仅确认dd后等待=" + JSON.stringify(cur.waiting));
+  log(((cur.waiting || []).includes("survey.result") && !(cur.waiting || []).includes("survey.dd") ? "PASS " : "FAIL ")
+      + "cp6-按任务确认不互相带过 · waiting=" + JSON.stringify(cur.waiting));
+  const cp6iq = (await visibleCards("iq")).vis;
+  expectNone("cp6-华威科技尽调已消失（报价员这条支线办完）", cp6iq.filter(t => t.includes("华威科技")), ["尽调"]);
+  expect("cp6-威盛包装尽调仍在（另一个项目的待办不受影响）", cp6iq, ["威盛包装", "踏勘和尽调"]);
+  expect("cp6-sst 踏勘仍在", (await visibleCards("sst")).vis, ["华威科技", "踏勘和尽调"]);
+
+  /* cp7：法务 ∥ 财务并行 */
+  await until("assess.legal");
+  cur = await jget("/api/current");
+  log("cp7等待=" + JSON.stringify(cur.waiting));
+  expect("cp7-fl 法务合规", (await visibleCards("fl")).vis, ["华威科技", "综合评估"]);
+  expect("cp7-fin 财务合规", (await visibleCards("fin")).vis, ["华威科技", "综合评估"]);
+  expectEmpty("cp7-des", await visibleCards("des"));
+
+  /* cp8：线下投决 → PMO；立项 → PM */
+  await until("assess.decision");
+  expect("cp8-pmo 线下投决", (await visibleCards("pmo")).vis, ["华威科技", "综合评估"]);
+  await until("assess.approve");
+  expect("cp8-pm 立项", (await visibleCards("pm")).vis, ["华威科技", "综合评估"]);
+  expectEmpty("cp8-pmo投决已过", await visibleCards("pmo"));
+
+  /* 终点：实时旅程的待办全清，演示项目待办仍在（它们本来就不归这条流程管） */
+  await until("__done__");
+  cur = await jget("/api/current");
+  log("终点 status=" + cur.status + " · signed=" + cur.signed);
+  const ismEnd = await visibleCards("ism");
+  expectNone("cp9-ism 实时旅程待办已清空", ismEnd.vis.filter(t => t.includes("华威科技")), ["签署", "签约", "沟通", "商机"]);
+  expect("cp9-ism 演示项目待办保留", ismEnd.vis, DEMO_ISM);
+  expect("cp9-iq 演示项目待办保留", (await visibleCards("iq")).vis, DEMO_IQ);
+  expect("cp9-sst 演示项目两条维护踏勘结果保留", (await visibleCards("sst")).vis, DEMO_SST);
+  log((ismEnd.headline.includes("项待办") ? "PASS " : "FAIL ") + "cp9-问句跟随计数 · " + ismEnd.headline);
+
+  /* 点演示项目待办 → 打开该节点的办理页（不是只给一个任务名）：
+     新元精密的「生成报价单」是报价员视角的主场景（独立表单 + S02 三套方案） */
+  await jpost("/api/reset", {});
+  await visibleCards("iq");
+  const W = F.contentWindow;
+  const xinyuan = [...W.document.querySelectorAll(".stall-card[data-todo]")].find(c => c.textContent.includes("新元精密"));
+  log((xinyuan ? "PASS " : "FAIL ") + "待办卡为原型版式（客户名 + 阶段 + 停滞天数）· " +
+    (xinyuan ? xinyuan.textContent.replace(/\s+/g, " ").trim() : "无"));
+  if (xinyuan) {
+    xinyuan.click();
+    await sleep(2200);          /* doSop 有 1s 打字动画 */
+    const body = W.document.getElementById("wsBody").textContent.replace(/\s+/g, " ");
+    const title = (W.document.getElementById("wsTitle") || { textContent: "" }).textContent;
+    log((title.includes("生成报价单") && body.includes("报价方案") ? "PASS " : "FAIL ") +
+      "点待办 → 打开「生成报价单」办理页 · " + title);
+    /* 办理页的标志：阶段流水线 + AI 静默填充 + 底部提交 + 三套方案待启用 */
+    const steps = W.document.querySelectorAll("#wsBody .mini-pipeline .mp-step").length;
+    log((steps === 6 ? "PASS " : "FAIL ") + "办理页顶部为 6 阶段 SOP 流水线 · " + steps + " 步");
+    const submitBtn = W.document.querySelector('#wsBody [data-act="confirm"]');
+    log((submitBtn ? "PASS " : "FAIL ") + "底部带任务提交按钮（" +
+      ((submitBtn || {}).textContent || "").trim() + "）");
+    /* 2026-11-17：收敛为一张「报价方案」卡，进页 4 项空白，采纳后才代入 */
+    const cardsX = [...W.document.querySelectorAll(".v3-dcard .dt")].map(x => x.textContent.trim());
+    log((cardsX.length === 1 && cardsX[0] === "报价方案" ? "PASS " : "FAIL ") +
+      "一张「报价方案」卡 · " + (cardsX.join(" | ") || "无") +
+      " · 空值待代入=" + !W.document.querySelector("#wsBody .rg-item .fv")?.value);
+    log((W.document.querySelector(".ai-skill.as-dormant") ? "PASS " : "FAIL ") +
+      "S02 技能卡进页待启用（点了才出）");
+  }
+
+  /* 实时旅程待办 → 交给引擎既有链路（转商机在中间工作区打开确认卡），不重造 */
+  const live0 = W.document.querySelector('.stall-card[data-todo="live:convert"]');
+  log((!live0 ? "PASS " : "FAIL ") + "重置后无实时待办（旅程停在录入线索，录入线索不进待办）");
+  const c3 = await (await fetch("/api/current")).json();
+  await jpost("/api/" + c3.session + "/confirm", { edits: {}, task: "lead" });
+  await visibleCards("ism");
+  const lc = F.contentWindow.document.querySelector('.stall-card[data-todo="live:convert"]');
+  log((lc ? "PASS " : "FAIL ") + "实时旅程待办出现在最前（华威科技 · 线索转商机）");
+  if (lc) {
+    lc.click();
+    await sleep(1300);
+    const body = F.contentWindow.document.getElementById("wsBody").textContent.replace(/\s+/g, " ");
+    log((/转商机/.test(body) ? "PASS " : "FAIL ") + "点实时待办 → 工作区打开线索转商机确认卡 · " + body.slice(0, 50));
+  }
+  /* 快速开始「推进 SOP 任务」→ 直接推进第一条待办（不再依赖静态引擎卡） */
+  const tabOv = [...F.contentWindow.document.querySelectorAll(".ws-tabs > *")].find(t => t.textContent.includes("总览"));
+  if (tabOv) { tabOv.click(); await sleep(700); }
+  const navHome = F.contentWindow.document.querySelector('.nav-item[data-nav="overview"]');
+  if (navHome && !F.contentWindow.document.querySelector('.qa[data-qa="sop"]')) { navHome.click(); await sleep(800); }
+  log("诊断：tabs=" + JSON.stringify([...F.contentWindow.document.querySelectorAll(".ws-tabs > *")].map(t => t.textContent.trim())));
+  const qaSop = F.contentWindow.document.querySelector('.qa[data-qa="sop"]');
+  const sub = (F.contentWindow.document.getElementById("sopQaSub") || { textContent: "" }).textContent.trim();
+  log((sub.includes("华威科技") ? "PASS " : "FAIL ") + "「推进 SOP 任务」副标题跟随第一条待办 · " + sub);
+  if (qaSop) {
+    qaSop.click();
+    await sleep(1300);
+    const body2 = F.contentWindow.document.getElementById("wsBody").textContent.replace(/\s+/g, " ");
+    log((/转商机/.test(body2) ? "PASS " : "FAIL ") + "「推进 SOP 任务」卡 → 打开第一条待办（线索转商机）");
+  } else log("FAIL 未找到推进 SOP 任务卡");
+  /* 视觉模式：?vis=sop 打开某条演示待办对应的节点办理页；?vis=proj 打开项目档案 */
+  if (location.search.includes("vis=sop")) {
+    await jpost("/api/reset", {});
+    const who = location.search.includes("who=hong") ? "ism" : "iq";
+    await visibleCards(who);
+    const cards = [...F.contentWindow.document.querySelectorAll(".stall-card[data-todo]")];
+    const want = who === "ism" ? "宏发机械" : "天马精工";
+    const pick = cards.find((c) => c.textContent.includes(want)) || cards[0];
+    if (pick) pick.click();
+    await sleep(1500);
+    log("VISUAL READY SOP 办理页");
+  }
+  if (location.search.includes("vis=proj")) {
+    await jpost("/api/reset", {});
+    await visibleCards("ism");
+    const qa = F.contentWindow.document.querySelector('.qa[data-qa="projects"]');
+    if (qa) qa.click();
+    await sleep(1200);
+    const row = [...F.contentWindow.document.querySelectorAll("[data-proj]")].find((el) => el.textContent.includes("盛丰电子"));
+    if (row) row.click();
+    await sleep(1300);
+    const pre = F.contentWindow.document.querySelector('#sopFlow [data-stage="前置 · 线索流转"]');
+    if (pre) pre.click();
+    await sleep(400);
+    const dn = F.contentWindow.document.querySelector('#sopFlow .sec-step.done');
+    if (dn) dn.click();
+    await sleep(600);
+    log("VISUAL READY 项目档案（只读 · 汇总复核）");
+  }
+  if (location.search.includes("vis=waiting")) {
+    await jpost("/api/reset", {});
+    await visibleCards("ism");
+    const qa = F.contentWindow.document.querySelector('.qa[data-qa="projects"]');
+    if (qa) qa.click();
+    await sleep(1200);
+    const row = [...F.contentWindow.document.querySelectorAll("[data-proj]")].find((el) => el.textContent.includes("恒力纺织"));
+    if (row) row.click();
+    await sleep(1500);
+    log("VISUAL READY 等我处理的项目 → 直接进 SOP 办理页");
+  }
+  /* 节点表单完整性（2026-11-04 恢复原型：初步沟通 = 原型 intake 表单本体）
+     29 项 / 4 组 · AI 静默填充 16 项总览 · 分组确认 1/3 · 单独追问 逆变器品牌 · 任务上下文 · 📍 */
+  if (location.search.includes("vis=ctx")) {
+    await jpost("/api/reset", {});
+    await visibleCards("ism");
+    const w = F.contentWindow;
+    const c = [...w.document.querySelectorAll(".stall-card[data-todo]")]
+      .find((x) => x.textContent.includes("宏发机械"));
+    if (c) c.click();
+    await sleep(2200);
+    const body = w.document.getElementById("wsBody");
+    const txt = () => body.textContent.replace(/\s+/g, " ");
+    const title = (w.document.getElementById("wsTitle") || { textContent: "" }).textContent;
+    log((title.includes("收资、资信初筛") ? "PASS " : "FAIL ") + "打开原型「收资、资信初筛」办理页 · " + title);
+
+    /* ① AI 预填总览：16 项，展开后每行「字段 / 取值 / 来源」 */
+    const sb = body.querySelector(".v3-silent");
+    log((sb && /AI 已静默填充\s*16\s*项/.test(sb.textContent) ? "PASS " : "FAIL ") +
+      "AI 预填总览条（16 项）· " + (sb ? sb.textContent.replace(/\s+/g, " ").slice(0, 46) : "无"));
+    if (sb) {
+      /* 默认收起：总览不占版，只有一行「AI 已静默填充 N 项 + 展开 ▾」 */
+      const tbl0 = sb.querySelector(".v3-silent-tbl");
+      const tog0 = sb.querySelector('[data-act="silent"]');
+      log((tbl0 && tbl0.hidden ? "PASS " : "FAIL ") + "总览默认收起 · hidden=" + (tbl0 ? tbl0.hidden : "无"));
+      log((tog0 && /展开/.test(tog0.textContent) ? "PASS " : "FAIL ") + "收起态按钮文案 · " +
+        (tog0 ? tog0.textContent.trim() : "无"));
+      const tog = sb.querySelector('[data-act="silent"]');
+      if (tog) { tog.click(); await sleep(250); }
+      log((tbl0 && !tbl0.hidden ? "PASS " : "FAIL ") + "点「展开」后总览铺开 · hidden=" + (tbl0 ? tbl0.hidden : "无"));
+      log((/收起/.test(tog ? tog.textContent : "") ? "PASS " : "FAIL ") + "展开态按钮文案 · " +
+        (tog ? tog.textContent.trim() : "无"));
+      const rows = sb.querySelectorAll(".v3-silent-row");
+      log((rows.length === 16 ? "PASS " : "FAIL ") + "展开总览为 16 行（字段 / 取值 / 来源）· " + rows.length);
+      const lnk = sb.querySelector(".v3-silent-row .src-lnk");
+      log((lnk && lnk.getAttribute("data-src") ? "PASS " : "FAIL ") + "总览里每行来源可点开 · " +
+        (lnk ? lnk.getAttribute("data-src") + " · " + lnk.textContent.trim() : "无"));
+      const tog2 = sb.querySelector('[data-act="silent"]');
+      if (tog2) { tog2.click(); await sleep(150); }
+    }
+
+    /* ② 分组确认 1/4（原型：3 个判断组 + 1 组「其余待确认项」）：第一组「产权与屋面条件」5 项 */
+    log((/分组确认\s*1\s*\/\s*4/.test(txt()) ? "PASS " : "FAIL ") + "分组进度 1/4 · " +
+      (txt().match(/分组确认[^确]{0,8}/) || [""])[0].trim());
+    const g1 = ["产权与屋面条件", "厂房产权归属", "屋顶材质", "屋面结构类型", "消防合规状态（CPI）", "剩余屋顶使用年限"];
+    log((g1.every((m) => txt().includes(m)) ? "PASS " : "FAIL ") + "第 1 组 5 项齐全 · 缺=" +
+      JSON.stringify(g1.filter((m) => !txt().includes(m))));
+    /* 逐组确认：产权与屋面 → 既有电站与用电需求 → 资信初筛结论 */
+    const chain = [["既有电站与用电需求", "客户是否已有电站"], ["资信初筛结论", "商业模式"]];
+    for (const [g2, f] of chain) {
+      const ok = body.querySelector(".v3-dc-ok");
+      if (ok) ok.click();
+      await sleep(800);
+      log((txt().includes(g2) && txt().includes(f) ? "PASS " : "FAIL ") + "确认后展开「" + g2 + "」· 含 " + f);
+    }
+    /* ③ 任务上下文胶囊 + 页签 📍（原型自带） */
+    log((body.querySelector(".ctx-slot [data-act='info']") ? "PASS " : "FAIL ") + "任务上下文胶囊存在");
+    const pin = w.document.querySelector("#wsTabs .ws-tab.active .t-pin");
+    log((pin ? "PASS " : "FAIL ") + "页签挂 📍 地址钉");
+    log("VISUAL READY 原型 intake 办理页（AI 预填总览 + 分组确认 + 上下文 + 📍）");
+  }
+  /* 默认收起版式（截图用，不做任何展开/确认）：一进表单只有一行「AI 已静默填充 N 项 + 展开 ▾」 */
+  if (/[?&]vis=form(&|$)/.test(location.search)) {
+    await jpost("/api/reset", {});
+    await visibleCards("ism");
+    const w = F.contentWindow;
+    /* 版式检查直接开原型 intake（16 项），不掺待办点选带来的时序抖动 */
+    if (typeof w.doSop === "function") w.doSop("intake");
+    await sleep(2400);
+    const body = w.document.getElementById("wsBody");
+    const sb = body.querySelector(".v3-silent");
+    const tbl = sb && sb.querySelector(".v3-silent-tbl");
+    log((sb && /AI 已静默填充\s*16\s*项/.test(sb.textContent) ? "PASS " : "FAIL ") + "intake 预填 16 项");
+    log((sb && tbl && tbl.hidden ? "PASS " : "FAIL ") + "默认收起：总览条只剩一行标题 · hidden=" + (tbl ? tbl.hidden : "无"));
+    const h = sb ? Math.round(sb.getBoundingClientRect().height) : 0;
+    log((h > 0 && h < 64 ? "PASS " : "FAIL ") + "收起态总览条高度 " + h + "px（< 64 才算真收起）");
+    const after = sb && sb.nextElementSibling;          /* 总览条下面紧挨着的那块（分组确认 / 首组卡片） */
+    const gap = (after && sb) ? Math.round(after.getBoundingClientRect().top - sb.getBoundingClientRect().bottom) : -1;
+    log((gap >= 0 && gap < 80 ? "PASS " : "FAIL ") + "收起后分组卡紧跟总览条 · 间距 " + gap + "px");
+    log("VISUAL READY 默认收起的 AI 预填总览");
+  }
+  /* AI 预填溯源：点字段徽标 → 直接打开跟进记录并锚定到那次沟通的纪要（原型 R1–R5） */
+  if (/[?&]vis=src(&|$)/.test(location.search)) {
+    await jpost("/api/reset", {});
+    await visibleCards("ism");
+    const w = F.contentWindow;
+    const c = [...w.document.querySelectorAll(".stall-card[data-todo]")]
+      .find((x) => x.textContent.includes("宏发机械"));
+    if (c) c.click();
+    await sleep(2200);
+    const body = w.document.getElementById("wsBody");
+    const it = [...body.querySelectorAll(".rg-item")].find((x) => x.textContent.includes("厂房产权归属"));
+    const badge = it ? it.querySelector(".ai-badge.link") : null;
+    log((badge ? "PASS " : "FAIL ") + "字段带可点开的 AI 徽标 · " +
+      (badge ? badge.textContent.replace(/\s+/g, " ").trim() : "未找到"));
+    if (badge) {
+      const srcRef = badge.getAttribute("data-src") || "";
+      log((/^R\d$/.test(srcRef) ? "PASS " : "FAIL ") + "徽标溯源指向原型跟进记录 · " + srcRef);
+      badge.click();
+      await sleep(1000);
+      const dr = w.document.getElementById("srcDrawer");
+      log((!dr || dr.hidden || !dr.classList.contains("on") ? "PASS " : "FAIL ") + "点溯源不再弹抽屉 · 直接换页");
+      const head = ((w.document.getElementById("wsTitle") || {}).textContent || "") + " | " +
+        ((w.document.getElementById("wsSub") || {}).textContent || "");
+      log((/跟进记录/.test(head) && /宏发机械/.test(head) ? "PASS " : "FAIL ") +
+        "打开跟进记录页 · " + head.replace(/\s+/g, " ").slice(0, 46));
+      const opened = w.document.querySelector("#recList .rec-item.open");
+      log((opened && opened.dataset.rec === srcRef ? "PASS " : "FAIL ") + "锚定到那次沟通 · 期望 " + srcRef +
+        " 实得 " + (opened ? opened.dataset.rec : "无展开项"));
+      const ot = opened ? opened.textContent.replace(/\s+/g, " ") : "";
+      log((/纪要要点/.test(ot) ? "PASS " : "FAIL ") + "该条已展开「纪要要点」· " + ot.slice(0, 40));
+      log((/原文摘录/.test(ot) ? "PASS " : "FAIL ") + "该条已展开「原文摘录」");
+      log((/关联材料/.test(ot) ? "PASS " : "FAIL ") + "该条已展开「关联材料」");
+      const tg = opened && opened.querySelector(".rec-src-tag");
+      log((tg && /厂房产权归属/.test(tg.textContent) ? "PASS " : "FAIL ") + "记录上标明从哪个字段追过来的");
+      log("VISUAL READY 溯源 → 跟进记录已锚定该次沟通");
+    }
+  }
+  /* 只读档案里的来源列：点开也是这个项目的一条跟进记录（与办理页同一个抽屉） */
+  if (location.search.includes("vis=srcproj")) {
+    await jpost("/api/reset", {});
+    await visibleCards("ism");
+    const w3 = F.contentWindow;
+    const qa = w3.document.querySelector('.qa[data-qa="projects"]');
+    if (qa) qa.click();
+    await sleep(1200);
+    const row = [...w3.document.querySelectorAll("[data-proj]")].find((el) => el.textContent.includes("盛丰电子"));
+    if (row) row.click();
+    await sleep(1300);
+    const pre = w3.document.querySelector('#sopFlow [data-stage="前置 · 线索流转"]');
+    if (pre) { pre.click(); await sleep(500); }
+    const dn = w3.document.querySelector('#sopFlow .sec-step[data-node="convert"]') ||
+      w3.document.querySelector('#sopFlow .sec-step.done');
+    if (dn) dn.click();
+    await sleep(800);
+    const card = w3.document.getElementById("nodeCard");
+    const srcCount = card ? card.querySelectorAll(".sf-rev-src").length : 0;
+    log((srcCount >= 3 ? "PASS " : "FAIL ") + "档案页四列表的来源列可点开 · " + srcCount + " 个来源按钮");
+    const sb = w3.document.querySelector("#nodeCard .sf-rev-src[data-src]");
+    log((sb ? "PASS " : "FAIL ") + "档案页来源带本项目记录引用 · " + (sb ? sb.getAttribute("data-src") : "无"));
+    if (sb) {
+      const recId = (sb.getAttribute("data-src") || "").split(":")[2] || "";
+      sb.click();
+      await sleep(1000);
+      const head3 = ((w3.document.getElementById("wsTitle") || {}).textContent || "") + " | " +
+        ((w3.document.getElementById("wsSub") || {}).textContent || "");
+      log((/跟进记录/.test(head3) && /盛丰/.test(head3) ? "PASS " : "FAIL ") +
+        "档案点来源 → 打开该项目的跟进记录 · " + head3.replace(/\s+/g, " ").slice(0, 46));
+      const opened3 = w3.document.querySelector("#recList .rec-item.open");
+      log((opened3 && opened3.dataset.rec === recId ? "PASS " : "FAIL ") +
+        "档案来源同样锚定那条沟通 · 期望 " + recId + " 实得 " + (opened3 ? opened3.dataset.rec : "无"));
+      const ot3 = opened3 ? opened3.textContent.replace(/\s+/g, " ") : "";
+      log((/纪要要点|原文摘录/.test(ot3) ? "PASS " : "FAIL ") + "纪要已展开可对照");
+      const dr3 = w3.document.getElementById("srcDrawer");
+      log((!dr3 || dr3.hidden || !dr3.classList.contains("on") ? "PASS " : "FAIL ") + "档案页也不再弹抽屉");
+      log("VISUAL READY 档案溯源 → 跟进记录已锚定");
+    }
+  }
+  /* 端到端：原型 intake 办理页逐组确认 → 补录逆变器品牌 → 提交 → 待办收起 */
+  if (location.search.includes("vis=confirm")) {
+    await jpost("/api/reset", {});
+    await visibleCards("ism");
+    const w2 = F.contentWindow;
+    const c = [...w2.document.querySelectorAll(".stall-card[data-todo]")].find((x) => x.textContent.includes("宏发机械"));
+    if (c) c.click();
+    await sleep(2200);
+    let guard = 0;
+    while (guard++ < 6) {
+      const ok = w2.document.querySelector("#wsBody .v3-dc-ok");
+      if (!ok) break;
+      ok.click();
+      await sleep(700);
+    }
+    const ask = w2.document.querySelector("#wsBody .v3-ask .fld input, #wsBody .v3-ask input");
+    log((ask ? "PASS " : "FAIL ") + "全部确认后露出「单独追问」· 逆变器品牌");
+    if (ask) {
+      ask.value = "华为 SUN2000-100KTL";
+      ask.dispatchEvent(new Event("input", { bubbles: true }));
+      await sleep(200);
+    }
+    const submit = w2.document.querySelector('#wsBody [data-act="confirm"]');
+    log((submit ? "PASS " : "FAIL ") + "出现节点提交按钮");
+    if (submit) {
+      submit.click();
+      await sleep(6200);   /* 执行动画 650ms × 3 行 + 1500ms 后才回调 afterDone */
+      log(/收资表单已提交|已完成/.test(w2.document.getElementById("chatArea").textContent) ? "PASS 提交后播报节点办结" : "FAIL 提交后未播报");
+      const left = [...w2.document.querySelectorAll(".stall-card[data-todo]")].some((x) => x.textContent.includes("宏发机械"));
+      log((!left ? "PASS " : "FAIL ") + "办结后该待办从左侧收起");
+      log("待办剩余=" + w2.document.querySelectorAll(".stall-card[data-todo]").length);
+    }
+  }
+  /* 角色冷启动首页（10 角色全覆盖 · 设计稿 v3）：深色 Hero + 能力条 + KPI 角色化 + AI 今日判断 + 瓦片化快速开始 */
+  if (location.search.includes("vis=home")) {
+    await jpost("/api/reset", {});
+    const ism = await visibleCards("ism");
+    const w = F.contentWindow, d = w.document;
+    const hero = d.querySelector("#wsBody .sf-hero");
+    log((hero ? "PASS " : "FAIL ") + "ISM 冷启动 Hero 已挂载");
+    const h1 = hero ? hero.querySelector("h1").textContent.replace(/\s+/g, "") : "";
+    const n = ism.n;
+    log((h1 === "今天有" + n + "项待办等你推进" ? "PASS " : "FAIL ") + "Hero 标题跟随真实待办数 · " + h1 + " / 卡 " + n);
+    /* 焦点阶段 = 停滞最久的待办（演示数据：恒力纺织 3 天 → 05 意向合同签署） */
+    const eb = hero ? hero.querySelector(".sf-eyebrow").textContent.replace(/\s+/g, " ") : "";
+    log((/05 意向合同签署/.test(eb) ? "PASS " : "FAIL ") + "环形仪表指向最久未动的阶段 · " + eb.trim());
+    log((hero && hero.querySelectorAll(".sf-hero-r circle").length === 8 ? "PASS " : "FAIL ")
+      + "环形仪表 6 段 + 2 圈底环 · " + (hero ? hero.querySelectorAll(".sf-hero-r circle").length : 0));
+    const caps = d.querySelectorAll(".sf-caps .sf-cap");
+    log((caps.length === 3 ? "PASS " : "FAIL ") + "能力条 3 张 · " + caps.length);
+    const note = d.querySelector(".sf-rail-note");
+    log((note && note.textContent.includes("最急") ? "PASS " : "FAIL ") + "左栏「AI 今日判断」有优先级结论 · " +
+      (note ? note.textContent.replace(/\s+/g, " ").slice(0, 34) : "无"));
+    const og = d.getElementById("ovGreet");
+    log((og && w.getComputedStyle(og).display === "none" ? "PASS " : "FAIL ") + "原问候句让位给 Hero（仍留在 DOM 供计数）");
+    const g = d.querySelector(".qa-grid");
+    const cols = g ? w.getComputedStyle(g).gridTemplateColumns.split(" ").length : 0;
+    log((cols === 3 && d.querySelectorAll(".qa-grid .qa").length === 6 ? "PASS " : "FAIL ")
+      + "快速开始 3×2 瓦片（6 卡）· " + cols + " 列 / " + d.querySelectorAll(".qa-grid .qa").length + " 卡");
+    log((d.querySelectorAll(".ov-card .sf-way").length === 2 ? "PASS " : "FAIL ") + "Agent 两种工作方式双块");
+    const sub = (d.getElementById("wsSub") || {}).textContent || "";
+    log((/AI 原生 CRM/.test(sub) && /6 段 SOP/.test(sub) ? "PASS " : "FAIL ") + "工作区副标题 = 产品定位句");
+    const nm = ism.n;
+    log((w.SUNFLOW_ROLE_VISIBLE === nm ? "PASS " : "FAIL ") + "待办计数仍由引擎驱动 · " + w.SUNFLOW_ROLE_VISIBLE);
+    log("VISUAL READY ISM 冷启动首页");
+    /* 版式量测：首屏是否放得下（真实桌面 1440×900 时 wsBody 不应溢出） */
+    const bw = w.innerWidth, bh = w.innerHeight;
+    const bodyEl = d.getElementById("wsBody");
+    const rh = (q) => { const e = d.querySelector(q); return e ? Math.round(e.getBoundingClientRect().height) : 0; };
+    log("量测 · 视口 " + bw + "×" + bh + " · wsBody client=" + bodyEl.clientHeight +
+      " scroll=" + bodyEl.scrollHeight + " 溢出=" + (bodyEl.scrollHeight - bodyEl.clientHeight));
+    log("量测 · hero=" + rh(".sf-hero") + " caps=" + rh(".sf-caps") + " kpi=" + rh(".kpi-cards") +
+      " ovgrid=" + rh(".ov-grid") + " head=" + rh(".ws-head"));
+
+    /* 进办理页 → 回工作台：wsBody 整体重建，Hero 必须重新挂上（不能只在首屏出现一次） */
+    const first = d.querySelector(".stall-card[data-todo]");
+    if (first) { first.click(); await sleep(2600); }
+    log((!d.querySelector("#wsBody .sf-hero") && !d.getElementById("ovGreet") ? "PASS " : "FAIL ")
+      + "点待办进办理页后 Hero 让位（不压在表单上）");
+    const navHome = [...d.querySelectorAll(".nav-item")].find((x) => x.textContent.includes("工作台"));
+    if (navHome) { navHome.click(); await sleep(1800); }
+    log((d.querySelector("#wsBody .sf-hero") && d.getElementById("ovGreet") ? "PASS " : "FAIL ")
+      + "回工作台后 Hero 重新挂载");
+    log((/AI 原生 CRM/.test(((d.getElementById("wsSub") || {}).textContent || "")) ? "PASS " : "FAIL ")
+      + "回工作台后副标题仍是产品定位句");
+
+    /* /role/ism2 试验页（集团入口版）：同样的人、同样的数据，换成跨领域队列 + 领域识别 */
+    const ismSnap = {
+      n: w.SUNFLOW_ROLE_VISIBLE,
+      titles: [...d.querySelectorAll(".stall-card[data-todo] .stall-title")].map((x) => x.textContent.trim()),
+    };
+    await visibleCards("ism2");
+    const w2 = F.contentWindow, d2 = w2.document;
+    const hub = d2.querySelector(".hub-host .hub");
+    log((hub ? "PASS " : "FAIL ") + "ism2 已切换为集团入口首页（.hub 挂载）");
+    log((d2.body.classList.contains("sf-hub") && d2.body.classList.contains("sf-hub-ov") ? "PASS " : "FAIL ")
+      + "ism2 皮肤与总览态类名就位（sf-hub / sf-hub-ov）");
+    const old = [".sf-hero", ".kpi-cards", ".ov-grid"].filter((s) => {
+      const e = d2.querySelector(s);
+      return e && w2.getComputedStyle(e).display !== "none";
+    });
+    log((!old.length ? "PASS " : "FAIL ") + "ism2 已撤下 CRM 冷启动三件套（Hero / KPI / 快速开始）· " + (old.join(",") || "无"));
+    /* 跨领域队列：CRM 真实待办 + 供应链演示行，等权展示（池/起点是队列里的特殊行，不算待办） */
+    const dynN = d2.querySelectorAll(".stall-card[data-todo]").length;
+    const rows = [...d2.querySelectorAll(".hub-row")];
+    const terrs = rows.map((r) => r.dataset.terr);
+    const todoRowsN = rows.filter((r) => !r.classList.contains("is-pool") && !r.classList.contains("is-start")).length;
+    log((todoRowsN === dynN + 1 && dynN > 0 ? "PASS " : "FAIL ") + "ism2 队列待办 = CRM 待办 " + dynN + " + 跨域 1 · " + todoRowsN + " 行");
+    log((["crm", "sc"].every((k) => terrs.includes(k)) ? "PASS " : "FAIL ")
+      + "ism2 队列两个业务域（CRM/供应链）· " + JSON.stringify(terrs));
+    const crmOk = ismSnap.titles.every((t) => rows.some((r) => r.dataset.terr === "crm" && r.textContent.includes(t)));
+    log((crmOk ? "PASS " : "FAIL ") + "ism2 CRM 行与 /role/ism 待办同源（同 " + ismSnap.n + " 条中 " + dynN + " 条进队列）");
+    log((w2.SUNFLOW_ROLE_VISIBLE === ismSnap.n && w2.SUNFLOW_ROLE_VISIBLE > 0 ? "PASS " : "FAIL ")
+      + "ism2 待办计数口径不变 · " + w2.SUNFLOW_ROLE_VISIBLE);
+    const brief = (d2.querySelector(".hub-brief-d") || {}).textContent || "";
+    const tags = [...d2.querySelectorAll(".hub-j .hub-j-tag")].map((t) => t.textContent.trim());
+    log((tags.includes("最急") && tags.includes("风险") && tags.includes("监控") ? "PASS " : "FAIL ")
+      + "AI 今日判断 = 最急/风险/监控 多档 · " + JSON.stringify(tags));
+    log((/最急/.test(brief) && !/建议顺序/.test(brief) && /回款|闭环|归档|排期|违约|堵点|转化率|回收|拜访|约/.test(brief) ? "PASS " : "FAIL ")
+      + "今日判断是说判断（含原因与建议动作），不是罗列待办 · " + brief.replace(/\s+/g, "").slice(0, 34));
+    log((d2.querySelectorAll(".hub-tabs button").length === 3 ? "PASS " : "FAIL ") + "队列一级页签 = 全部/CRM/供应链（只有业务域）");
+    /* 条目分型：池 / 起点不是层级入口，是队列里的特殊行（徽标 + 说明行区分） */
+    log((!d2.querySelector(".hub-subs") ? "PASS " : "FAIL ") + "无「待认领/可发起」层级入口（二级 chip 已撤）");
+    const poolRow = d2.querySelector(".hub-row.is-pool");
+    log((poolRow && /踏勘任务待接单/.test(poolRow.textContent) ? "PASS " : "FAIL ")
+      + "池条目内联在队列里（踏勘任务待接单）· " + (poolRow ? poolRow.textContent.replace(/\s+/g, "").slice(0, 18) : "无"));
+    log((d2.querySelectorAll(".hub-row.is-start").length === 2 ? "PASS " : "FAIL ")
+      + "SOP 起点条目 2 条 · " + d2.querySelectorAll(".hub-row.is-start").length);
+    log((d2.querySelectorAll(".hub-gdiv").length === 2 ? "PASS " : "FAIL ") + "池/起点行前各有口径说明行");
+    log((d2.querySelector(".hub-today .hub-cal-g") && d2.querySelectorAll(".hub-today .hub-cal-d").length >= 28 ? "PASS " : "FAIL ")
+      + "右栏「今日」日历已渲染 · " + d2.querySelectorAll(".hub-today .hub-cal-d").length + " 天");
+    /* 领域页签过滤：点「供应链」只剩 1 行 */
+    const tabSc = [...d2.querySelectorAll(".hub-tabs button")].find((b) => b.dataset.terr === "sc");
+    if (tabSc) { tabSc.click(); await sleep(300); }
+    log((d2.querySelectorAll(".hub-row").length === 1 && d2.querySelector(".hub-row").dataset.terr === "sc" ? "PASS " : "FAIL ")
+      + "领域页签可过滤 · 供应链 " + d2.querySelectorAll(".hub-row").length + " 行");
+    const tabAll = [...d2.querySelectorAll(".hub-tabs button")].find((b) => b.dataset.terr === "all");
+    if (tabAll) { tabAll.click(); await sleep(250); }
+    /* 左栏收成图标轨道：导航项在、文字隐藏 */
+    const navItems = [...d2.querySelectorAll(".rail .nav-item")];
+    const railW = Math.round(d2.querySelector(".rail").getBoundingClientRect().width);
+    log((railW <= 90 ? "PASS " : "FAIL ") + "左栏收成图标轨道 · 宽 " + railW + "px");
+    log((navItems.length >= 5 && navItems.some((x) => x.dataset.hubNav === "sc") ? "PASS " : "FAIL ")
+      + "左栏含集团其它领域入口 · " + navItems.length + " 项");
+    const badge = d2.querySelector(".hub-nav-badge");
+    log((badge && +badge.textContent === dynN + 1 ? "PASS " : "FAIL ") + "左栏待办角标 = 队列总数 · " + (badge ? badge.textContent : "无"));
+    /* Chat 领域分流：供应链 / 项目推进 的句子不该走 CRM 表单 */
+    w2.send("PO-2841 到货抽检不合格，供应商一直没回复");
+    await sleep(400);
+    const rc = w2.document.querySelector(".hub-route");
+    const rtext = rc ? rc.textContent.replace(/\s+/g, "") : "";
+    log((rc && /供应链/.test(rtext) ? "PASS " : "FAIL ") + "一句话被判到供应链域 · " + rtext.slice(0, 26));
+    log((w2.document.querySelector(".hub-reply") && /采购口径|8D|入库/.test(w2.document.querySelector(".hub-reply").textContent) ? "PASS " : "FAIL ")
+      + "非 CRM 域给的是该领域的动作（不是 CRM 表单）");
+    w2.send("威盛包装并网验收排期要定一下");
+    await sleep(400);
+    const rcs = w2.document.querySelectorAll(".hub-route");
+    log((rcs.length === 2 && /项目推进/.test(rcs[1].textContent) ? "PASS " : "FAIL ") + "第二句被判到项目推进域");
+    /* CRM 句子仍走原链路：出现判定卡 + 原有 SOP 回复 */
+    const before = w2.document.querySelectorAll(".agent-turn").length;
+    w2.send("恒力纺织的报价单我要签字");
+    await sleep(2500);
+    const after = w2.document.querySelectorAll(".agent-turn").length;
+    log((after > before ? "PASS " : "FAIL ") + "CRM 句子仍交给原链路处理（新增 " + (after - before) + " 条 Agent 回复）");
+    /* 队列「打开」仍进同一张表单：点第一条 CRM 行 */
+    /* CRM 句子会真的把某张 SOP 视图打开 —— 先回工作台，再验「队列打开」 */
+    const backHome = [...w2.document.querySelectorAll(".nav-item")].find((x) => x.textContent.includes("工作台"));
+    if (backHome) { backHome.click(); await sleep(2000); }
+    const crmRow = [...w2.document.querySelectorAll(".hub-row")].find((r) => r.dataset.terr === "crm");
+    let opened = false;
+    if (crmRow) {
+      crmRow.querySelector('[data-act="open"]').click();
+      await sleep(2800);
+      opened = !w2.document.body.classList.contains("sf-hub-ov");
+    }
+    log((opened ? "PASS " : "FAIL ") + "队列「打开」进入原有办理页（Hub 让位）" +
+      (opened ? "" : " [ovGreet=" + !!w2.document.getElementById("ovGreet") +
+        " hub=" + !!w2.document.querySelector(".hub-host") +
+        " cls=" + w2.document.body.className + "]"));
+    const navHome2 = [...w2.document.querySelectorAll(".nav-item")].find((x) => x.textContent.includes("工作台"));
+    if (navHome2) { navHome2.click(); await sleep(1800); }
+    log((w2.document.querySelector(".hub-host .hub") ? "PASS " : "FAIL ") + "回工作台后集团入口首页重新挂载");
+
+    /* 其他 9 角色同样套用冷启动首页（设计稿 v3）：Hero / 角色化 KPI / 定制瓦片 / 双块 ways / AI 判断 */
+    const EXPECT = {
+      iq: { h1: /今天有\d+个项目在你手上/, kpi: "待认领", tiles: ["报价任务池", "PPA 测算", "待签报价单", "报价单库"], sub: /从认领到报价单签署/ },
+      sm: { h1: /今天有\d+份初步沟通等你过审|今天暂无待办/, kpi: "待我审核", tiles: ["待我审核", "AI 预审报告", "SLA 预警"], sub: /每份初步沟通都由 AI 预审/ },
+      pm: { h1: /今天有\d+个项目等你立项|今天暂无待办/, kpi: "待我立项", tiles: ["待我立项", "在途项目", "里程碑倒排", "项目查看"], sub: /立项由你签发/ },
+    };
+    for (const other of ["iq", "sm", "pm"]) {
+      await visibleCards(other);
+      const ow = F.contentWindow, o = ow.document;
+      const oh = o.querySelector("#wsBody .sf-hero");
+      log((oh ? "PASS " : "FAIL ") + other + " 冷启动 Hero 已挂载");
+      const oh1 = oh ? oh.querySelector("h1").textContent.replace(/\s+/g, "") : "";
+      log((EXPECT[other].h1.test(oh1) ? "PASS " : "FAIL ") + other + " Hero 标题按角色句式 · " + oh1);
+      const ov = ow.SUNFLOW_ROLE_VISIBLE;
+      log(((ov === 0 ? /今天暂无待办/.test(oh1) : !/今天暂无待办/.test(oh1)) ? "PASS " : "FAIL ")
+        + other + " 0 待办时用空态句、有待办时用角色句式 · 待办=" + ov);
+      if (ov === 0) {
+        const ss = o.querySelector("#sopQaSub");
+        log((ss && ss.textContent.includes("当前没有待办") ? "PASS " : "FAIL ")
+          + other + " 0 待办时 sop 瓦片副标题同步为空 · " + (ss ? ss.textContent : "无"));
+      }
+      log((o.querySelector(".sf-rail-note") ? "PASS " : "FAIL ") + other + " 左栏「AI 今日判断」已挂");
+      const og = o.querySelector(".qa-grid");
+      const oc = og ? ow.getComputedStyle(og).gridTemplateColumns.split(" ").length : 0;
+      log((oc === 3 && o.querySelectorAll(".qa-grid .qa").length === 6 ? "PASS " : "FAIL ")
+        + other + " 快速开始 3×2 定制瓦片 · " + oc + " 列 / " + o.querySelectorAll(".qa-grid .qa").length + " 卡");
+      const tiles = [...o.querySelectorAll(".qa-grid .q-t")].map((x) => x.textContent).join("|");
+      log((EXPECT[other].tiles.every((t) => tiles.includes(t)) ? "PASS " : "FAIL ") + other + " 定制瓦片齐 · " + tiles);
+      const kpis = [...o.querySelectorAll(".kpi-cards .kpi .k")].map((x) => x.textContent).join("|");
+      log((kpis.includes(EXPECT[other].kpi) ? "PASS " : "FAIL ") + other + " KPI 已按角色改写 · " + kpis);
+      log((o.querySelectorAll(".ov-card .sf-way").length === 2 ? "PASS " : "FAIL ") + other + " Agent 两种工作方式双块");
+      const os = ((o.getElementById("wsSub") || {}).textContent || "");
+      log((EXPECT[other].sub.test(os) ? "PASS " : "FAIL ") + other + " 副标题 = 角色版产品定位句 · " + os.slice(0, 30));
+    }
+    /* 定制瓦片点击走通：IQ「报价任务池」→ 与点第一条待办同一条路径，打开「测算与报价」办理页 */
+    await visibleCards("iq");
+    const iqTile = [...F.contentWindow.document.querySelectorAll(".qa-grid .qa")].find(x => x.textContent.includes("报价任务池"));
+    if (iqTile) { iqTile.click(); await sleep(2600); }
+    const iqBody = F.contentWindow.document.getElementById("wsBody").textContent.replace(/\s+/g, " ");
+    const iqTitle = ((F.contentWindow.document.getElementById("wsTitle") || {}).textContent || "");
+    log((iqTile && iqTitle.includes("测算与报价") && iqBody.includes("生成报价单") ? "PASS " : "FAIL ")
+      + "IQ 定制瓦片「报价任务池」→ 打开办理页 · " + iqTitle);
+    log((!F.contentWindow.document.getElementById("ovGreet") ? "PASS " : "FAIL ") + "点瓦片后 Hero 让位（总览不在表单页上层）");
+  }
+  log("PROBE DONE");
+  log("VISUAL READY");
+})();
+</script>
+</body></html>

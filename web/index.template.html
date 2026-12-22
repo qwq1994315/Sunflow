@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SunFlow AI-Native · 工程验证</title>
+<style>
+:root{
+  --primary-100:#eef4ff;--primary-500:#4461e8;--primary-600:#3d5be0;--primary-900:#1e2f6e;
+  --accent:#7c5cff;--accent-ink:#6a58bd;
+  --bg:#f5f5f7;--surface:#ffffff;--border:#e8e8ed;
+  --text-1:#1d1d1f;--text-2:#515154;--text-3:#6e6e73;--text-4:#8e8e93;
+  --success:#10b981;--success-ink:#047857;--warning:#f59e0b;--warning-ink:#b45309;
+  --error:#ef4444;--radius:14px;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.04);--shadow-md:0 6px 16px -4px rgba(0,0,0,.08);
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","HarmonyOS Sans SC","Inter",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:var(--bg);color:var(--text-1);font-size:14px;line-height:1.6}
+.wrap{max-width:1060px;margin:0 auto;padding:28px 20px 80px}
+/* ---------- header ---------- */
+.hero{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:18px}
+.hero h1{font-size:22px;font-weight:700;letter-spacing:-.02em}
+.hero h1 .hl{color:var(--primary-500)}
+.hero .sub{color:var(--text-3);font-size:13px;margin-top:2px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{font-size:12px;padding:4px 10px;border-radius:999px;background:var(--surface);border:1px solid var(--border);color:var(--text-2)}
+.chip.ok{background:#ecfdf5;border-color:#bbf0dc;color:var(--success-ink);font-weight:600}
+/* ---------- arch strip ---------- */
+.arch{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:22px}
+.arch .a{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;box-shadow:var(--shadow-sm)}
+.arch .a b{display:block;font-size:13px;color:var(--text-1)}
+.arch .a span{font-size:12px;color:var(--text-3)}
+.arch .a .no{font-size:11px;color:var(--primary-500);font-weight:700;letter-spacing:.06em}
+@media(max-width:760px){.arch{grid-template-columns:repeat(2,1fr)}}
+/* ---------- pipeline ---------- */
+.sect-t{font-size:12px;font-weight:700;color:var(--text-4);letter-spacing:.08em;margin:26px 0 10px}
+.pipe-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow-sm);margin-bottom:12px}
+.pipe{display:flex;align-items:center;gap:0;flex-wrap:nowrap;overflow-x:auto}
+.p-step{position:relative;flex:1;min-width:96px;cursor:pointer;text-align:center;padding:8px 6px;border-radius:10px;transition:.15s}
+.p-step .num{width:26px;height:26px;border-radius:50%;background:var(--primary-100);color:var(--primary-600);font-weight:700;font-size:12px;display:inline-flex;align-items:center;justify-content:center;margin-bottom:4px}
+.p-step .nm{font-size:13px;color:var(--text-2);white-space:nowrap}
+.p-step:hover{background:var(--primary-100)}
+.p-step.active{background:var(--primary-100)}
+.p-step.active .num{background:var(--primary-500);color:#fff}
+.p-step.active .nm{color:var(--primary-900);font-weight:600}
+.p-step.done .num{background:#ecfdf5;color:var(--success-ink)}
+.p-step.done .nm{color:var(--success-ink)}
+.p-arrow{color:var(--text-4);flex:none;font-size:12px;padding:0 2px}
+.pipe-note{font-size:12px;color:var(--text-4);margin-top:8px}
+.pre-pipe .p-step{flex:none;min-width:0;padding:6px 14px;border-radius:999px;background:var(--bg);border:1px dashed var(--border)}
+.pre-pipe .p-step .num{display:none}
+.pre-pipe .p-step .nm{font-size:12px}
+.pre-pipe .p-step.active{background:var(--primary-100);border-style:solid}
+.pre-pipe .p-arrow{align-self:center}
+/* ---------- node panel ---------- */
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-sm);margin-bottom:12px;overflow:hidden}
+.panel-h{padding:16px 20px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.panel-h h3{font-size:16px;font-weight:700}
+.owner{font-size:12px;padding:3px 10px;border-radius:999px;background:var(--primary-100);color:var(--primary-900);font-weight:600}
+.owner small{font-weight:400;opacity:.75}
+.intro{padding:12px 20px;background:linear-gradient(90deg,#f6f5ff, #f0f4ff);font-size:13px;color:var(--text-2);border-bottom:1px solid var(--border)}
+.intro .ai{color:var(--accent-ink);font-weight:700}
+.fields{padding:8px 12px 14px}
+.frow{display:flex;align-items:baseline;gap:10px;padding:8px 8px;border-radius:10px;flex-wrap:wrap}
+.frow:hover{background:var(--bg)}
+.frow+.frow{border-top:1px solid #f2f2f5}
+.mbadge{flex:none;font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px;letter-spacing:.03em}
+.mbadge.silent{background:#ecfdf5;color:var(--success-ink)}
+.mbadge.suggest{background:#f3efff;color:var(--accent-ink)}
+.mbadge.calc{background:#e8f0fe;color:#1d4ed8}
+.mbadge.manual{background:#f4f4f6;color:var(--text-3)}
+.flabel{flex:none;font-size:13px;color:var(--text-2);min-width:9em}
+.fval{font-size:13px;color:var(--text-1);word-break:break-all}
+.fval.empty{color:var(--text-4)}
+.fnote{flex:none;font-size:11px;color:var(--text-4)}
+.src-lnk{margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--primary-600);cursor:pointer;background:none;border:none;font-family:inherit;padding:3px 10px;border-radius:999px;transition:.15s}
+.src-lnk:hover{background:var(--primary-100)}
+.src-lnk .rid{font-family:ui-monospace,Menlo,monospace;font-size:11px}
+.vchip{flex:none;font-size:10px;padding:1px 7px;border-radius:999px;font-weight:600}
+.vchip.real{background:#ecfdf5;color:var(--success-ink)}
+.vchip.infer{background:#f3efff;color:var(--accent-ink)}
+.vchip.none{background:#f4f4f6;color:var(--text-4)}
+/* ---------- drawer ---------- */
+.src-mask{position:fixed;inset:0;background:rgba(0,0,0,.28);opacity:0;pointer-events:none;transition:.2s;z-index:110}
+.src-mask.on{opacity:1;pointer-events:auto}
+.src-drawer{position:fixed;top:0;right:-420px;width:400px;max-width:92vw;height:100vh;background:var(--surface);box-shadow:-12px 0 32px rgba(0,0,0,.14);transition:right .25s ease;z-index:111;display:flex;flex-direction:column}
+.src-drawer.on{right:0}
+.sd-h{padding:16px 18px;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;gap:10px}
+.sd-h .rid{font-family:ui-monospace,Menlo,monospace;font-size:13px;font-weight:700;color:var(--primary-600)}
+.sd-h .ttl{font-size:14px;font-weight:600;margin-top:2px}
+.sd-close{margin-left:auto;flex:none;width:28px;height:28px;border-radius:50%;border:none;background:var(--bg);color:var(--text-2);cursor:pointer;font-size:14px}
+.sd-close:hover{background:var(--border)}
+.sd-b{padding:14px 18px;overflow-y:auto;flex:1}
+.sd-sec{font-size:11px;font-weight:700;color:var(--text-4);letter-spacing:.08em;margin:14px 0 6px}
+.sd-sec:first-child{margin-top:0}
+.sd-kv{display:flex;gap:8px;font-size:12px;padding:4px 0}
+.sd-kv b{flex:none;color:var(--text-3);font-weight:500;min-width:5.5em}
+.sd-kv span{color:var(--text-1)}
+.sd-ex{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--text-2);white-space:pre-wrap;word-break:break-all}
+.confbar{height:5px;border-radius:999px;background:var(--border);overflow:hidden;margin-top:4px}
+.confbar i{display:block;height:100%;background:var(--success)}
+/* ---------- stats ---------- */
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stats>.result-strip{grid-column:1/-1}
+@media(max-width:760px){.stats{grid-template-columns:1fr}}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow-sm)}
+.stat-card h4{font-size:13px;color:var(--text-2);margin-bottom:12px}
+.srow{display:flex;align-items:center;gap:10px;margin-bottom:8px;font-size:12px}
+.srow .k{flex:none;width:6.5em;color:var(--text-3)}
+.srow .bar{flex:1;height:8px;border-radius:999px;background:var(--bg);overflow:hidden}
+.srow .bar i{display:block;height:100%;border-radius:999px}
+.srow .v{flex:none;color:var(--text-1);font-weight:600;min-width:2em;text-align:right}
+.result-strip{background:linear-gradient(90deg,#ecfdf5,#f0fdf4);border:1px solid #bbf0dc;border-radius:var(--radius);padding:12px 18px;font-size:13px;color:var(--success-ink);font-weight:600;margin-bottom:12px}
+/* ---------- events timeline ---------- */
+.ev{padding:6px 0 6px 20px;position:relative;font-size:13px;color:var(--text-2)}
+.ev::before{content:"";position:absolute;left:4px;top:14px;width:7px;height:7px;border-radius:50%;background:var(--primary-500)}
+.ev.ok::before{background:var(--success)}
+.ev.gold::before{background:var(--warning)}
+.ev b{color:var(--text-1)}
+.ev .sub{display:block;font-size:12px;color:var(--text-4)}
+/* ---------- agents ---------- */
+.agents{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:860px){.agents{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.agents{grid-template-columns:1fr}}
+.acard{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow-sm)}
+.acard .role{font-size:11px;font-weight:700;color:var(--primary-500);letter-spacing:.05em}
+.acard .dn{font-size:14px;font-weight:700;margin:2px 0 6px}
+.acard .desc{font-size:12px;color:var(--text-3);margin-bottom:8px}
+.acard .tools{display:flex;gap:5px;flex-wrap:wrap}
+.acard .tools i{font-style:normal;font-size:10px;font-family:ui-monospace,Menlo,monospace;background:var(--bg);border:1px solid var(--border);border-radius:5px;padding:1px 6px;color:var(--text-3)}
+/* ---------- rules ---------- */
+details.rg{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:0 16px;box-shadow:var(--shadow-sm);margin-bottom:8px}
+details.rg summary{cursor:pointer;font-size:13px;font-weight:600;padding:11px 0;list-style:none;display:flex;align-items:center;gap:8px}
+details.rg summary::before{content:"▸";color:var(--text-4);transition:.15s}
+details.rg[open] summary::before{transform:rotate(90deg)}
+details.rg .rli{font-size:12.5px;color:var(--text-2);padding:4px 0;border-top:1px solid #f2f2f5}
+details.rg .rli code{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--accent-ink);background:#f6f4ff;border-radius:4px;padding:1px 5px;margin-right:6px}
+footer{margin-top:36px;font-size:12px;color:var(--text-4);text-align:center}
+.nav-btns{display:flex;gap:8px;margin-bottom:12px}
+.nav-btns button{flex:1;padding:9px;border:1px solid var(--border);background:var(--surface);border-radius:10px;font-family:inherit;font-size:13px;color:var(--text-2);cursor:pointer;transition:.15s}
+.nav-btns button:hover{border-color:var(--primary-500);color:var(--primary-600)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div>
+      <h1>SunFlow <span class="hl">AI-Native</span> · 工程验证</h1>
+      <div class="sub">本体定义 · Agent 六角色 · AI 执行规则库 · LangGraph SOP —— 数据为 <b>sunflow demo</b> 真实运行导出</div>
+    </div>
+    <div class="chips" id="heroChips"></div>
+  </div>
+
+  <div class="arch">
+    <div class="a"><span class="no">LAYER 1</span><b>本体定义</b><span>字段规格 FieldSpec · 四模式（静默/建议/计算/手动）· 溯源 SourceRef</span></div>
+    <div class="a"><span class="no">LAYER 2</span><b>Agent 六角色</b><span>ISM / IQ / SST / PMO / FL / SD · 节点一对一负责</span></div>
+    <div class="a"><span class="no">LAYER 3</span><b>AI 执行规则库</b><span>14 条规则：规则决定字段值，LLM 只产话术</span></div>
+    <div class="a"><span class="no">LAYER 4</span><b>LangGraph SOP</b><span>StateGraph 节点流 · interrupt() 人工确认 · MemorySaver</span></div>
+  </div>
+
+  <div class="sect-t">前置 · 线索流转（独立于正式 SOP）</div>
+  <div class="pipe-card pre-pipe">
+    <div class="pipe" id="prePipe"></div>
+    <div class="pipe-note">录入线索 → 线索转商机为前置独立流程；转商机后才真正开启正式 SOP</div>
+  </div>
+
+  <div class="sect-t">正式 SOP · 6 节点</div>
+  <div class="pipe-card">
+    <div class="pipe" id="sopPipe"></div>
+    <div class="pipe-note" id="sopNote"></div>
+  </div>
+
+  <div class="nav-btns">
+    <button id="btnPrev">← 上一节点</button>
+    <button id="btnNext">下一节点 →</button>
+  </div>
+
+  <div id="nodePanel"></div>
+
+  <div class="sect-t">旅程事件流</div>
+  <div class="pipe-card" id="evBox"></div>
+
+  <div class="sect-t">预填构成与溯源统计</div>
+  <div class="stats" id="statsBox"></div>
+
+  <div class="sect-t">Agent 六角色</div>
+  <div class="agents" id="agentBox"></div>
+
+  <div class="sect-t">AI 执行规则库（按节点）</div>
+  <div id="ruleBox"></div>
+
+  <footer>SunFlow 验证工程 · LangGraph + 规则库 + 溯源本体 · 页面数据由 sunflow/web/export_journey.py 从真实运行导出</footer>
+</div>
+
+<div class="src-mask" id="srcMask"></div>
+<aside class="src-drawer" id="srcDrawer"></aside>
+
+<script>
+const DATA = /*__JOURNEY_JSON__*/null;
+const MODE_TXT = {silent:"静默",suggest:"建议",calc:"计算",manual:"手动"};
+const KIND_TXT = {ocr:"OCR 识别",record:"沟通记录",attachment:"附件库",rule:"规则引擎",llm_inference:"AI 推断",manual:"人工"};
+const VERDICT_TXT = {real:"有原始记录",infer:"AI 推断",none:"无数据源"};
+const srcMap = {};
+DATA.sources.forEach(s => srcMap[s.ref_id] = s);
+const ALL = [
+  ...DATA.pre_nodes.map((n,i)=>({...n, phase:"pre", idx:i})),
+  ...DATA.sop_nodes.map((n,i)=>({...n, phase:"sop", idx:i})),
+];
+let cur = 0;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ---------- hero chips ---------- */
+$("heroChips").innerHTML =
+  `<span class="chip">${esc(DATA.meta.engine)}</span>` +
+  `<span class="chip">${esc(DATA.opportunity.sop_template)}</span>` +
+  (DATA.signed ? `<span class="chip ok">🏁 全流程办结 · 归档成单</span>` : "");
+
+/* ---------- pipelines ---------- */
+function stepHTML(n, i, active){
+  const cls = "p-step" + (active ? " active" : (i < cur ? " done" : ""));
+  const owner = n.owner || "";
+  return `<div class="${cls}" data-goto="${i}" title="负责：${esc(owner)}">
+    <div class="num">${n.phase === "pre" ? "前" : (i - DATA.pre_nodes.length + 1)}</div>
+    <div class="nm">${esc(n.label)}</div></div>`;
+}
+function renderPipes(){
+  // 前置管线（胶囊）
+  {
+    let h = "";
+    ALL.forEach((n,i)=>{
+      if(n.phase !== "pre") return;
+      if(h) h += `<div class="p-arrow">→</div>`;
+      h += stepHTML(n, i, i === cur);
+    });
+    $("prePipe").innerHTML = h;
+  }
+  {
+    let h = "";
+    DATA.sop_nodes.forEach((n,j)=>{
+      const i = DATA.pre_nodes.length + j;
+      if(h) h += `<div class="p-arrow">⇢</div>`;
+      h += stepHTML(n, i, i === cur);
+    });
+    $("sopPipe").innerHTML = h;
+  }
+  const owners = DATA.sop_nodes.map(n => `${n.label}：${n.owner}`).join(" · ");
+  $("sopNote").textContent = "每节点一个专门负责角色（悬停查看）：" + owners;
+}
+document.addEventListener("click", e=>{
+  const g = e.target.closest("[data-goto]");
+  if(g){ cur = +g.dataset.goto; renderAll(); }
+});
+
+/* ---------- node panel ---------- */
+function fieldRow(f){
+  const mode = f.mode || "manual";
+  const prov = f.provenance;
+  const empty = f.value == null || f.value === "";
+  const val = empty ? "（待录入）" : String(f.value);
+  let src = "";
+  if(prov){
+    const v = prov.kind === "manual" ? "none" : (prov.verdict || "infer");
+    src = `<span class="vchip ${v}">${VERDICT_TXT[v]}</span>
+      <button class="src-lnk" data-src="${esc(prov.ref_id)}">↗ ${esc(prov.title)} <span class="rid">${esc(prov.ref_id)}</span></button>`;
+  } else {
+    src = `<span class="vchip none">无数据源</span>`;
+  }
+  return `<div class="frow">
+    <span class="mbadge ${mode}">${MODE_TXT[mode]}</span>
+    <span class="flabel">${esc(f.label)}</span>
+    <span class="fval${empty ? " empty" : ""}">${esc(val)}</span>
+    ${f.note ? `<span class="fnote">${esc(f.note)}</span>` : ""}
+    ${src}</div>`;
+}
+function renderPanel(){
+  const n = ALL[cur];
+  $("nodePanel").innerHTML = `<div class="panel">
+    <div class="panel-h">
+      <h3>${cur < DATA.pre_nodes.length ? "前置" : "SOP 节点"} · ${esc(n.label)}</h3>
+      <span class="owner">负责 ${esc(n.owner)}</span>
+    </div>
+    <div class="intro"><span class="ai">✦ AI 话术</span> · ${esc(n.intro)}</div>
+    <div class="fields">${(n.fields || []).map(fieldRow).join("")}</div>
+  </div>`;
+}
+
+/* ---------- events ---------- */
+function renderEvents(){
+  let h = "";
+  (DATA.events || []).forEach(ev=>{
+    const t = ev.type;
+    if(t === "node_confirmed"){
+      h += `<div class="ev ok"><b>✓「${esc(ev.label)}」办结</b>（${esc(ev.owner)}）
+        <span class="sub">预填构成：静默 ${ev.silent} / 建议 ${ev.suggest} / 计算 ${ev.calc} / 手动 ${ev.manual} · 溯源：real ${ev.provenance_real} / infer ${ev.provenance_infer}</span></div>`;
+    } else if(t === "handoff"){
+      h += `<div class="ev">⇢ ${esc(ev.text)}</div>`;
+    } else if(t === "sop_matched"){
+      h += `<div class="ev gold">🧩 ${esc(ev.text)}</div>`;
+    } else if(t === "sop_done"){
+      h += `<div class="ev gold">🏁 ${esc(ev.text)}</div>`;
+    } else if(t === "milestone"){
+      h += `<div class="ev">● ${esc(ev.text)}</div>`;
+    }
+  });
+  $("evBox").innerHTML = h;
+}
+
+/* ---------- stats ---------- */
+function renderStats(){
+  const s = DATA.stats, m = s.modes, v = s.verdicts;
+  const row = (name, cnt, color, total) => `<div class="srow"><span class="k">${name}</span><div class="bar"><i style="width:${total ? Math.round(100*cnt/total) : 0}%;background:${color}"></i></div><span class="v">${cnt}</span></div>`;
+  const opp = DATA.opportunity;
+  $("statsBox").innerHTML = `
+  <div class="result-strip">🏁 商机「${esc(opp.name)}」全流程办结 · 意向合同金额 €${esc(String(opp.amount == null ? "-" : opp.amount))} · 正式合同编号 ${esc(opp.contract_no)}</div>
+  <div class="stat-card"><h4>预填构成 · 字段共 ${s.total} 项</h4>
+    ${row("静默填充", m.silent, "#10b981", s.total)}
+    ${row("AI 建议", m.suggest, "#7c5cff", s.total)}
+    ${row("AI 计算", m.calc, "#3d5be0", s.total)}
+    ${row("手动录入", m.manual, "#8e8e93", s.total)}
+  </div>
+  <div class="stat-card"><h4>来源溯源 · ${s.total} 项逐条可点开核对</h4>
+    ${row("有原始记录 real", v.real, "#10b981", s.total)}
+    ${row("AI 推断 infer", v.infer, "#7c5cff", s.total)}
+    ${row("无数据源 none", v.none, "#8e8e93", s.total)}
+  </div>`;
+}
+
+/* ---------- agents ---------- */
+function renderAgents(){
+  $("agentBox").innerHTML = DATA.agents.map(a=>`
+  <div class="acard">
+    <div class="role">${esc(a.role)}</div>
+    <div class="dn">${esc(a.display_name)}${a.can_approve ? " · 审批权" : ""}</div>
+    <div class="desc">${esc(a.description)}</div>
+    <div class="tools">${a.tools.map(t=>`<i>${esc(t)}</i>`).join("")}</div>
+  </div>`).join("");
+}
+
+/* ---------- rules ---------- */
+function renderRules(){
+  const order = [...DATA.pre_nodes.map(n=>n.node), ...DATA.sop_nodes.map(n=>n.node)];
+  let h = "";
+  order.forEach(k=>{
+    const lines = DATA.rules[k] || [];
+    const label = DATA.node_labels[k] || k;
+    h += `<details class="rg"><summary>${esc(label)}</summary>
+      ${lines.map(l=>{
+        const m = String(l).match(/^(\S+)\s+·\s*(.*)$/);
+        const code = m ? m[1] : "RULE";
+        const rest = m ? m[2] : l;
+        return `<div class="rli"><code>${esc(code)}</code>${esc(rest)}</div>`;
+      }).join("")}</details>`;
+  });
+  $("ruleBox").innerHTML = h;
+}
+
+/* ---------- source drawer ---------- */
+function openSrc(refId){
+  const s = srcMap[refId];
+  if(!s) return;
+  const conf = s.confidence != null ? Math.round(s.confidence*100) : null;
+  $("srcDrawer").innerHTML = `
+    <div class="sd-h">
+      <div>
+        <div class="rid">${esc(s.ref_id)}</div>
+        <div class="ttl">${esc(s.title)}</div>
+      </div>
+      <button class="sd-close" data-srcclose>✕</button>
+    </div>
+    <div class="sd-b">
+      <div class="sd-sec">属性</div>
+      <div class="sd-kv"><b>类型</b><span>${KIND_TXT[s.kind] || esc(s.kind)}</span></div>
+      <div class="sd-kv"><b>判定</b><span class="vchip ${s.verdict}" style="font-size:11px">${VERDICT_TXT[s.verdict] || esc(s.verdict)}</span></div>
+      ${conf != null ? `<div class="sd-kv"><b>置信度</b><span>${conf}%</span></div><div class="confbar"><i style="width:${conf}%"></i></div>` : ""}
+      ${(s.meta || []).length ? `<div class="sd-sec">元信息</div>${s.meta.map(kv=>`<div class="sd-kv"><b>${esc(kv[0])}</b><span>${esc(kv[1])}</span></div>`).join("")}` : ""}
+      ${(s.excerpt || []).length ? `<div class="sd-sec">原始内容摘录（可逐字核对）</div><div class="sd-ex">${esc(s.excerpt.join("\n"))}</div>` : ""}
+    </div>`;
+  $("srcMask").classList.add("on");
+  $("srcDrawer").classList.add("on");
+}
+function closeSrc(){
+  $("srcMask").classList.remove("on");
+  $("srcDrawer").classList.remove("on");
+}
+document.addEventListener("click", e=>{
+  const s = e.target.closest("[data-src]");
+  if(s){ openSrc(s.dataset.src); return; }
+  if(e.target.closest("[data-srcclose]") || e.target.id === "srcMask") closeSrc();
+});
+document.addEventListener("keydown", e=>{
+  if(e.key === "Escape") closeSrc();
+  if(e.key === "ArrowRight" && cur < ALL.length-1){ cur++; renderAll(); }
+  if(e.key === "ArrowLeft" && cur > 0){ cur--; renderAll(); }
+});
+$("btnPrev").onclick = ()=>{ if(cur > 0){ cur--; renderAll(); } };
+$("btnNext").onclick = ()=>{ if(cur < ALL.length-1){ cur++; renderAll(); } };
+
+function renderAll(){ renderPipes(); renderPanel(); }
+renderAll(); renderEvents(); renderStats(); renderAgents(); renderRules();
+</script>
+</body>
+</html>

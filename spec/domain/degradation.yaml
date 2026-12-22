@@ -1,0 +1,34 @@
+# 降级矩阵
+# 原则：任何单点失败不得导致整页白屏，也不得导致错误数据被提交。
+# 能降级到 L1/L2 的绝不升到 L4；L4 必须给出用户能执行的下一步（重试/找谁/等什么）。
+
+levels:
+  L1: { name: 无感降级, trigger: [检索不可用, 单数据源限流], action: 换算法/退避重试，用户无感知 }
+  L2: { name: 局部降级, trigger: [飞书不可用, 模型失败, Skill超时], action: 该能力缺失，标注原因，其余功能可用 }
+  L3: { name: 只读降级, trigger: [CRM读可用写不可用], action: 允许查看与填写，禁止提交 }
+  L4: { name: 阻断, trigger: [鉴权失败, 门禁未满足, 任务失效], action: 明确阻断并给出下一步 }
+
+# 失败态清单（按链路分段）
+failures:
+  - { segment: 鉴权, case: "Auth 超时/5xx", user_sees: 骨架态+重试条, system: 不返回业务数据, blocks: true }
+  - { segment: 鉴权, case: token过期, user_sees: 跳登录保留上下文, system: 记录回跳地址, blocks: true }
+  - { segment: 队列, case: 待办接口失败, user_sees: 待办区错误条其余正常, system: 其他区块独立渲染, blocks: false }
+  - { segment: 队列, case: 池接口失败, user_sees: 池区隐藏+提示, system: "记 degraded(L2)", blocks: false }
+  - { segment: 状态校验, case: 任务已办结, user_sees: 已由X于HH:MM办结, system: 提交按钮置灰, blocks: true }
+  - { segment: 状态校验, case: 门禁未满足, user_sees: 列出缺失条件, system: 不给进入入口, blocks: true }
+  - { segment: 状态校验, case: 校验超时, user_sees: 校验失败请重试, system: 不放行, blocks: true }
+  - { segment: 事实拉取, case: "超时/5xx", user_sees: 看板显示「事实拉取失败」, system: 表单区仍可进, blocks: partial }
+  - { segment: 事实拉取, case: 全部缺值, user_sees: 看板全「待补」, system: 正常渲染, blocks: false }
+  - { segment: 飞书拉取, case: 未授权/不在群, user_sees: 顶部提示+指引进群, system: "status=unavailable", blocks: false }
+  - { segment: 飞书拉取, case: "429", user_sees: 无感, system: "退避 1s/4s 重试2次", blocks: false }
+  - { segment: 飞书拉取, case: 超时>5s, user_sees: 数据未拉全可重试, system: 取消本次拉取, blocks: false }
+  - { segment: 附件解析, case: 解析失败, user_sees: 该文件无法解析, system: 允许手填, blocks: false }
+  - { segment: 附件解析, case: 超时>60s, user_sees: 转后台不阻塞, system: 状态轮询继续, blocks: false }
+  - { segment: 知识检索, case: BOT知识库不可用, user_sees: 无感, system: "降级 BM25，标 retrieval=keyword", blocks: false }
+  - { segment: 模型, case: 输出非JSON/Schema不符, user_sees: AI未能生成草稿请手动填写, system: 重试1次后返回空fills, blocks: false }
+  - { segment: 模型, case: 超时>15s, user_sees: 展示已得部分+「部分生成」, system: partial=true, blocks: false }
+  - { segment: Skill, case: 超时>8s, user_sees: 该字段「计算超时，可重试」, system: 字段进unresolved, blocks: false }
+  - { segment: 提交, case: 任务被他人办结, user_sees: 修改未提交, system: 409保留表单, blocks: true }
+  - { segment: 提交, case: 必填未确认, user_sees: 高亮未确认字段, system: "422", blocks: true }
+  - { segment: 提交, case: CRM写回失败, user_sees: 提交失败可重试, system: 锁定表单幂等键不变, blocks: true }
+  - { segment: 提交, case: 重复点击, user_sees: 按钮锁定, system: 同幂等键返回首次结果, blocks: true }

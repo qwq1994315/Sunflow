@@ -1,0 +1,42 @@
+# 飞书按需拉取策略（一期，经 BOT 连接器）
+# CRM 不直接持有飞书凭证（tenant_access_token 由 BOT 连接器持有）
+
+trigger: 只有进入任务且 Routine 声明了 data_sources.feishu 时才调用；未进任务不产生任何调用（验收 AC-C-03）
+
+window:
+  default_days: 7
+  per_task: { 沟通类: 3, 收资类: 30 }   # 由 Routine data_sources.feishu.window_days 声明
+
+cache:
+  key: "feishu:{chat_id|doc_id}:{window_days}"
+  ttl_minutes: 30
+  manual_refresh: 办理页「刷新数据」按钮强制重拉
+  hit_rate_target: 0.6
+
+limits:
+  concurrent_sources_per_task: 3
+  max_pages_per_source: 10        # 500 条；超出提示缩小窗口
+  pull_timeout_seconds: 5
+  timestamp_unit: 秒级 Unix timestamp（start_time / end_time）
+
+backoff:
+  on_429: { retries: 2, intervals_seconds: [1, 4], then: "降级 data_source_status=partial" }
+
+voice_pipeline:
+  steps: [下载临时文件, ASR 转写, 转写文本进提取]
+  cleanup: 音频随会话结束清理，不落库（domain/memory-policy.yaml）
+  on_asr_failure: 该条语音记不可提取，其余正常
+  diarization: false   # 一期不区分说话人
+
+feishu_api_map:   # 由 BOT 连接器封装，此处仅为映射参考
+  - { capability: 应用身份认证, api: "POST /open-apis/auth/v3/tenant_access_token/internal", note: 服务端缓存，过期前 5 分钟刷新 }
+  - { capability: 群列表, api: "GET /open-apis/im/v1/chats", scope: "im:chat:readonly" }
+  - { capability: 群消息历史, api: "GET /open-apis/im/v1/messages?container_id_type=chat&container_id={chat_id}&start_time={t0}&end_time={t1}&page_size=50", scope: "im:message:readonly" }
+  - { capability: 文档正文, api: "GET /open-apis/docx/v1/documents/{document_id}/raw_content", scope: "docx:document:readonly" }
+  - { capability: 语音/文件下载, api: "GET /open-apis/im/v1/messages/{message_id}/resources/{file_key}?type=file", scope: "im:message" }
+  - { capability: 群成员校验, api: "GET /open-apis/im/v1/chats/{chat_id}/members", scope: "im:chat:readonly", note: 越权防护 }
+
+failures:
+  - { case: 机器人不在群/文档未授权, behavior: "表单正常渲染，顶部提示「飞书数据源不可用：请把机器人拉进 XX 群」", status: unavailable }
+  - { case: 拉取超时 >5s, behavior: 取消本次拉取，用已有上下文提取，允许手动重试, status: partial }
+  - { case: 部分群成功部分失败, behavior: UI 标注哪些数据源缺失, status: partial }

@@ -1,0 +1,228 @@
+/* ============================================================
+ * 任务办理页 · BOT 宿主骨架（focus 模式）
+ * 只在 /role/{role}?entry=home&todo=<pid>:<task> 时由服务端挂载。
+ *
+ * 目标：点进待办后，页面等于「BOT 顶栏 + BOT 左栏 + 一张任务表单」。
+ * 原型自带的 topbar / 左栏待办 / 右栏 Agent 对话 / 工作区标签全部收起，
+ * 宿主骨架与 /home/{role} 逐像素一致（.bf-* 前缀，避免和原型 .rail/.nav 撞名）。
+ * ============================================================ */
+
+/* ---------- 全局骨架 ---------- */
+body.sf-focus {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+  background: #f7f7fa;
+}
+body.sf-focus > .topbar { display: none !important; }
+
+/* ---------- BOT 顶栏 ---------- */
+.bf-chrome {
+  height: 50px; flex: none;
+  display: flex; align-items: center; gap: 2px;
+  padding: 0 14px 0 12px;
+  border-bottom: 1px solid #ececf1;
+  background: #fff;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "HarmonyOS Sans SC", "Inter", system-ui, sans-serif;
+}
+.bf-cbtn {
+  width: 27px; height: 27px; border-radius: 7px;
+  display: grid; place-items: center;
+  color: #565664; background: none; border: 0; cursor: pointer; padding: 0;
+}
+.bf-cbtn:hover { background: #f2f2f6; }
+.bf-cbtn.dis { color: #cfcfda; cursor: default; background: none; }
+.bf-cbtn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.bf-search {
+  width: 376px; height: 29px; margin-left: 10px;
+  display: flex; align-items: center; gap: 7px; padding: 0 10px;
+  border: 1px solid #e2e2ea; border-radius: 8px;
+  color: #8a8a98; font-size: 12px;
+}
+.bf-search:hover { border-color: #cfcfe0; }
+.bf-search .kbd {
+  margin-left: auto; font-size: 10px; color: #b4b4c2;
+  border: 1px solid #e2e2ea; border-radius: 4px; padding: 0 4px; line-height: 15px;
+}
+.bf-tools { margin-left: auto; display: flex; align-items: center; gap: 1px; }
+.bf-tools .bf-cbtn { width: 28px; height: 28px; }
+.bf-sep { width: 1px; height: 18px; background: #e2e2ea; margin: 0 9px; flex: none; }
+.bf-prev {
+  display: flex; align-items: center; height: 21px; padding: 0 8px;
+  border-radius: 5px; background: #f2e8f8; color: #a25cd6;
+  font-size: 10.5px; font-weight: 600; letter-spacing: .2px; margin: 0 7px;
+}
+.bf-lang { font-size: 12px; color: #565664; padding: 4px 5px; border-radius: 6px; background: none; border: 0; cursor: pointer; }
+.bf-lang:hover { background: #f2f2f6; }
+.bf-me { display: flex; align-items: center; gap: 5px; padding: 3px 5px 3px 3px; border-radius: 7px; background: none; border: 0; cursor: pointer; }
+.bf-me:hover { background: #f2f2f6; }
+.bf-me .av {
+  width: 23px; height: 23px; border-radius: 50%;
+  background: linear-gradient(135deg, #7dd3a8, #3d9e74);
+  display: grid; place-items: center; color: #fff; font-size: 8.5px; font-weight: 600;
+}
+.bf-me svg { width: 11px; height: 11px; fill: none; stroke: #8a8a98; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- BOT 左栏 ---------- */
+.bf-rail {
+  width: 208px; flex: none;
+  border-right: 1px solid #ececf1; background: #fff;
+  display: flex; flex-direction: column;
+  padding: 8px 8px 10px; overflow: auto;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "HarmonyOS Sans SC", "Inter", system-ui, sans-serif;
+  font-size: 12.5px; color: #1b1b22;
+}
+.bf-brand { display: flex; align-items: center; gap: 8px; padding: 5px 8px 11px; }
+.bf-brand .mark {
+  width: 21px; height: 21px; border-radius: 6px;
+  background: linear-gradient(135deg, #6a6af0, #9d5cff);
+  display: grid; place-items: center; color: #fff; font-size: 11px; font-weight: 700;
+}
+.bf-brand b { font-size: 13px; letter-spacing: .2px; }
+.bf-brand .sp { flex: 1; }
+.bf-brand svg { width: 13px; height: 13px; fill: none; stroke: #b8b8c6; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.bf-nav {
+  display: flex; align-items: center; gap: 9px;
+  padding: 0 9px; height: 31px; border-radius: 7px;
+  color: #565664; cursor: pointer;
+}
+.bf-nav:hover { background: #f5f5f9; }
+.bf-nav.on { background: #f1f1f6; color: #1b1b22; font-weight: 500; }
+.bf-nav svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.bf-nav.on svg { color: #5b5bd6; }
+.bf-nav .num { margin-left: auto; font-size: 10.5px; color: #8a8a98; }
+.bf-nav .num.hot { background: #e5484d; color: #fff; border-radius: 8px; padding: 0 5px; line-height: 14px; font-weight: 600; }
+.bf-nav .dot { margin-left: auto; width: 6px; height: 6px; border-radius: 50%; background: #3d8bfd; }
+.bf-nav .car { margin-left: auto; color: #c2c2d0; display: grid; place-items: center; }
+.bf-nav .car svg { width: 11px; height: 11px; }
+.bf-rsep { height: 1px; background: #ececf1; margin: 7px 10px; }
+.bf-grow { flex: 1; }
+.bf-user { display: flex; align-items: center; gap: 8px; padding: 7px 9px 2px; border-top: 1px solid #ececf1; }
+.bf-user .av {
+  width: 23px; height: 23px; border-radius: 50%;
+  background: linear-gradient(135deg, #f5b369, #e86a92);
+  display: grid; place-items: center; color: #fff; font-size: 8.5px; font-weight: 600;
+}
+.bf-user .nm { font-size: 11.5px; color: #565664; }
+
+/* ---------- 内容区：只留任务表单 ---------- */
+body.sf-focus .shell {
+  position: static; top: auto; height: auto;
+  flex: 1; min-height: 0;
+  display: flex; gap: 0;
+  grid-template-columns: none;
+}
+/* 原型自带的三栏：左栏待办、右栏 Agent 对话 —— 全部收起 */
+body.sf-focus .shell > .rail,
+body.sf-focus .shell > .chat { display: none !important; }
+body.sf-focus .shell > .ws {
+  flex: 1; min-width: 0; height: 100%;
+  display: flex; flex-direction: column;
+  border-right: 0; background: #fbfbfe;
+}
+
+/* 工作区标签（多标签页）与折叠/全屏按钮：办理页不需要 */
+body.sf-focus .tabs-wrap { display: none !important; }
+body.sf-focus .panel-fold,
+body.sf-focus .edge-handle,
+body.sf-focus .chat-float,
+body.sf-focus #wsExpand { display: none !important; }
+
+/* 页头：从「工作台大标题」收成一条轻量页头（面包屑 + 任务名 + 阶段） */
+body.sf-focus .ws-head {
+  align-items: center;
+  padding: 12px 26px 11px;
+  background: #fff;
+  border-bottom: 1px solid #ececf1;
+}
+body.sf-focus .ws-title { font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
+body.sf-focus .ws-crumb { font-size: 11px; color: #8a8a98; margin-bottom: 1px; }
+body.sf-focus .ws-sub { font-size: 11.5px; color: #8a8a98; margin-top: 3px; }
+body.sf-focus .ws-tag {
+  background: #ececfd; color: #4a4ac2; border-color: #d7d7f2;
+  font-size: 10.5px; padding: 3px 9px;
+}
+
+/* 表单区：单列、居中、留白按 BOT 内容区口径 */
+body.sf-focus .ws-body { padding: 18px 26px 44px; }
+body.sf-focus .ws-body > * { max-width: 960px; }
+
+/* ---------- 去 SOP 六节点进度条 ----------
+ * 办理页只留任务表单：mp-row（初步沟通 → 签约完成）整行去掉。
+ * 本节点内的「阶段任务」小节链（mp-subrow）保留，它是这张表单的步骤，
+ * 不是跨阶段进度；去掉 mp-row 后把它的分隔线与上边距一起收掉。
+ * 没有小节链的管线（前置 / 无 sub 的纯节点条）会变成空壳，直接隐藏。 */
+body.sf-focus .mini-pipeline .mp-row { display: none !important; }
+body.sf-focus .mini-pipeline:not(.has-sub) { display: none !important; }
+body.sf-focus .mini-pipeline.has-sub {
+  padding: 9px 14px 10px;
+  margin-bottom: 14px;
+}
+body.sf-focus .mini-pipeline.has-sub .mp-subrow {
+  margin-top: 0; padding-top: 0; border-top: 0;
+}
+
+/* ---------- 问 CRM AI：办理页也要能边办边聊 ----------
+ * 首页的「问 CRM AI」开的是并列协作栏；办理页沿用同一心智：
+ * 按钮在页头右侧，点开右侧滑入 372px 对话栏，表单区自适应收窄，不做遮罩抽屉。 */
+.sf-ask {
+  flex: none; order: 9; margin-left: 2px;
+  display: inline-flex; align-items: center; gap: 5px;
+  height: 27px; padding: 0 11px; border-radius: 7px;
+  border: 1px solid #d9d6f7;
+  background: linear-gradient(180deg, #f8f7ff, #f1eeff);
+  color: #5b53c8; font-size: 12px; font-weight: 600;
+  cursor: pointer; white-space: nowrap;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", system-ui, sans-serif;
+}
+/* 页头右组让位给按钮：阶段标签接管 auto margin，按钮用 order 排到最右 */
+body.sf-focus .ws-head > .ws-tag { margin-left: auto; }
+.sf-ask:hover { border-color: #bcb6f1; background: #f4f1ff; }
+.sf-ask.on { background: #5b5bd6; border-color: #5b5bd6; color: #fff; }
+.sf-ask svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+
+/* 对话栏：默认收起；打开时作为第三列并入 .shell（flex），主区自动让位。
+ * 收起那条用了 !important，这里必须同级覆盖。 */
+body.sf-focus.sf-chat-on .shell > .chat {
+  display: flex !important;
+  flex: 0 0 372px; width: 372px;
+  border-left: 1px solid #ececf1;
+  background: #fff;
+}
+/* 面板收起钮（⟨）改由本页接管：只在对话栏开着时露出，点了就收栏。
+ * 上面统一收起 .panel-fold 用了 !important，这里要同级覆盖。 */
+body.sf-focus.sf-chat-on .shell > .chat .panel-fold { display: flex !important; }
+body.sf-focus .shell > .chat .chat-head { background: #fff; gap: 8px; padding: 10px 12px; }
+body.sf-focus .shell > .chat .chat-head > div { min-width: 0; }
+body.sf-focus .shell > .chat .chat-title { font-size: 12.5px; }
+body.sf-focus .shell > .chat .chat-sub {
+  display: block; font-size: 10.5px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+body.sf-focus .shell > .chat .chat-sub .live { display: inline-block; vertical-align: middle; margin-right: 4px; }
+/* 模式徽章（SOP 任务模式）在办理页是重复信息——页头已写「SOP 任务 · 办理中」，
+ * 留着会把 372px 的窄头部挤到裁切，收掉。 */
+body.sf-focus .shell > .chat .mode-badge { display: none; }
+body.sf-focus .shell > .chat .chat-stream { background: #fbfbfe; }
+body.sf-focus .shell > .chat .chat-foot { padding: 9px 12px; }
+
+@media (max-width: 1360px) {
+  body.sf-focus.sf-chat-on .shell > .chat { flex-basis: 330px; width: 330px; }
+}
+
+/* 回巢：页头左侧的「← 应用首页」，由 home-bridge.js 插入 */
+.bf-back-home {
+  display: inline-flex; align-items: center; gap: 4px;
+  height: 24px; padding: 0 9px; margin-right: 2px;
+  border: 1px solid #e2e2ea; border-radius: 7px; background: #fff;
+  font-size: 11.5px; color: #565664; text-decoration: none; cursor: pointer; flex: none;
+}
+.bf-back-home:hover { border-color: #c9c9f0; color: #5b5bd6; }
+.bf-back-home svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+/* 窄屏：左栏收窄，避免挤压表单 */
+@media (max-width: 1280px) {
+  .bf-rail { width: 184px; }
+  .bf-search { width: 300px; }
+}

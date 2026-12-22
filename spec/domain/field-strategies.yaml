@@ -1,0 +1,50 @@
+# 字段级填写策略（fill_strategy）— 四种，穷尽
+# 每个字段恰好一个策略，由 Routine 声明；模型、前端、子 Agent 都不能改。
+# 所有待办任务 = 一张表单 + N 个字段；审核/指派/生成都是字段组合，不是特殊任务类型。
+
+strategies:
+  fact_confirm:
+    value_from: 已落库确权事实预填
+    control: 只读，或「确认」按钮
+    user_action: [核对, 确认]
+    example: 项目基本信息
+
+  ai_extract:
+    value_from: 子 Agent 从多模态材料提取（带溯源）
+    control: 输入框 + 溯源标签
+    user_action: [核对, 改值]
+    example: 屋面面积（PDF 提取）
+    constraints:
+      - 字段必须 extractable=true
+      - 产出值必须带 source_ref，否则作废
+
+  skill_call:
+    value_from: 点按钮调 Skill 计算，结果回填
+    control: 输入框 + 「AI 计算」按钮
+    user_action: [点按钮, 覆盖（需填理由，记 override）]
+    example: 预估 IRR（成本引擎）
+    constraints:
+      - 必须声明 compute_by，且 Skill 在该角色 Persona 挂载清单内
+      - Skill 不可用/失败/超时时退化为手填，不阻断其他字段
+    degradation: manual
+
+  manual:
+    value_from: 用户手填
+    control: 输入框 / 人员选择器 / decision 单选
+    user_action: [填写]
+    sub_forms:
+      person_selector: 分配责任人（value = crm_user_id）
+      decision: 审核结论单选（approve/reject）；仅审批权角色可写，其余角色只读
+    example: 分配责任人、审核结论
+
+submit_validation:
+  only_rule: 所有 required=true 字段有值（confirmed=true），不论值来自 AI / Skill / 人工
+  timing: 汇总提交时统一执行；逐组确认时不阻断（允许先跳过回填）
+
+special_cases:
+  - case: decision 字段所在任务 owner 无审批权
+    handling: Routine 发布校验失败（routine-validation.yaml 规则 11）
+  - case: 无审批权角色打开审核类任务
+    handling: decision 字段只读
+  - case: Skill 计算失败或超时
+    handling: 该字段保持空并可手填，其余字段不受影响

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8"><title>SOP 表单宽度回归</title>
+<style>html,body{margin:0;background:#fff}body{font:12px/1.5 ui-monospace,monospace}
+#log{position:fixed;left:0;top:0;width:380px;height:100%;overflow:auto;padding:10px;box-sizing:border-box;background:#fff;border-right:1px solid #ddd;white-space:pre-wrap;z-index:9}
+#fr{position:absolute;left:380px;top:0;border:0}</style>
+</head><body>
+<pre id="log">PROBE boot</pre>
+<iframe id="fr"></iframe>
+<script>
+/* 回归：从工作台点「录入线索」开表单后，表单不该顶到工作区两边。
+   历史 bug：皮肤把 .ws-body padding 全局清零（为了 hub 铺满），办理页跟着被清零 →
+   卡片左右贴边（用户：「都顶格了」）。 */
+const SHOT = /[?&]shot/.test(location.search);
+const ROLE_SHOT = (location.search.match(/[?&]r=([a-z0-9]+)/) || [])[1];
+const W0 = SHOT ? innerWidth : innerWidth - 380, H0 = innerHeight;
+const fr = document.getElementById("fr");
+fr.style.width = W0 + "px"; fr.style.height = H0 + "px";
+if (SHOT) { document.getElementById("log").style.display = "none"; fr.style.left = "0"; }
+const logEl = document.getElementById("log");
+const log = (s) => { logEl.textContent += (logEl.textContent ? "\n" : "") + s; };
+let pass = 0, fail = 0;
+const chk = (c, name, extra) => { c ? pass++ : fail++; log((c ? "PASS " : "FAIL ") + "PROBE " + name + (extra ? " · " + extra : "")); };
+const D = () => fr.contentDocument;
+const W = () => fr.contentWindow;
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+async function waitFor(fn, ms) { const t = Date.now(); while (Date.now() - t < (ms || 12000)) { try { if (fn()) return true; } catch (e) {} await sleep(120); } return false; }
+const r = (el) => el.getBoundingClientRect();
+
+let running = false;
+fr.addEventListener("load", async () => {
+  if (fr.src.indexOf("/role/") < 0 || running) return;
+  running = true;
+  try {
+    await waitFor(() => D().querySelectorAll(".hub-tool").length > 0, 22000);
+    await sleep(600);
+
+    if (SHOT) {
+      const btn = [...D().querySelectorAll(".hub-tool")].find(t => t.dataset.name === "录入线索");
+      if (btn) btn.click();
+      await sleep(2500);
+      document.title = "shot ready"; return;
+    }
+
+    /* 从「快速开始」里点开录入线索表单 */
+    const btn = [...D().querySelectorAll(".hub-tool")].find(t => t.dataset.name === "录入线索");
+    chk(!!btn, "工作台「快速开始」里有录入线索入口", btn ? btn.dataset.name : "无");
+    btn.click();
+    await waitFor(() => /任务办理/.test(D().getElementById("wsTitle").textContent || ""), 12000);
+    await sleep(900);
+
+    const body = D().getElementById("wsBody");
+    const bs = W().getComputedStyle(body);
+    const wsRect = r(D().querySelector(".ws"));
+    const bodyRect = r(body);
+    log("── " + W0 + "×" + H0 + " · padding=" + bs.padding + " ──");
+    chk(/任务办理/.test(D().getElementById("wsTitle").textContent), "表单已打开",
+      D().getElementById("wsTitle").textContent);
+
+    /* 卡片左右离工作区边缘要有余量（不再顶格） */
+    const card = D().querySelector(".cardx.v3-sec") || D().querySelector(".cardx");
+    chk(!!card, "表单卡片已渲染");
+    const seal = D().querySelector(".mp-wrap") || card;
+    const leftGap = Math.round(r(seal).left - wsRect.left);
+    const rightGap = Math.round(wsRect.right - r(seal).right);
+    chk(leftGap >= 20 && rightGap >= 20, "表单左右不顶格（各留 ≥20px）", "左 " + leftGap + " · 右 " + rightGap + "px");
+    chk(Math.abs(leftGap - rightGap) <= 2, "左右余量对称（不是单边贴边）", "左 " + leftGap + " · 右 " + rightGap + "px");
+
+    /* 宽屏下内容不该横向拉太长：920px 上限仍然生效 */
+    const innerW = Math.round(r(card).width);
+    chk(innerW <= 930, "表单宽度受 920px 上限约束", innerW + "px");
+
+    /* 卡片内文字不贴卡片边：首行标题离卡片左缘 ≥12px */
+    const grp = D().querySelector(".v3-dcard .dt") || D().querySelector(".v3-dcard .t");
+    if (grp) {
+      const gap = Math.round(r(grp).left - r(grp.closest(".v3-dcard")).left);
+      chk(gap >= 12, "卡片内文字不贴边（≥12px）", gap + "px");
+    }
+
+    /* 分组确认仍在（结构没被样式改动带坏） */
+    chk(/分组确认/.test(body.textContent), "分组确认节奏仍在");
+    chk(body.scrollHeight - body.clientHeight <= 1, "表单页没有横向溢出以外的纵向异常", (body.scrollHeight - body.clientHeight) + "px");
+    chk(body.scrollWidth - body.clientWidth <= 0, "表单页无横向滚动", (body.scrollWidth - body.clientWidth) + "px");
+
+    /* 回工作台：hub 仍是铺满（padding 归零），别把办理页的留白带到总览 */
+    D().querySelector('.nav-item[data-nav="overview"]').click();
+    await waitFor(() => !!D().querySelector(".hub-host"), 8000);
+    await sleep(500);
+    const hb = W().getComputedStyle(D().getElementById("wsBody"));
+    chk(hb.paddingTop === "0px", "回工作台后 hub 仍是铺满（不受办理页留白影响）", hb.padding);
+
+    log("RESULT pass=" + pass + " fail=" + fail);
+  } catch (e) { fail++; log("FAIL PROBE 异常 " + (e && e.stack || e)); }
+});
+
+fr.src = "/role/" + (SHOT ? (ROLE_SHOT || "ism2") : "ism2");
+</script>
+</body></html>

@@ -1,0 +1,29 @@
+# 验收用例 · C 合规与存储
+
+- id: AC-C-01
+  title: 完整任务后的存储检查
+  refs: [MOD-12, MOD-15, domain/memory-policy.yaml]
+  given: 跑完一次含语音、群消息、PDF 的完整任务
+  when: 检查存储目录
+  then: [无音频文件残留，无群消息原文，无附件副本，仅有结构化记录与 ref_id]
+
+- id: AC-C-02
+  title: 跨项目检索隔离
+  refs: [MOD-12]
+  given: 两个项目各上传内容相似的文档
+  when: 在项目 A 中检索
+  then: [不召回项目 B 的片段, "知识空间名严格等于 crm.project.{project_id}"]
+
+- id: AC-C-03
+  title: 未进任务零调用
+  refs: [MOD-12, domain/integration-feishu.yaml]
+  given: 用户停留在工作台，未进入任何任务
+  when: 监控飞书 API 调用
+  then: [无任何飞书 API 调用]
+
+- id: AC-C-04
+  title: 数据源缓存命中
+  refs: [MOD-12, domain/integration-feishu.yaml]
+  given: 某数据源 30 分钟内已拉取过
+  when: 二次进入同一任务
+  then: [命中缓存，无 API 调用]

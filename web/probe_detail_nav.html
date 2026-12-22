@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8"><title>项目详情 · 地址定位窗 + 子任务直达待办回归</title>
+<style>html,body{margin:0;background:#fff}body{font:12px/1.5 ui-monospace,monospace}
+#log{position:fixed;left:0;top:0;width:440px;height:100%;overflow:auto;padding:10px;box-sizing:border-box;background:#fff;border-right:1px solid #ddd;white-space:pre-wrap;z-index:9}
+#fr{position:absolute;left:440px;top:0;border:0}</style>
+</head><body>
+<pre id="log">PROBE boot</pre>
+<iframe id="fr"></iframe>
+<script>
+/* 项目详情页两个功能（2026-11-18）：
+   ① 头部「项目地址」可点 → 弹出卫星地图定位窗（演示底图 + 定位钉 + 项目/地址/坐标）；
+      ESC / 点遮罩 / 点 × 都能关；没有地址的项目不渲染入口。
+   ② 点子任务卡：未开始 / 处理中但不是我待办 → 维持现状展开字段；
+      处理中且是我的待办（/api/todos 口径）→ 直达 /role/{role}?entry=home&todo=<pid>:<task>，
+      与「待办任务列表」点进去同一个页面；待接单的（survey.accept）给提示不跳转。 */
+const fr = document.getElementById("fr");
+const W0 = innerWidth - 440, H0 = innerHeight;
+fr.style.width = W0 + "px"; fr.style.height = H0 + "px";
+const log = [];
+let pass = 0, fail = 0;
+function say(s) { log.push(s); document.getElementById("log").textContent = log.join("\n"); }
+function chk(cond, name, extra) { cond ? pass++ : fail++; say((cond ? "PASS " : "FAIL ") + "PROBE " + name + (extra ? " · " + extra : "")); }
+const D = () => fr.contentDocument;
+const W = () => fr.contentWindow;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function waitFor(fn, ms) { const t0 = Date.now(); while (Date.now() - t0 < (ms || 12000)) { try { if (fn()) return true; } catch (e) {} await sleep(150); } return false; }
+/* 不用 load 事件：跳转到 /role/... 后路径先变、load 后到，残留事件会把下一次 nav 提前放行。
+   轮询「URL 已变成目标 + readyState=complete」最稳。 */
+function nav(url) {
+  return new Promise((res) => {
+    const t0 = Date.now();
+    const check = () => {
+      try {
+        if (fr.contentWindow.location.pathname + fr.contentWindow.location.search === url
+          && fr.contentDocument && fr.contentDocument.readyState === "complete") return res();
+      } catch (e) {}
+      if (Date.now() - t0 > 25000) return res();
+      setTimeout(check, 100);
+    };
+    fr.src = url;
+    check();
+  }).then(() => say("  nav → " + path()));
+}
+const txt = (el) => (el ? el.textContent.replace(/\s+/g, " ").trim() : "");
+const path = () => { try { return W().location.pathname + W().location.search; } catch (e) { return "(cross)"; } };
+
+async function boot() {
+  /* ── 1. ISM 看宏发：ic.submit 是我的待办（active） ── */
+  await nav("/home/ism/project/proj-hongfa");
+  await waitFor(() => D() && D().querySelectorAll("#pane .tk").length > 0, 20000);
+  await sleep(500);
+
+  const addrBtn = D().querySelector("#addrGo");
+  chk(!!addrBtn, "项目地址渲染为可点入口");
+  chk(addrBtn && txt(addrBtn).includes("Corso Vercelli 88"), "入口上显示地址文本", txt(addrBtn));
+  chk(addrBtn && !!addrBtn.querySelector(".addr-tag") && txt(addrBtn.querySelector(".addr-tag")).includes("卫星定位"), "入口带「卫星定位」标记");
+
+  addrBtn.click();
+  await waitFor(() => D().querySelector(".mapmask .mapwin"), 4000);
+  const win = D().querySelector(".mapwin");
+  chk(!!win, "点击后弹出卫星地图定位窗");
+  chk(win && txt(win.querySelector(".mapwin-h")).includes("卫星地图定位"), "窗口标题正确");
+  chk(win && txt(win.querySelector(".mapwin-h")).includes("Corso Vercelli 88"), "标题栏带项目地址");
+  chk(win && !!win.querySelector(".mapbody svg"), "窗内有卫星底图（SVG 演示）");
+  chk(win && !!win.querySelector(".map-pin svg"), "有定位钉");
+  chk(win && txt(win.querySelector(".map-label")).includes("宏发机械"), "浮标卡显示项目名", txt(win && win.querySelector(".map-label b")));
+  chk(win && /°E, \d+\.\d+°N/.test(txt(win.querySelector(".map-label em"))), "浮标卡显示经纬度", txt(win && win.querySelector(".map-label em")));
+  chk(win && txt(win.querySelector(".map-note")).includes("未接入真实地图"), "标注为演示、未接真实地图");
+
+  /* 缩放按钮：放大 2 次后不能再放大，缩小可回到初始 */
+  const zin = D().querySelector("#mapZin"), zout = D().querySelector("#mapZout");
+  chk(zin && !zin.disabled && zout.disabled, "初始可放大、不可缩小");
+  zin.click(); zin.click(); zin.click();
+  await sleep(250);
+  chk(zin.disabled && !zout.disabled, "放大 3 级后到顶");
+  zout.click(); zout.click(); zout.click();
+  await sleep(250);
+  chk(zout.disabled && !zin.disabled, "缩回初始后不能再缩");
+
+  /* ESC 关闭；再开一次点 × 关闭（ESC 监听挂在项目页的 document 上） */
+  D().dispatchEvent(new (W().KeyboardEvent)("keydown", { key: "Escape", bubbles: true }));
+  await sleep(300);
+  chk(!D().querySelector(".mapmask"), "ESC 关闭定位窗");
+  D().querySelector("#addrGo").click();
+  await waitFor(() => D().querySelector(".mapmask"), 4000);
+  D().querySelector("#mapX").click();
+  await sleep(250);
+  chk(!D().querySelector(".mapmask"), "点 × 关闭定位窗");
+  D().querySelector("#addrGo").click();
+  await waitFor(() => D().querySelector(".mapmask"), 4000);
+  D().querySelector(".mapmask").dispatchEvent(new (W().MouseEvent)("mousedown", { bubbles: true }));
+  await sleep(250);
+  chk(!D().querySelector(".mapmask"), "点遮罩关闭定位窗");
+
+  /* ── 2. 我的在办待办：ic.submit（active · ISM）卡片带「去办理」，点击直达办理表单 ── */
+  const cards0 = () => [...D().querySelectorAll("#pane .tk")];
+  const mine = cards0().find((c) => c.querySelector(".tk-go"));
+  chk(!!mine, "当前阶段有一张卡带「去办理」入口");
+  chk(mine && mine.classList.contains("mine"), "我的待办卡有 mine 高亮");
+  chk(mine && txt(mine.querySelector(".tk-nm")).includes("收资、资信初筛"), "这张卡是 ic.submit 收资、资信初筛", txt(mine && mine.querySelector(".tk-nm")));
+  chk(mine && (mine.getAttribute("title") || "").includes("直达办理表单"), "卡片 title 提示直达表单");
+  const before = path();
+  mine.click();
+  await waitFor(() => path().indexOf("/role/ism") === 0, 8000);
+  chk(path().indexOf("/role/ism") === 0 && decodeURIComponent(path()).indexOf("todo=proj-hongfa:ic.submit") > 0,
+    "点击直达办理表单（与待办列表同一链接）", path());
+  await waitFor(() => D() && D().body && D().body.innerHTML.length > 2000, 15000);
+  chk(!D().querySelector(".fpanel"), "跳转走了、没有原地展开字段面板");
+
+  /* ── 3. 回到详情页：完成 / 未开始的卡仍是展开字段 ── */
+  await nav("/home/ism/project/proj-hongfa");
+  await waitFor(() => D() && D().querySelectorAll("#pane .tk").length > 0, 20000);
+  await sleep(400);
+  const p0 = path();
+  const pending = cards0().find((c) => c.querySelector(".tk-st.pending"));
+  if (pending) {
+    pending.click();
+    await sleep(400);
+    chk(path() === p0 && !!D().querySelector(".fpanel"), "未开始的卡：维持现状展开字段、不跳转");
+  } else {
+    chk(true, "未开始的卡：当前阶段无 pending 卡，跳过（不扣分）");
+  }
+
+  /* ── 4. 处理中但不是我待办：SST 看宏发，ic.submit 是 ISM 的活 ── */
+  await nav("/home/sst/project/proj-hongfa");
+  await waitFor(() => D() && D().querySelectorAll("#pane .tk").length > 0, 20000);
+  await sleep(400);
+  const noMine = !D().querySelector("#pane .tk .tk-go");
+  chk(noMine, "SST 视角下 ic.submit 不带「去办理」（不是我的待办）");
+  const c0 = cards0()[0];
+  const p1 = path();
+  c0.click();
+  await sleep(500);
+  chk(path() === p1 && !!D().querySelector(".fpanel"), "处理中但别人的待办：维持现状展开字段、不跳转", path());
+
+  /* ── 5. 华瑞：SST 的 survey.result 是我的在办待办 → 直达表单 ── */
+  await nav("/home/sst/project/proj-huarui");
+  await waitFor(() => D() && D().querySelectorAll("#pane .tk").length > 0, 20000);
+  await sleep(400);
+  const mine2 = [...D().querySelectorAll("#pane .tk")].find((c) => c.querySelector(".tk-go"));
+  chk(!!mine2 && txt(mine2.querySelector(".tk-nm")).includes("维护踏勘结果"), "SST 看华瑞：维护踏勘结果带「去办理」", txt(mine2 && mine2.querySelector(".tk-nm")));
+  mine2.click();
+  await waitFor(() => path().indexOf("/role/sst") === 0, 8000);
+  chk(decodeURIComponent(path()).indexOf("todo=proj-huarui:survey.result") > 0, "点击直达华瑞的踏勘表单", decodeURIComponent(path()));
+
+  /* ── 6. 无横向溢出 ── */
+  await nav("/home/ism/project/proj-hongfa");
+  await waitFor(() => D() && D().querySelectorAll("#pane .tk").length > 0, 20000);
+  await sleep(300);
+  const de = D().documentElement;
+  chk(de.scrollWidth <= de.clientWidth + 1, "页面无横向溢出", de.scrollWidth + " vs " + de.clientWidth);
+
+  say("RESULT pass=" + pass + " fail=" + fail);
+  document.title = fail ? "PROBE FAIL " + fail : "PROBE DONE";
+}
+boot().catch((e) => { say("ERR " + (e && e.stack || e)); document.title = "PROBE ERR"; });
+</script>
+</body></html>

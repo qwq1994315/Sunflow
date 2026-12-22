@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<!-- 开发探针：完成正式签约页「3 项系统带回 → S13 技能卡待启用（点了才出）→ 启用输出完成摘要/状态依据/遗留事项 → 点完成触发状态变化」链路 -->
+<html lang="zh-CN"><head><meta charset="UTF-8"><title>closing.sign probe</title></head>
+<body>
+<iframe id="f" style="width:1200px;height:900px"></iframe>
+<pre id="log"></pre>
+<script>
+const log = m => document.getElementById("log").textContent += "PROBE " + m + "\n";
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const URL = "/role/ism?entry=home&todo=proj-liansheng%3Aclosing.sign";
+/* 截屏模式：?shot=entry|wake|done|review —— 只把页面停在指定状态，供人工目视检查 */
+const SHOT = new URLSearchParams(location.search).get("shot");
+(async () => {
+  const f = document.getElementById("f");
+  if (SHOT) {
+    document.getElementById("log").style.display = "none";
+    document.body.style.margin = "0";
+    f.style.cssText = "width:100vw;height:1700px;border:0;display:block";
+  }
+  const load = async () => {
+    f.src = "about:blank"; await sleep(250); f.src = URL;
+    await sleep(3600);
+    return f.contentWindow;
+  };
+  const wake = async (D) => {
+    D.querySelector('[data-act="skill-run"]')?.click();
+    await sleep(1400);
+  };
+  if (SHOT) {
+    const W = await load();
+    const D = W.document;
+    if (SHOT === "done") {
+      await wake(D);
+      D.querySelector('[data-act="confirm"]')?.click();
+      await sleep(1500);
+    } else if (SHOT === "wake") {
+      await wake(D);
+    } else if (SHOT === "review") {
+      D.querySelector('[data-act="review"]')?.click();
+      await sleep(900);
+    }
+    return;
+  }
+
+  /* A. 进入态：表单 3 项 + 技能卡【待启用、不默认触发】 */
+  let W = await load();
+  let D = W.document;
+  const rows = [...D.querySelectorAll(".rg-item")].map(r => r.dataset.rname);
+  log("A1 字段=" + rows.join(" | "));
+  const rr = [...D.querySelectorAll(".rg-item")].map(r => (r.querySelector(".rr-name") || {}).textContent + "=" +
+    (r.querySelector(".rr-val") || {}).textContent);
+  log("A2 字段值=" + rr.join(" | "));
+  log("A3 底部统计=" + (D.querySelector(".v3-foot .hint") || {}).textContent);
+  log("A4 进页待启用(不默认触发)=" + !!D.querySelector(".ai-skill.as-dormant") +
+      " 无输出块=" + !D.querySelector(".as-sum, .as-basis, .as-issues"));
+  log("A5 启用按钮=" + ((D.querySelector('[data-act="skill-run"]') || {}).textContent || "-") +
+      " 待启用说明含触发条件=" + /核对签约完成状态|遗留事项/.test((D.querySelector(".as-wait-body") || {}).textContent || ""));
+  const dcard0 = D.querySelector(".v3-dcard");
+  const dcard0pos = D.querySelector(".ai-skill");
+  log("A6 卡在表单之后=" + !!(dcard0 && dcard0pos &&
+      (dcard0.compareDocumentPosition(dcard0pos) & Node.DOCUMENT_POSITION_FOLLOWING)));
+
+  /* B. 点「启用」→ 输出三块（完成摘要 / 状态依据 / 遗留事项） */
+  await wake(D);
+  const card = D.querySelector(".ai-skill .as-card:not(.as-wait)");
+  log("B1 点启用后输出=" + !!card + " 标题=" + ((D.querySelector(".as-t") || {}).textContent || "-"));
+  const order = [".as-sum", ".as-basis", ".as-issues"].map(sel => D.querySelector(sel));
+  log("B2 三块齐全=" + order.map(x => !!x).join(","));
+  if (order.every(Boolean)) {
+    log("B3 顺序=摘要→依据→遗留=" +
+      (order[0].compareDocumentPosition(order[1]) & Node.DOCUMENT_POSITION_FOLLOWING ? 1 : 0) +
+      (order[1].compareDocumentPosition(order[2]) & Node.DOCUMENT_POSITION_FOLLOWING ? 1 : 0));
+  }
+  log("B4 完成摘要含关键值=" + /双方电子签|R-CLOSING/.test((D.querySelector(".as-sum p") || {}).textContent || ""));
+  log("B5 数值块=" + [...D.querySelectorAll(".as-fact")].map(x => x.textContent.replace(/\s+/g, " ").trim()).join(" / "));
+  log("B6 状态依据行=" + D.querySelectorAll(".as-basis-row").length +
+      " 来源=" + [...new Set([...D.querySelectorAll(".as-basis-row .as-src")].map(e => e.dataset.src))].join("|"));
+  log("B7 遗留事项=" + ((D.querySelector(".as-issues .as-h") || {}).textContent || "-") +
+      " 条数=" + D.querySelectorAll(".as-issue").length +
+      " 带归属=" + [...D.querySelectorAll(".as-ik")].every(x => /归属|期限/.test(x.textContent)));
+  log("B8 卡底边界=" + ((D.querySelector(".as-bound") || {}).textContent || "-"));
+  log("B9 提交按钮=" + ((D.querySelector('[data-act="confirm"]') || {}).textContent || "-"));
+
+  /* C. 点「状态依据」里的来源 → 打开 chat 解释这条依据 */
+  const basisSrc = D.querySelector(".as-basis-row .as-src");
+  if (basisSrc) basisSrc.click();
+  await sleep(1200);
+  const chat = D.querySelector("#aiChat");
+  log("C1 点依据打开 chat=" + !!(chat && !chat.hidden));
+  log("C2 chat 说明=" + ((chat || {}).textContent || "").replace(/\s+/g, " ").slice(0, 90));
+
+  /* D. 汇总复核：未启用时复核自动带出技能卡（复核也是一种「点」） */
+  W = await load(); D = W.document;
+  D.querySelector('[data-act="review"]').click();
+  await sleep(800);
+  log("D1 复核含技能卡=" + !!D.querySelector(".v3-review .as-card:not(.as-wait), .v3-review .as-card"));
+  log("D2 复核含完成摘要=" + ((D.querySelector(".v3-review") || {}).textContent || "").includes("完成摘要"));
+  log("D3 复核含遗留事项=" + ((D.querySelector(".v3-review") || {}).textContent || "").includes("遗留事项清单"));
+
+  /* E. 不点启用直接办结 → 归档视图只留字段汇总（点了才出：未启用不留输出） */
+  W = await load(); D = W.document;
+  D.querySelector('[data-act="confirm"]')?.click();
+  await sleep(4800);
+  D = W.document;
+  log("E1 已提交=" + !!D.querySelector(".v3-arch") + " 归档标记=" + ((D.querySelector(".v3-arch") || {}).textContent || "-"));
+  log("E2 未启用→归档不留技能输出=" + !D.querySelector(".as-card, .as-sum, .as-basis"));
+
+  /* F. 点了启用再办结 → 完成摘要与遗留事项随归档留档 */
+  W = await load(); D = W.document;
+  await wake(D);
+  D.querySelector('[data-act="confirm"]')?.click();
+  await sleep(4800);
+  D = W.document;
+  log("F1 归档含完成摘要=" + !!D.querySelector(".as-sum") + " 归档含遗留=" + !!D.querySelector(".as-issues"));
+  log("F2 后续提示=" + ((D.querySelector(".handoff, .v3-done, .stall-card.done") || {}).textContent || "-")
+      .replace(/\s+/g, " ").slice(0, 80));
+  log("PROBE DONE");
+})();
+</script>
+</body></html>

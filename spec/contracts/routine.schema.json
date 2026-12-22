@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "crm.contracts/routine",
+  "title": "Routine — 任务规格（表单结构 + AI 语义）",
+  "description": "表单结构的唯一来源。物理上在配置层，逻辑上是 CRM 与 Agent 之间的防腐层。发布前必须通过 domain/routine-validation.yaml 全部校验规则。",
+  "type": "object",
+  "required": ["task_key", "version", "node", "owner_role", "title", "groups", "fields"],
+  "properties": {
+    "task_key": { "type": "string", "pattern": "^[a-z]+\\.[a-z]+$" },
+    "version": { "type": "string", "pattern": "^routine-\\d{4}\\.\\d{2}$", "description": "routine-YYYY.NN，与 SOP 结构版本独立演进" },
+    "node": { "type": "string", "description": "所属 SOP 阶段" },
+    "owner_role": { "type": "string", "enum": ["ISM","SM","IQ","SST","SOL","PMO","FL","FIN","DES","PM"] },
+    "title": { "type": "string" },
+    "groups": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["group_id", "label", "order", "fields"],
+        "properties": {
+          "group_id": { "type": "string" },
+          "label": { "type": "string" },
+          "order": { "type": "integer", "minimum": 1, "description": "唯一且连续" },
+          "fields": { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+        },
+        "additionalProperties": false
+      }
+    },
+    "fields": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "required": ["label", "type", "required", "writable", "fill_strategy", "extractable"],
+        "properties": {
+          "label": { "type": "string" },
+          "type": { "type": "string", "enum": ["text", "number", "select", "multi", "upload", "person", "decision"] },
+          "unit": { "type": "string", "description": "type=number 时必填" },
+          "required": { "type": "boolean" },
+          "writable": { "type": "boolean", "description": "decision 类字段仅审批权角色可产出，其余只读" },
+          "fill_strategy": { "type": "string", "enum": ["fact_confirm", "ai_extract", "skill_call", "manual"] },
+          "extractable": { "type": "boolean", "description": "仅 ai_extract 字段可为 true；extractable=false 的字段模型不得产出候选值" },
+          "key_decision": { "type": "boolean", "default": false, "description": "true 时必须出现在 view_spec.must_show 且必须有 authority_role" },
+          "authority_role": { "type": "string", "enum": ["ISM","SM","IQ","SST","SOL","PMO","FL","FIN","DES","PM"] },
+          "synonyms": { "type": "array", "items": { "type": "string" } },
+          "sources": { "type": "array", "items": { "type": "string", "enum": ["feishu_doc", "feishu_msg", "attachment", "chat", "crm_fact"] }, "description": "extractable=false 时必须为空" },
+          "extract_rule": {
+            "type": "object",
+            "properties": {
+              "pattern": { "type": "string" },
+              "normalize": { "type": "string" }
+            },
+            "additionalProperties": false
+          },
+          "compute_by": { "type": "string", "description": "fill_strategy=skill_call 时必填，引用已注册 Skill" },
+          "options": { "type": "array", "items": { "type": "string" }, "description": "select/multi/decision 的枚举值" },
+          "note": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "conflict_policy": {
+      "type": "object",
+      "properties": {
+        "priority": { "type": "array", "items": { "type": "string", "enum": ["crm_fact", "feishu_doc", "feishu_msg", "attachment", "chat", "infer"] } },
+        "numeric_tolerance": { "type": "object", "additionalProperties": { "type": "number" }, "description": "仅对 number 类型字段生效" },
+        "on_conflict": { "type": "string", "enum": ["show_both", "silent_override"] }
+      },
+      "additionalProperties": false
+    },
+    "view_spec": {
+      "type": "object",
+      "required": ["must_show", "max_items", "on_missing", "on_empty"],
+      "properties": {
+        "must_show": { "type": "array", "items": { "type": "string" }, "description": "关键决策字段，100% 上看板，缺值也进（标「待补」）" },
+        "focus": { "type": "array", "items": { "type": "string" }, "description": "本任务重点字段，按声明顺序" },
+        "max_items": { "type": "integer", "default": 12 },
+        "on_missing": { "type": "string", "enum": ["show_pending", "hide"] },
+        "on_empty": { "type": "string", "enum": ["show_must_show_only", "empty"] }
+      },
+      "additionalProperties": false
+    },
+    "data_sources": {
+      "type": "object",
+      "properties": {
+        "feishu": {
+          "type": "object",
+          "properties": {
+            "chats": { "type": "array", "items": { "type": "string" } },
+            "docs": { "type": "array", "items": { "type": "string" } },
+            "window_days": { "type": "integer", "default": 7, "description": "沟通类 3 天、收资类 30 天" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

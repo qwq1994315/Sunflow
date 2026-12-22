@@ -1,0 +1,36 @@
+# 任务目录（21 个子任务）
+# 派生自工程基线 sops/meta.py: SOP_TASKS。新增任务 = 新增一条记录 + 一份 Routine，不改代码。
+# kind: manual（人工待办）| auto（无 HITL，自动办结并派发后续，不出现在人工待办队列）
+# pool: 是否有任务池常驻视图；start: 是否可作为 SOP 起点发起
+
+nodes: [lead, convert, ic, quote, survey, assess, contract, closing]
+
+tasks:
+  - { key: lead,            title: 录入线索,       node: lead,     owner_role: ISM, kind: manual, start: true,  co_roles: [SM] }
+  - { key: convert,         title: 线索转商机,     node: convert,  owner_role: ISM, kind: manual }
+  - { key: ic.submit,       title: 完成初步沟通,   node: ic,       owner_role: ISM, kind: manual }
+  - { key: ic.review,       title: 初步沟通审核,   node: ic,       owner_role: SM,  kind: manual }
+  - { key: quote.claim,     title: 报价认领,       node: quote,    owner_role: IQ,  kind: auto }
+  - { key: quote.generate,  title: 生成报价单,     node: quote,    owner_role: IQ,  kind: manual }
+  - { key: quote.sign,      title: 报价单签署,     node: quote,    owner_role: IQ,  kind: manual }
+  - { key: survey.assign,   title: 分配踏勘,       node: survey,   owner_role: IQ,  kind: manual }
+  - { key: survey.accept,   title: 踏勘接单,       node: survey,   owner_role: SST, kind: manual, pool: true }
+  - { key: survey.result,   title: 维护踏勘结果,   node: survey,   owner_role: SST, kind: manual }
+  - { key: survey.dd,       title: 尽调收资,       node: survey,   owner_role: IQ,  kind: manual }
+  - { key: assess.assign,   title: 分配方案人员,   node: assess,   owner_role: SOL, kind: manual }
+  - { key: assess.solution, title: 解决方案输出,   node: assess,   owner_role: SOL, kind: manual }
+  - { key: assess.material, title: 完善项目资料,   node: assess,   owner_role: PMO, kind: manual }
+  - { key: assess.legal,    title: 法务合规评估,   node: assess,   owner_role: FL,  kind: manual }
+  - { key: assess.finance,  title: 财务合规评估,   node: assess,   owner_role: FIN, kind: manual }
+  - { key: assess.tech,     title: 技经评估,       node: assess,   owner_role: DES, kind: manual }
+  - { key: assess.decision, title: 线下投决,       node: assess,   owner_role: FIN, kind: manual }
+  - { key: assess.approve,  title: 立项,           node: assess,   owner_role: PM,  kind: manual }
+  - { key: contract.sign,   title: 意向合同签署,   node: contract, owner_role: ISM, kind: manual }
+  - { key: closing.sign,    title: 完成正式签约,   node: closing,  owner_role: ISM, kind: manual }
+
+pools:
+  - { name: 踏勘任务池, tasks: [survey.accept], visible_roles: [SST] }
+  - { name: 报价任务池, tasks: [quote.claim],   visible_roles: [IQ] }
+
+starts:
+  - { start_key: lead, title: 录入线索, visible_roles: [ISM, SM] }

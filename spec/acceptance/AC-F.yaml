@@ -1,0 +1,15 @@
+# 验收用例 · F 流转（assess.approve 等）
+
+- id: AC-F-01
+  title: 立项确认流转
+  refs: [MOD-14, domain/state-machine.yaml]
+  given: assess.approve 任务提交
+  when: 提交成功
+  then: [流转到「意向合同签署」，门禁事件去重（不多发）]
+
+- id: AC-F-02
+  title: 门禁未满足阻断
+  refs: [MOD-04, domain/state-machine.yaml]
+  given: 某任务的前置门禁事件未完成
+  when: 用户尝试进入该任务
+  then: [阻断并列出缺失条件（人类可读），无「仍要进入」入口]

@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8"><title>子任务 · 分配负责人回归</title>
+<style>html,body{margin:0;background:#fff}body{font:12px/1.5 ui-monospace,monospace}
+#log{position:fixed;left:0;top:0;width:440px;height:100%;overflow:auto;padding:10px;box-sizing:border-box;background:#fff;border-right:1px solid #ddd;white-space:pre-wrap;z-index:9}
+#fr{position:absolute;left:440px;top:0;border:0}</style>
+</head><body>
+<pre id="log">PROBE boot</pre>
+<iframe id="fr"></iframe>
+<script>
+/* 项目详情 · 任务信息：每个 SOP 子任务卡上的「分配负责人」：
+   ① 卡片左下角负责人是一个可点的入口（button + title=分配负责人），每张卡都有；
+   ② 点开是带搜索框的成员选择器：当前负责人打勾、名单可滚动、贴入口下方且不出视口；
+   ③ 搜索支持姓名 / 岗位 / 拼音（jiang → 蒋文彬）；
+   ④ 选中后：选择器关闭、卡片负责人即时更新、toast 反馈、且不会误把表单展开；
+   ⑤ 刷新页面仍保留（localStorage 按项目存）；表单面板里的负责人同样能改；
+   ⑥ 再点一次入口 / ESC / 点外部都能收起；页面无横向溢出。
+   shot=pop 出图模式（只截第一阶段的选择器）。 */
+const SHOT = /[?&]shot/.test(location.search);
+const W0 = SHOT ? innerWidth : innerWidth - 440, H0 = innerHeight;
+const fr = document.getElementById("fr");
+fr.style.width = W0 + "px"; fr.style.height = H0 + "px";
+if (SHOT) { document.getElementById("log").style.display = "none"; fr.style.left = "0"; }
+const log = [];
+let pass = 0, fail = 0;
+function say(s) { log.push(s); document.getElementById("log").textContent = log.join("\n"); }
+function chk(cond, name, extra) { cond ? pass++ : fail++; say((cond ? "PASS " : "FAIL ") + "PROBE " + name + (extra ? " · " + extra : "")); }
+const D = () => fr.contentDocument;
+const W = () => fr.contentWindow;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function waitFor(fn, ms) { const t0 = Date.now(); while (Date.now() - t0 < (ms || 12000)) { try { if (fn()) return true; } catch (e) {} await sleep(150); } return false; }
+function nav(url) { return new Promise((res) => { fr.addEventListener("load", () => res(), { once: true }); fr.src = url; }); }
+const txt = (el) => (el ? el.textContent.replace(/\s+/g, " ").trim() : "");
+const cards = () => [...D().querySelectorAll("#pane .tk")];
+const owns = () => [...D().querySelectorAll("#pane .tk-own")];
+const pop = () => D().querySelector("#assignPop");
+const rowsL = () => [...D().querySelectorAll("#assignPop .apop-r")];
+const toastEl = () => D().querySelector("#toast");
+
+function typeQ(v) {
+  const q = D().querySelector("#apopQ");
+  q.value = v;
+  q.dispatchEvent(new (W().Event)("input", { bubbles: true }));
+}
+
+async function boot() {
+  if (SHOT) {
+    await nav("/home/ism/project/proj-hongfa");
+    await waitFor(() => cards().length > 0, 20000);
+    [...D().querySelectorAll("#steps .stp")][3].click();
+    await waitFor(() => cards().length >= 9, 8000);
+    await sleep(400);
+    const KIND = (location.search.match(/shot=(\w+)/) || [])[1] || "";
+    if (KIND === "plain") {
+      await sleep(300);
+      document.title = "PROBE SHOT";
+      return;
+    }
+    if (KIND === "form") {
+      cards()[0].click();
+      await waitFor(() => D().querySelector(".fpanel"), 6000);
+      await sleep(400);
+      D().querySelector(".fpanel .tk-own").click();
+      await waitFor(() => pop(), 4000);
+    } else {
+      owns()[0].click();
+      await waitFor(() => pop(), 4000);
+    }
+    /* 出图：停掉入场动画，否则无头 Chrome 的虚拟时间会把它冻在第一帧（半透明） */
+    const st = D().createElement("style");
+    st.textContent = ".apop{animation:none!important}";
+    D().head.appendChild(st);
+    await sleep(500);
+    document.title = "PROBE SHOT";
+    return;
+  }
+  await nav("/home/ism/project/proj-hongfa");
+  await waitFor(() => cards().length > 0, 20000);
+  try { W().localStorage.removeItem("sf.assign.proj-hongfa"); } catch (e) {}
+  await nav("/home/ism/project/proj-hongfa");
+  await waitFor(() => cards().length > 0, 20000);
+  await sleep(500);
+
+  /* ── 1. 切到阶段 4（宏发当前在初步沟通，综合评估有 10 张卡） ── */
+  const steps = [...D().querySelectorAll("#steps .stp")];
+  chk(steps.length === 6, "SOP 阶段 6 个", "n=" + steps.length);
+  steps[3].click();
+  await waitFor(() => cards().length >= 9, 8000);
+  await sleep(300);
+  const c1 = cards();
+  chk(c1.length === 10, "阶段 4 · 综合评估 10 张子任务卡", "n=" + c1.length);
+
+  /* ── 2. 未开始的子任务没有负责人：卡片上是「虚线圆 + 加号」入口 ── */
+  const os = owns();
+  chk(os.length === c1.length, "每张卡都有分配入口", os.length + " / " + c1.length);
+  chk(os.every((b) => b.tagName === "BUTTON"), "入口是可点击的 button");
+  chk(os.every((b) => b.getAttribute("title") === "分配负责人"), "入口 title=分配负责人");
+  chk(os.every((b) => b.classList.contains("add")), "未开始 → 全部是加号入口", "add=" + os.filter((b) => b.classList.contains("add")).length);
+  chk(os.every((b) => !b.querySelector(".own-nm")), "未开始不显示任何负责人姓名");
+  chk(os.every((b) => !b.querySelector(".avs")), "未开始没有头像");
+  const cc = os[0].querySelector(".tk-add-c");
+  chk(!!cc && W().getComputedStyle(cc).borderStyle === "dashed", "加号外圈是虚线圆", cc ? W().getComputedStyle(cc).borderStyle : "无");
+  chk(!!cc && !!cc.querySelector("use") && cc.querySelector("use").getAttribute("href") === "#i-plus", "圆内是加号图标");
+  chk(txt(D().querySelector("#pane .sh-sub .who2")).includes("待分配"), "阶段头显示待分配", txt(D().querySelector("#pane .sh-sub .who2")));
+  const ownName = (i) => txt(owns()[i].querySelector(".own-nm"));
+
+  /* ── 3. 点开选择器 ── */
+  owns()[0].click();
+  const opened = await waitFor(() => pop(), 5000);
+  chk(opened, "点负责人打开成员选择器");
+  await sleep(200);
+  chk(!D().querySelector("#pane .tk.on"), "点负责人没有误展开表单");
+  chk(!!D().querySelector("#assignPop .apop-s input"), "选择器带搜索框");
+  chk(txt(D().querySelector("#assignPop .apop-t")).includes("4.1"), "标题标明子任务号", txt(D().querySelector("#assignPop .apop-t")));
+  chk(rowsL().length >= 12, "名单可滚动（≥12 人）", "n=" + rowsL().length);
+  const onRow = D().querySelector("#assignPop .apop-r.on");
+  chk(!onRow, "未分配时名单里没有人打勾");
+
+  /* 几何：贴入口下方、左右不出视口、不压住卡片 */
+  const b = owns()[0].getBoundingClientRect(), p = pop().getBoundingClientRect();
+  chk(W().getComputedStyle(pop()).position === "fixed", "选择器 fixed 定位");
+  const gap = p.top >= b.bottom ? p.top - b.bottom : b.top - p.bottom;
+  chk(gap >= 0 && gap <= 14, "贴着入口弹出（下方或放不下时上方）", "gap=" + Math.round(gap) + (p.top >= b.bottom ? " 下方" : " 上方"));
+  chk(p.top >= 8 && p.bottom <= H0 - 4, "整体不出视口上下边", Math.round(p.top) + "…" + Math.round(p.bottom) + " / " + H0);
+  chk(p.left >= 8 && p.right <= W0 - 8, "左右不出视口", Math.round(p.left) + "…" + Math.round(p.right));
+
+  chk(p.width >= 240 && p.width <= 300, "宽度像下拉卡（240~300）", Math.round(p.width));
+  chk(parseFloat(W().getComputedStyle(pop()).borderRadius) >= 8, "圆角卡片", W().getComputedStyle(pop()).borderRadius);
+
+  /* ── 4. 搜索：姓名 / 岗位 / 拼音 ── */
+  typeQ("蒋");
+  await sleep(150);
+  chk(rowsL().length === 1 && txt(rowsL()[0].querySelector(".nm")) === "蒋文彬", "中文名搜索收敛到 1 人", rowsL().length + " · " + (rowsL()[0] ? txt(rowsL()[0].querySelector(".nm")) : ""));
+  chk(!!rowsL()[0].querySelector("mark"), "命中片段高亮", txt(rowsL()[0].querySelector("mark")));
+  typeQ("jiang");
+  await sleep(150);
+  chk(rowsL().length === 1 && txt(rowsL()[0].querySelector(".nm")) === "蒋文彬", "拼音搜索命中", String(rowsL().length));
+  typeQ("设计");
+  await sleep(150);
+  chk(rowsL().length >= 2 && rowsL().every((r) => txt(r.querySelector(".rl")).includes("设计")), "按岗位搜索", "n=" + rowsL().length);
+  typeQ("zzzz");
+  await sleep(150);
+  chk(rowsL().length === 0 && !!D().querySelector("#assignPop .apop-e"), "无结果有空态");
+  typeQ("");
+  await sleep(150);
+  chk(rowsL().length >= 12, "清空搜索恢复全量", "n=" + rowsL().length);
+
+  /* ── 5. 选中 → 关闭 + 卡片更新 + toast ── */
+  typeQ("蒋文彬");
+  await sleep(150);
+  rowsL()[0].click();
+  await sleep(400);
+  chk(!pop(), "选中后选择器自动关闭");
+  chk(ownName(0) === "蒋文彬", "4.1 负责人已更新为 蒋文彬", ownName(0));
+  chk(!owns()[0].classList.contains("add"), "分配后加号消失");
+  chk(!!owns()[0].querySelector(".avs"), "分配后显示头像");
+  chk(!!toastEl() && toastEl().classList.contains("show") && txt(toastEl()).includes("蒋文彬"), "toast 反馈", txt(toastEl()));
+  chk(txt(D().querySelector("#pane .sh-sub .who2")).includes("蒋文彬"), "阶段头负责人跟随", txt(D().querySelector("#pane .sh-sub .who2")));
+  chk(!D().querySelector("#pane .tk.on"), "选中过程也没展开表单");
+
+  /* ── 6. 刷新后仍保留 ── */
+  await nav("/home/ism/project/proj-hongfa");
+  await waitFor(() => cards().length > 0, 20000);
+  await sleep(400);
+  [...D().querySelectorAll("#steps .stp")][3].click();
+  await waitFor(() => cards().length >= 9, 8000);
+  await sleep(300);
+  chk(txt(owns()[0].querySelector(".own-nm")) === "蒋文彬", "刷新后分配结果保留", txt(owns()[0].querySelector(".own-nm")));
+  chk(owns().slice(1).every((b) => b.classList.contains("add")), "其余未开始的卡仍是加号");
+
+  /* ── 7. 卡片仍能展开表单；表单头部负责人也能改 ── */
+  cards()[0].click();
+  await waitFor(() => D().querySelector(".fpanel"), 5000);
+  await sleep(300);
+  const fOwn = D().querySelector(".fpanel .tk-own");
+  chk(!!fOwn && txt(fOwn.querySelector(".own-nm")) === "蒋文彬", "表单面板头部负责人同步", fOwn ? txt(fOwn.querySelector(".own-nm")) : "无");
+  fOwn.click();
+  chk(await waitFor(() => pop(), 4000), "表单头部也能打开选择器");
+  const b2 = fOwn.getBoundingClientRect(), p2 = pop().getBoundingClientRect();
+  chk(p2.right <= W0 - 4, "右侧贴边时自动回收", Math.round(p2.right) + " / " + W0);
+
+  /* ── 8. 收起方式：再点入口 / ESC / 点外部 ── */
+  const fb = D().querySelector(".fpanel .tk-own");
+  fb.click();
+  await sleep(200);
+  chk(!pop(), "再点一次入口收起");
+  fb.click();
+  await waitFor(() => pop(), 4000);
+  D().body.dispatchEvent(new (W().KeyboardEvent)("keydown", { key: "Escape", bubbles: true }));
+  await sleep(200);
+  chk(!pop(), "ESC 收起");
+  fb.click();
+  await waitFor(() => pop(), 4000);
+  D().querySelector("#pane .sec-h").dispatchEvent(new (W().MouseEvent)("mousedown", { bubbles: true }));
+  await sleep(200);
+  chk(!pop(), "点外部收起");
+
+  /* ── 9. 从表单头部改派：表单不收起、卡片同步；改派只影响这一张卡 ── */
+  if (!D().querySelector(".fpanel")) { cards()[0].click(); await waitFor(() => D().querySelector(".fpanel"), 5000); }
+  await sleep(250);
+  const thirdChip = () => D().querySelectorAll("#pane .tk-own")[2];
+  const chipState = (b) => b.classList.contains("add") ? "未分配" : txt(b.querySelector(".own-nm"));
+  const thirdBefore = chipState(thirdChip());
+  D().querySelector(".fpanel .tk-own").click();
+  await waitFor(() => pop(), 4000);
+  typeQ("孙工");
+  await sleep(150);
+  rowsL()[0].click();
+  await sleep(400);
+  chk(!!D().querySelector(".fpanel"), "从表单头部改派后表单仍展开");
+  chk(txt(D().querySelector(".fpanel .tk-own .own-nm")) === "孙工", "表单头部负责人已换", txt(D().querySelector(".fpanel .tk-own .own-nm")));
+  chk(txt(D().querySelectorAll("#pane .tk-own")[0].querySelector(".own-nm")) === "孙工", "对应卡片同步更新");
+  chk(chipState(thirdChip()) === thirdBefore, "只改这一张卡", thirdBefore + " → " + chipState(thirdChip()));
+
+  /* ── 10. 键盘：↓ + Enter 直接选人 ── */
+  D().querySelectorAll("#pane .tk-own")[2].click();
+  await waitFor(() => pop(), 4000);
+  typeQ("孙");
+  await sleep(150);
+  const qk = D().querySelector("#apopQ");
+  qk.dispatchEvent(new (W().KeyboardEvent)("keydown", { key: "ArrowDown", bubbles: true }));
+  qk.dispatchEvent(new (W().KeyboardEvent)("keydown", { key: "Enter", bubbles: true }));
+  await sleep(400);
+  chk(!pop(), "键盘 Enter 选中后收起");
+  chk(txt(D().querySelectorAll("#pane .tk-own")[2].querySelector(".own-nm")) === "孙工", "键盘也能完成分配", txt(D().querySelectorAll("#pane .tk-own")[2].querySelector(".own-nm")));
+
+  /* ── 11. 未开始卡的「表单头部」是「加号 + 分配负责人」；非未开始的卡仍显示负责人 ── */
+  cards()[1].click();
+  await waitFor(() => { const pf = D().querySelector(".fpanel"); return pf && txt(pf.querySelector(".fp-t")).includes("设计方案输出"); }, 6000);
+  await sleep(250);
+  const fh = D().querySelector(".fpanel .tk-own");
+  chk(!!fh && fh.classList.contains("add") && txt(fh).includes("分配负责人"), "表单头部未分配时是「加号 + 分配负责人」", fh ? txt(fh) : "无");
+
+  D().querySelectorAll("#steps .stp")[0].click();
+  await waitFor(() => cards().length > 0, 8000);
+  await sleep(300);
+  const o1 = owns()[0];
+  chk(!!o1 && !o1.classList.contains("add") && !!o1.querySelector(".own-nm"), "进行中 / 已完成的子任务仍显示负责人", o1 ? txt(o1.querySelector(".own-nm")) : "无");
+  chk(txt(D().querySelector("#pane .sh-sub .who2")).includes("陈经理"), "阶段头随之显示负责人", txt(D().querySelector("#pane .sh-sub .who2")));
+
+  /* ── 12. 无横向溢出 ── */
+  const de = D().documentElement;
+  chk(de.scrollWidth <= de.clientWidth + 1, "页面无横向溢出", de.scrollWidth + " vs " + de.clientWidth);
+
+  say("RESULT pass=" + pass + " fail=" + fail);
+  document.title = fail ? "PROBE FAIL " + fail : "PROBE DONE";
+}
+boot().catch((e) => { say("ERR " + (e && e.stack || e)); document.title = "PROBE ERR"; });
+</script>
+</body></html>

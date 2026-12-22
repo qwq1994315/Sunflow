@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "crm.contracts/flowstate",
+  "title": "FlowState — 一次任务执行的状态容器",
+  "description": "主键 task_key（非 conversation_id）。全部可序列化，支持持久化与恢复。一次任务执行只有一个 FlowState。",
+  "type": "object",
+  "required": ["project_id", "task_key", "node", "role", "world", "facts", "fills", "view", "node_status", "events", "config_version"],
+  "properties": {
+    "project_id": { "type": "string", "description": "写入方：主 Agent（进入任务时）" },
+    "task_key": { "type": "string", "description": "写入方：主 Agent" },
+    "node": { "type": "string", "description": "所属 SOP 阶段；写入方：主 Agent（查 TASK_NODE）" },
+    "role": { "type": "string", "description": "当前办理角色；写入方：主 Agent（鉴权结果）" },
+    "world": { "type": "object", "description": "本体实体投影（lead/opportunity/attachments）；子 Agent 只读投影，不写真值" },
+    "facts": { "type": "object", "description": "全量确权事实包（contracts/fact-package）；MCP 返回，子 Agent 写入" },
+    "fills": {
+      "type": "object",
+      "description": "字段名 → Fill；写入方：子 Agent / Skill",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["value", "provenance", "confirmed"],
+        "properties": {
+          "value": {},
+          "provenance": { "type": "string", "enum": ["real", "infer", "manual", "none"] },
+          "source_ref": { "$ref": "source-ref.schema.json" },
+          "confirmed": { "type": "boolean" },
+          "rule_id": { "type": "string", "description": "来源规则（extract_rule / compute_by）" },
+          "original_suggestion": { "description": "manual 档保留的原 AI 建议值" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "view": {
+      "type": "object",
+      "description": "本次看板字段列表与选中理由；写入方：子 Agent；会话内稳定不重算",
+      "properties": {
+        "items": { "type": "array", "items": { "type": "object", "properties": { "field": { "type": "string" }, "reason": { "type": "string" }, "value": {}, "source_ref": { "$ref": "source-ref.schema.json" } } } }
+      }
+    },
+    "node_status": {
+      "type": "object",
+      "description": "阶段状态；写入方：主 Agent",
+      "additionalProperties": { "type": "string", "enum": ["pending", "active", "done"] }
+    },
+    "events": {
+      "type": "array",
+      "description": "append-only 事件流；全链路追加",
+      "items": {
+        "type": "object",
+        "required": ["event", "at"],
+        "properties": {
+          "event": { "type": "string", "description": "事件名，见 domain/events.yaml" },
+          "at": { "type": "integer" },
+          "payload": { "type": "object" }
+        }
+      }
+    },
+    "config_version": { "type": "string", "description": "进入任务时的 Routine 版本快照；进行中会话不跟随热更新" }
+  },
+  "additionalProperties": false,
+  "x-lifecycle": {
+    "interrupt": "保存快照等待用户确认；恢复时按 interrupt_id 回填",
+    "parallel_interrupt": "并行支线中断恢复必须用 {interrupt_id: answer} 映射，不允许一次提交全部答案",
+    "merge_guard": "下游任务所有前驱完成才可执行；汇合守卫在下游任务入口",
+    "concurrent_edit": "同一 project_id+task_key 只允许一个活跃会话；第二人只读",
+    "snapshot_ttl_days": 7
+  }
+}

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8"><title>hub 多标签回归</title>
+<style>html,body{margin:0;background:#fff}body{font:12px/1.5 ui-monospace,monospace}
+#log{position:fixed;left:0;top:0;width:420px;height:100%;overflow:auto;padding:10px;box-sizing:border-box;background:#fff;border-right:1px solid #ddd;white-space:pre-wrap;z-index:9}
+#fr{position:absolute;left:420px;top:0;border:0}</style>
+</head><body>
+<pre id="log">PROBE boot</pre>
+<iframe id="fr" src="/role/ism2"></iframe>
+<script>
+const SHOT = /[?&]shot/.test(location.search);   /* 出图模式：隐藏日志，iframe 铺满窗口，停在「回工作台」那一步 */
+const W0 = SHOT ? innerWidth : innerWidth - 420, H0 = innerHeight;
+const fr = document.getElementById("fr");
+fr.style.width = W0 + "px"; fr.style.height = H0 + "px";
+if (SHOT) { document.getElementById("log").style.display = "none"; fr.style.left = "0"; }
+const log = [];
+let pass = 0, fail = 0;
+function say(s) { log.push(s); document.getElementById("log").textContent = log.join("\n"); }
+function chk(cond, name, extra) { cond ? pass++ : fail++; say((cond ? "PASS " : "FAIL ") + "PROBE " + name + (extra ? " · " + extra : "")); }
+const D = () => fr.contentDocument;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function tabs() { return [...D().querySelectorAll("#wsTabs .ws-tab")].map(t => (t.classList.contains("active") ? "*" : "") + t.querySelector(".t-label").textContent.trim()); }
+function cur() { const a = D().querySelector("#wsTabs .ws-tab.active"); return a ? a.dataset.tab : ""; }
+function stripShown() { const w = D().querySelector(".tabs-wrap"); return !!(w && w.getBoundingClientRect().height > 0); }
+async function waitFor(fn, ms) { const t0 = Date.now(); while (Date.now() - t0 < (ms || 8000)) { try { if (fn()) return true; } catch (e) {} await sleep(120); } return false; }
+
+fr.addEventListener("load", async () => {
+  try {
+    await waitFor(() => D().querySelectorAll(".hub-row[data-terr='crm']").length > 0, 20000);
+    await sleep(600);
+    if (SHOT && /[?&]open/.test(location.search)) { const bx = D().querySelector(".hub-brief-x"); if (bx) bx.click(); await sleep(300); document.title = "shot ready"; return; }
+    say("── " + W0 + "×" + H0 + " 起点 ──");
+    chk(tabs().length === 1 && tabs()[0] === "*工作台", "初始只有工作台一颗标签", JSON.stringify(tabs()));
+    chk(!stripShown(), "只有工作台时标签栏隐藏（hub 首页保持干净）");
+
+    /* 1. 从队列「打开」待办 → 新标签 */
+    D().querySelector(".hub-row[data-terr='crm'] button[data-act='open']").click();
+    await waitFor(() => D().querySelectorAll("#wsTabs .ws-tab").length > 1, 8000);
+    await sleep(500);
+    const sopTab = cur();
+    chk(tabs().length === 2 && sopTab && sopTab !== "overview", "点待办开出新标签", JSON.stringify(tabs()));
+    chk(stripShown(), "办理视图下标签栏可见");
+    const bodyNow = D().getElementById("wsBody");
+    chk(/收资|初步沟通|复核/.test(bodyNow.textContent), "办理视图内容已渲染");
+
+    /* 2. 点左栏工作台：标签不能丢 */
+    D().querySelector('.nav-item[data-nav="overview"]').click();
+    await sleep(900);
+    chk(tabs().length === 2, "回工作台后另一颗标签仍在（不丢）", JSON.stringify(tabs()));
+    chk(stripShown(), "回工作台后标签栏仍可见（关键修复）", "stripShown=" + stripShown());
+    chk(cur() === "overview", "当前是工作台", cur());
+    chk(!!D().querySelector(".hub-host .hub-queue"), "工作台内容已恢复（队列在）");
+    const ov = D().getElementById("wsBody");
+    say("   总览溢出 " + (ov.scrollHeight - ov.clientHeight) + "px");
+    /* 量一下标签栏占掉的高度对队列的影响（只为已知信息，不作断言） */
+    const rowsEl = D().querySelector(".hub-rows");
+    if (rowsEl) {
+      const withStrip = rowsEl.scrollHeight - rowsEl.clientHeight;
+      D().body.classList.remove("has-more-tabs");
+      const noStrip = rowsEl.scrollHeight - rowsEl.clientHeight;   /* 读 offset 强制回流 */
+      D().body.classList.add("has-more-tabs");
+      say("   队列滚动量：带标签栏 " + withStrip + "px · 不带 " + noStrip + "px");
+    }
+    if (SHOT) { document.title = "shot ready"; return; }
+
+    /* 3. 点回那颗标签：内容还在 */
+    [...D().querySelectorAll("#wsTabs .ws-tab")].find(t => t.dataset.tab === sopTab).click();
+    await sleep(700);
+    chk(cur() === sopTab && stripShown(), "点标签能切回办理页", cur());
+    chk(/收资|初步沟通|复核/.test(D().getElementById("wsBody").textContent), "切回后办理内容仍完整（DOM 缓存未丢）");
+
+    /* 4. 关掉它，再回工作台：标签栏应重新隐藏 */
+    D().querySelector('#wsTabs .ws-tab.active [data-close]').click();
+    await sleep(600);
+    D().querySelector('.nav-item[data-nav="overview"]').click();
+    await sleep(700);
+    chk(tabs().length === 1 && !stripShown(), "关闭后只剩工作台 → 标签栏重新收起", JSON.stringify(tabs()) + " · shown=" + stripShown());
+    const ov2 = D().getElementById("wsBody");
+    chk(ov2.scrollHeight - ov2.clientHeight <= 0, "总览无纵向滚动（一屏放得下）", (ov2.scrollHeight - ov2.clientHeight) + "px");
+
+    say("RESULT pass=" + pass + " fail=" + fail);
+  } catch (e) { fail++; say("FAIL PROBE 异常 " + (e && e.stack || e)); }
+});
+</script>
+</body></html>

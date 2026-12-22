@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8"><title>待审批 · 弹窗式详情回归</title>
+<style>html,body{margin:0;background:#fff}body{font:12px/1.5 ui-monospace,monospace}
+#log{position:fixed;left:0;top:0;width:440px;height:100%;overflow:auto;padding:10px;box-sizing:border-box;background:#fff;border-right:1px solid #ddd;white-space:pre-wrap;z-index:9}
+#fr{position:absolute;left:440px;top:0;border:0}</style>
+</head><body>
+<pre id="log">PROBE boot</pre>
+<iframe id="fr"></iframe>
+<script>
+/* 销管（SM）「待审批」详情弹窗回归：
+   ① 点列表行打开的是「居中弹窗」——半透明遮罩 + 圆角窗口，不再是整页白浮层；
+   ② 弹窗内内容与操作齐全：表单原文（左）+ 审批流（右）+ 底部 通过/拒绝/退回/取消；
+   ③ 弹窗期间锁背景滚动；点遮罩 / ESC / 关闭按钮都能收起，收起后恢复滚动；
+   ④ 通过/拒绝/退回后弹窗关闭、该行从列表消失、页签徽标同步。
+   shot=dlg 出图模式。 */
+const SHOT = /[?&]shot/.test(location.search);
+const SHOT_KIND = (location.search.match(/shot=(\w+)/) || [])[1] || "";
+const W0 = SHOT ? innerWidth : innerWidth - 440, H0 = innerHeight;
+const fr = document.getElementById("fr");
+fr.style.width = W0 + "px"; fr.style.height = H0 + "px";
+if (SHOT) { document.getElementById("log").style.display = "none"; fr.style.left = "0"; }
+const log = [];
+let pass = 0, fail = 0;
+function say(s) { log.push(s); document.getElementById("log").textContent = log.join("\n"); }
+function chk(cond, name, extra) { cond ? pass++ : fail++; say((cond ? "PASS " : "FAIL ") + "PROBE " + name + (extra ? " · " + extra : "")); }
+const D = () => fr.contentDocument;
+const W = () => fr.contentWindow;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function waitFor(fn, ms) { const t0 = Date.now(); while (Date.now() - t0 < (ms || 12000)) { try { if (fn()) return true; } catch (e) {} await sleep(150); } return false; }
+function nav(url) { return new Promise((res) => { fr.addEventListener("load", () => res(), { once: true }); fr.src = url; }); }
+const txt = (el) => (el ? el.textContent.replace(/\s+/g, " ").trim() : "");
+const rows = () => [...D().querySelectorAll("#arows .arow")];
+const mask = () => D().querySelector("#apMask");
+const maskOpen = () => { const m = mask(); return m && !m.hidden; };
+const badge = () => txt(D().querySelector("#tabApprN"));
+
+async function boot() {
+  /* ── 1. 待审批列表 ── */
+  await nav("/home/sm?tab=appr");
+  await waitFor(() => rows().length > 0, 20000);
+  await sleep(600);
+
+  const n0 = rows().length;
+  chk(n0 === 4, "待审批列表 4 条", "n=" + n0);
+  chk(badge() === "4", "页签徽标 = 4", badge());
+  chk(!maskOpen(), "未点击时弹窗不打开");
+
+  /* ── 2. 点行 → 居中弹窗 ── */
+  rows()[0].click();
+  const opened = await waitFor(() => maskOpen() && D().querySelectorAll("#apForm .apf").length > 0, 12000);
+  chk(opened, "点列表行打开审批详情");
+  /* 量几何处先停掉入场动画：无头 Chrome 的虚拟时间不会推进 CSS 动画，
+     不停掉量到的永远是第一帧 scale(.985)；真实浏览器 180ms 后自然归位 */
+  const st = D().createElement("style");
+  st.textContent = ".apmask,.apwin{animation:none!important}";
+  D().head.appendChild(st);
+  await sleep(200);
+
+  const cs = W().getComputedStyle(mask());
+  chk(/rgba?\(/.test(cs.backgroundColor) && !/,\s*1\)$/.test(cs.backgroundColor) && cs.backgroundColor !== "rgb(255, 255, 255)",
+    "遮罩是半透明暗色（不再是整页白浮层）", cs.backgroundColor);
+  const win = D().querySelector(".apwin").getBoundingClientRect();
+  chk(win.width < W0 && win.height < H0, "弹窗小于视口（四周露出背景页）", win.width + "x" + win.height + " vs " + W0 + "x" + H0);
+  chk(Math.abs(win.left + win.width / 2 - W0 / 2) < 6, "弹窗水平居中", "left=" + Math.round(win.left));
+  chk(Math.abs(win.top + win.height / 2 - H0 / 2) < 6, "弹窗垂直居中",
+    "top=" + Math.round(win.top) + " h=" + Math.round(win.height) + " ih=" + W().innerHeight + " H0=" + H0);
+  chk(parseFloat(cs.borderRadius || 0) === 0, "遮罩自身无圆角"); /* 圆角在窗口上 */
+  const wcs = W().getComputedStyle(D().querySelector(".apwin"));
+  chk(parseFloat(wcs.borderRadius) >= 8, "弹窗是圆角卡片", wcs.borderRadius);
+
+  /* ── 3. 弹窗内内容与操作齐全 ── */
+  chk(/CRM商机收资任务审批/.test(txt(D().querySelector("#apFlowName"))), "标题是流程名", txt(D().querySelector("#apFlowName")));
+  chk(!!D().querySelector("#apSub .a-av"), "副栏有申请人头像与发起信息");
+  chk(D().querySelectorAll("#apForm .apf").length >= 10, "左侧是销售提交的表单原文", "n=" + D().querySelectorAll("#apForm .apf").length);
+  chk(D().querySelectorAll("#apFlowList .apfl").length === 3, "右侧审批流 3 节（发起 → 销管审批 → 结束）",
+    "n=" + D().querySelectorAll("#apFlowList .apfl").length);
+  chk(!!D().querySelector("#apFlowList .apfl.doing .avs i"), "销管审批组头像在弹窗里");
+  const btns = ["#apPass", "#apReject", "#apReturn", "#apCancel"].map((s) => txt(D().querySelector(s)));
+  chk(btns.join("/") === "通过/拒绝/退回/取消", "底部操作：通过 / 拒绝 / 退回 / 取消", btns.join("/"));
+  chk(D().body.style.overflow === "hidden", "弹窗期间锁背景滚动", D().body.style.overflow);
+
+  if (SHOT && SHOT_KIND === "dlg") { document.title = "shot ready"; return; }
+
+  /* ── 4. 点遮罩收起，恢复滚动 ── */
+  mask().dispatchEvent(new (W().MouseEvent)("click", { bubbles: true })); /* 点在遮罩本体上 */
+  await sleep(300);
+  chk(!maskOpen(), "点遮罩关闭弹窗");
+  chk(D().body.style.overflow !== "hidden", "关闭后恢复背景滚动", D().body.style.overflow);
+
+  /* ── 5. 重新打开 → ESC 收起 ── */
+  rows()[0].click();
+  await waitFor(() => maskOpen(), 8000);
+  await sleep(300);
+  D().body.dispatchEvent(new (W().KeyboardEvent)("keydown", { key: "Escape", bubbles: true }));
+  await sleep(300);
+  chk(!maskOpen(), "ESC 关闭弹窗");
+
+  /* ── 6. 通过 → 弹窗关闭 + 行消失 + 徽标同步 ── */
+  rows()[0].click();
+  await waitFor(() => maskOpen() && D().querySelectorAll("#apForm .apf").length > 0, 12000);
+  await sleep(300);
+  const firstName = txt(rows()[0].querySelector(".acell:nth-child(2)"));
+  D().querySelector("#apPass").click();
+  await sleep(500);
+  chk(!maskOpen(), "通过后弹窗自动关闭");
+  chk(rows().length === n0 - 1, "该流程从列表消失", "n=" + rows().length);
+  chk(badge() === String(n0 - 1), "页签徽标同步减 1", badge());
+  chk(!rows().some((r) => txt(r).includes(firstName) && txt(r.querySelector(".acell:nth-child(2)")) === firstName && !/没有待审批/.test(txt(r))),
+    "已通过的项目不再出现在列表", firstName);
+  chk(D().body.style.overflow !== "hidden", "通过后背景滚动也恢复了", D().body.style.overflow);
+
+  await sleep(400);
+  const de = D().documentElement;
+  chk(de.scrollWidth <= de.clientWidth + 1, "页面无横向溢出", de.scrollWidth + " vs " + de.clientWidth);
+
+  say("RESULT pass=" + pass + " fail=" + fail);
+  document.title = fail ? "PROBE FAIL " + fail : "PROBE DONE";
+}
+boot().catch((e) => { say("ERR " + (e && e.stack || e)); document.title = "PROBE ERR"; });
+</script>
+</body></html>

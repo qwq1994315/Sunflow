@@ -1,0 +1,22 @@
+# 验收用例 · A 指派（人员选择器字段：quote.claim / survey.assign / survey.accept）
+
+- id: AC-A-01
+  title: 认领报价任务
+  refs: [MOD-03, contracts/pool-claim.schema.json]
+  given: IQ 角色用户在报价池看到可认领条目
+  when: 点击认领
+  then: [认领人成为负责人, 后续 survey.assign 的分配踏勘负责人默认继承该人]
+
+- id: AC-A-02
+  title: 踏勘接单前分配任务状态
+  refs: [MOD-04, domain/state-machine.yaml]
+  given: 报价已认领，分配踏勘任务已生成
+  when: 踏勘负责人尚未接单时查看分配任务
+  then: [分配任务保持未完成状态，由负责人继续跟进]
+
+- id: AC-A-03
+  title: 无池权限角色调用认领接口
+  refs: [MOD-03, domain/permissions.yaml]
+  given: 无该池权限的角色
+  when: 直接调用 crm.pool.claim
+  then: [返回 WS_403，提示「你所在的角色不能认领此类任务」]

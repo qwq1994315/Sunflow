@@ -1,0 +1,28 @@
+# 数值口径（全系统统一，任何 Skill 不得自行定义）
+
+precision:
+  calculation_decimal_places: 6
+  display_decimal_places: 2
+  rounding: 四舍五入
+  rounding_exception: 银行家舍入仅用于财务红线校验（finance.redline）
+
+units:
+  金额: 元
+  容量: MWp
+  面积: m²
+  电价: 元/kWh
+unit_conversion: 换算表集中维护，不在各 Skill 内各写一套
+
+gross_margin:
+  formula: "(收入 - 成本) / 收入"
+  decimal_places: 2
+  negative: 照常展示并标红
+
+redline:
+  skill: finance.redline
+  returns: [pass, warn, block]
+  on_block: 禁止提交
+
+invariants:
+  - 同一组输入连续计算 N 次结果完全一致（无随机性）
+  - 金额展示值与库存储值差额 ≤ 0.01 元

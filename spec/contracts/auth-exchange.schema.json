@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "crm.contracts/auth-exchange",
+  "title": "auth.exchange — BOT 登录态换 CRM 用户上下文",
+  "description": "CRM 不做登录。输入 BOT 会话登录态，输出 CRM 用户上下文。映射不到 crm_user_id 必须拒绝，不允许空角色放行。",
+  "request": {
+    "type": "object",
+    "required": ["bot_token"],
+    "properties": {
+      "bot_token": { "type": "string", "description": "BOT 会话登录态。不得透传给任何下游接口。" }
+    },
+    "additionalProperties": false
+  },
+  "response": {
+    "type": "object",
+    "required": ["crm_user_id", "bot_user_id", "name", "roles", "org_id", "permissions", "expires_at"],
+    "properties": {
+      "crm_user_id": { "type": "string", "description": "CRM 侧用户标识，所有 CRM 接口只认这个" },
+      "bot_user_id": { "type": "string", "description": "BOT 侧标识，仅用于映射与审计关联" },
+      "name": { "type": "string" },
+      "roles": { "type": "array", "items": { "type": "string", "enum": ["ISM","SM","IQ","SST","SOL","PMO","FL","FIN","DES","PM"] }, "minItems": 1, "description": "角色集合（数组，支持多角色）。空数组=未分配角色，前端不得进入队列。" },
+      "org_id": { "type": "string", "description": "组织节点，用于数据权限过滤" },
+      "permissions": { "type": "array", "items": { "type": "string" }, "description": "权限码，如 task.claim / task.submit / task.approve。映射由 CRM 维护，本产品不自建。" },
+      "expires_at": { "type": "integer", "description": "会话过期时间（秒级 Unix timestamp）" }
+    },
+    "additionalProperties": false
+  },
+  "errors": [
+    { "code": "WS_401", "when": "bot_token 过期", "client": "走 BOT 重新登录，保留 project_id+task_key，登录后回原任务" },
+    { "code": "WS_403", "when": "bot_user_id 无映射", "client": "提示「你的 BOT 账号尚未开通 CRM 权限」，不进入队列" }
+  ],
+  "cache": { "side": "bot", "ttl_seconds": 300 },
+  "x-rules": ["roles 为数组，下游按集合判断", "换取结果 BOT 侧缓存 5 分钟", "映射缺失=硬拒绝"]
+}

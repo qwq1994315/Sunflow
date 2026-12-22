@@ -1,0 +1,3045 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CRM · WiseGlow BOT</title>
+<style>
+:root{
+  --brand:#5b5bd6;--brand-deep:#4a4ac2;--brand-soft:#ececfd;
+  --ink:#1b1b22;--t2:#565664;--t3:#8a8a98;
+  --line:#ececf1;--line-2:#e2e2ea;
+  --bg:#f7f7fa;--warn:#b45309;--warn-bg:#fff7ec;--ok:#12855a;
+  --chrome-h:50px;--rail-w:208px;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","HarmonyOS Sans SC","Inter",system-ui,sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{font-family:var(--font);font-size:13px;color:var(--ink);background:#fff;overflow:hidden;-webkit-font-smoothing:antialiased}
+body{display:flex;flex-direction:column}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+a{cursor:pointer;text-decoration:none;color:inherit}
+svg.ic{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:focus-visible{outline:2px solid var(--brand);outline-offset:1px;border-radius:4px}
+
+/* ================= BOT 顶栏（宿主骨架，不属于应用） ================= */
+.chrome{height:var(--chrome-h);flex:none;display:flex;align-items:center;gap:2px;padding:0 14px 0 12px;border-bottom:1px solid var(--line);background:#fff}
+.chrome .cbtn{width:27px;height:27px;border-radius:7px;display:grid;place-items:center;color:var(--t2)}
+.chrome .cbtn:hover{background:#f2f2f6}
+.chrome .cbtn.dis{color:#cfcfda;cursor:default;background:none}
+.chrome .cbtn .ic{width:14px;height:14px}
+.chrome .sep{width:1px;height:18px;background:var(--line-2);margin:0 9px;flex:none}
+.tabsearch{width:376px;height:29px;display:flex;align-items:center;gap:7px;padding:0 10px;border:1px solid var(--line-2);border-radius:8px;color:var(--t3);font-size:12px;margin-left:10px}
+.tabsearch:hover{border-color:#cfcfe0}
+.tabsearch .kbd{margin-left:auto;font-size:10px;color:#b4b4c2;border:1px solid var(--line-2);border-radius:4px;padding:0 4px;line-height:15px}
+.tools{margin-left:auto;display:flex;align-items:center;gap:1px}
+.tools .cbtn{width:28px;height:28px}
+.chip-prev{display:flex;align-items:center;height:21px;padding:0 8px;border-radius:5px;background:#f2e8f8;color:#a25cd6;font-size:10.5px;font-weight:600;letter-spacing:.2px;margin:0 7px}
+.chip-lang{font-size:12px;color:var(--t2);padding:4px 5px;border-radius:6px}
+.chip-lang:hover{background:#f2f2f6}
+.me{display:flex;align-items:center;gap:5px;padding:3px 5px 3px 3px;border-radius:7px}
+.me:hover{background:#f2f2f6}
+.me .av{width:23px;height:23px;border-radius:50%;background:linear-gradient(135deg,#7dd3a8,#3d9e74);display:grid;place-items:center;color:#fff;font-size:8.5px;font-weight:600}
+.me .ic{width:11px;height:11px;color:var(--t3)}
+
+/* ================= BOT 左栏（宿主骨架） ================= */
+.shell{flex:1;min-height:0;display:flex}
+.rail{width:var(--rail-w);flex:none;border-right:1px solid var(--line);background:#fff;display:flex;flex-direction:column;padding:8px 8px 10px;overflow:auto}
+.brand{display:flex;align-items:center;gap:8px;padding:5px 8px 11px}
+.brand .mark{width:21px;height:21px;border-radius:6px;background:linear-gradient(135deg,#6a6af0,#9d5cff);display:grid;place-items:center;color:#fff;font-size:11px;font-weight:700}
+.brand b{font-size:13px;letter-spacing:.2px}
+.brand .sp{flex:1}
+.nav{display:flex;align-items:center;gap:9px;padding:0 9px;height:31px;border-radius:7px;color:var(--t2);font-size:12.5px}
+.nav:hover{background:#f5f5f9}
+.nav.on{background:#f1f1f6;color:var(--ink);font-weight:500}
+.nav.on .ic{color:var(--brand)}
+.nav .num{margin-left:auto;font-size:10.5px;color:var(--t3)}
+.nav .num.hot{background:#e5484d;color:#fff;border-radius:8px;padding:0 5px;line-height:14px;font-weight:600}
+.nav .car{margin-left:auto;color:#c2c2d0;display:grid;place-items:center}
+.nav .car .ic{width:11px;height:11px}
+.nav .dot{margin-left:auto;width:6px;height:6px;border-radius:50%;background:#3d8bfd}
+.rsep{height:1px;background:var(--line);margin:7px 10px}
+.rail .grow{flex:1}
+.ruser{display:flex;align-items:center;gap:8px;padding:7px 9px 2px;border-top:1px solid var(--line)}
+.ruser .av{width:23px;height:23px;border-radius:50%;background:linear-gradient(135deg,#f5b369,#e86a92);display:grid;place-items:center;color:#fff;font-size:8.5px;font-weight:600}
+.ruser .nm{font-size:11.5px;color:var(--t2)}
+
+/* ================= 应用区 ================= */
+.workarea{flex:1;min-height:0;display:flex;overflow:hidden}
+.body{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden;background:#fff}
+
+/* 应用头 */
+.appbar{height:50px;display:flex;align-items:center;gap:10px;padding:0 26px;flex:none;position:relative;z-index:20}
+.app-ico{width:24px;height:24px;border-radius:7px;background:linear-gradient(135deg,var(--brand),#8b5cf6);display:grid;place-items:center;color:#fff;font-size:12px}
+.app-name{font-size:16px;font-weight:600}
+.role-badge{font-size:10.5px;color:var(--brand);background:var(--brand-soft);border-radius:9px;padding:2px 8px;font-weight:600;margin-left:2px}
+/* 2026-11-24 真实数据源角标：local 时隐藏，remote 时绿 / 回落时黄 */
+.src-badge{font-size:10.5px;border-radius:9px;padding:2px 9px;font-weight:600;margin-left:8px;white-space:nowrap}
+.src-badge[hidden]{display:none}
+.src-badge.live{color:#1c7a52;background:#e4f6ec;border:1px solid #bfe6d1}
+.src-badge.warn{color:#9a6a12;background:#fff4d9;border:1px solid #f0dca5}
+.appbar .sp{flex:1}
+.btn{display:inline-flex;align-items:center;gap:5px;height:27px;padding:0 11px;border-radius:7px;font-size:12px;border:1px solid var(--line-2);color:var(--t2);background:#fff;white-space:nowrap}
+.btn:hover{border-color:#cfcfe0;color:var(--ink)}
+.btn.brand{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.brand:hover{background:var(--brand-deep)}
+.btn .ic{width:12px;height:12px}
+
+/* 今日待办 + 快速开始 */
+.duo{display:flex;gap:18px;padding:4px 26px 2px;flex:none}
+.today{flex:1;min-width:0}
+.quick{flex:0 0 348px;min-width:0}
+.sec-h{display:flex;align-items:center;gap:7px;height:20px;margin-bottom:6px}
+.sec-h.pad{padding:0 26px}
+.sec-h .t{font-size:12px;font-weight:600}
+.sec-h .n{font-size:11px;color:var(--t3)}
+.sec-h .a{margin-left:auto;font-size:11px;color:var(--t3);display:inline-flex;align-items:center;gap:2px;cursor:pointer}
+.sec-h .a .ic{width:11px;height:11px}
+.sec-h .a:hover{color:var(--brand)}
+.trow{display:flex;gap:10px}
+/* 今日待办卡片（2026-11-19 精简）：只承载「什么任务 / 归谁 / 什么状态 / 怎么进」四件事。
+   金额、容量、AI 长建议、emoji 全部下沉到「待办任务」表格与项目详情 —— 首页一眼扫完，不堆数字。
+   卡片略增高、padding 与行距放大，让三条信息之间有呼吸感（领导反馈「看得头皮发麻」）。 */
+.tcard{flex:1;min-width:0;height:82px;border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;background:#fff;cursor:pointer;transition:border-color .12s, box-shadow .12s}
+.tcard:hover{border-color:#c9c9f0;box-shadow:0 3px 10px -4px rgba(90,90,200,.18)}
+.tcard.risk{border-left:3px solid #e8a23d}
+.tcard .t1{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;min-width:0}
+.tcard .t1 .tk-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tcard .t1 .where{margin-left:auto;flex:none;font-size:10px;color:var(--warn);background:var(--warn-bg);border-radius:8px;padding:1px 6px;white-space:nowrap}
+.tcard .t1 .where.calm{color:var(--t3);background:#f4f4f8}
+.tcard .t2{font-size:11px;color:var(--t3);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tcard .t3{margin-top:auto;display:flex;align-items:center;gap:6px}
+.tcard .go{margin-left:auto;font-size:11px;color:var(--brand);font-weight:500;display:inline-flex;align-items:center;gap:2px}
+.tcard .go .ic{width:11px;height:11px}
+/* 待接单的待办卡：不能点进表单，只挂「接单 / 拒单」两颗按钮 */
+.tcard.wait{border-left:3px solid #e8a23d;cursor:default}
+.tcard .t1 .where.wait{color:#a9691a;background:#fdf4e4}
+.tacts{margin-left:auto;display:inline-flex;gap:6px}
+.tact{font-size:11px;border-radius:6px;padding:3px 10px;cursor:pointer;border:1px solid var(--line-2);background:#fff;color:var(--t2);white-space:nowrap;font-family:inherit}
+.tact.ok{border-color:#bfe0cd;background:#f1fbf6;color:#1f7a52;font-weight:500}
+.tact.ok:hover{background:#e6f7ee;border-color:#8fd0b2}
+.tact.no{border-color:#f0d3d3;background:#fff;color:#b4453f}
+.tact.no:hover{background:#fdf1f1;border-color:#e7b6b6}
+.quick-box{border:1px solid var(--line);border-radius:9px;background:#fbfbfe;padding:6px;height:74px}
+.qgrid{display:grid;grid-template-columns:1fr 1fr;gap:4px;height:100%}
+.qtool{display:flex;align-items:center;gap:7px;padding:0 8px;border-radius:7px;font-size:11.5px;color:var(--t2)}
+.qtool:hover{background:var(--brand-soft);color:var(--brand)}
+.qtool .qic{width:20px;height:20px;border-radius:5px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;flex:none;font-size:10.5px;line-height:1}
+.qtool .qic .ic{width:11px;height:11px;color:var(--brand)}
+.qtool .qt{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qtool .soon{margin-left:auto;font-size:9px;color:#b8b8c8}
+.pop-item .pi-e{font-size:11px;line-height:1}
+
+/* 领域 Tab（项目管理 / 线索管理）——比筛选条那排小药丸更重：它切的是主叙事，不是筛选 */
+.ptabs{display:flex;align-items:stretch;gap:2px;padding:0 26px;height:42px;flex:none;border-bottom:1px solid var(--line-2);margin-top:2px}
+.ptab{position:relative;display:inline-flex;align-items:center;gap:7px;padding:0 13px;font-size:13.5px;font-weight:500;color:var(--t3);letter-spacing:-.005em;transition:color .12s}
+.ptab .ic{width:15px;height:15px;color:#b9b9c6;transition:color .12s}
+.ptab:hover{color:var(--ink)}
+.ptab:hover .ic{color:var(--t2)}
+.ptab.on{color:var(--ink);font-weight:600}
+.ptab.on .ic{color:var(--brand)}
+.ptab.on::after{content:"";position:absolute;left:11px;right:11px;bottom:-1px;height:2.5px;border-radius:3px 3px 0 0;background:var(--brand)}
+.ptab .n{font-size:11px;font-weight:500;color:var(--t3);background:#f1f1f6;border-radius:9px;padding:1px 7px;line-height:15px}
+.ptab.on .n{color:var(--brand);background:var(--brand-soft)}
+.ptab-hint{margin-left:auto;display:block;line-height:42px;font-size:11.5px;color:var(--t3);min-width:0;padding-left:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pane{flex:1;min-height:0;display:flex;flex-direction:column}
+.pane[hidden]{display:none!important}
+
+/* 阶段卡片 = 「商机管理」Tab 下的一个筛选子项。
+   结构照参考稿：左上阶段名 / 右上商机数（大数字）/ 下面一行状态胶囊（橙「N 待我处理」· 绿「无待处理」）。
+   阶段先后由从左到右的排列表达，不再编号；数字就是商机数，不写「项目 / 商机」量词。 */
+.stages{display:flex;gap:8px;padding:10px 26px;flex:none;overflow-x:auto;scrollbar-width:none}
+/* 作者样式里的 display 会压过 UA 的 [hidden]{display:none}，这里显式兜住（待办任务页签整块隐藏） */
+.stages[hidden]{display:none}
+.stages::-webkit-scrollbar{display:none}
+.stage-card{flex:1 0 132px;min-width:132px;height:64px;border:1px solid var(--line);border-radius:9px;
+  padding:9px 13px 10px;cursor:pointer;background:#fff;display:flex;flex-direction:column;
+  justify-content:space-between;gap:6px;transition:border-color .12s,background .12s}
+.stage-card:hover{border-color:#d9d9ee}
+.stage-card.on{border-color:var(--brand);background:#fafaff}
+.stage-card.on .stage-count{color:var(--brand)}
+.sc-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;min-width:0}
+.stage-name{flex:1;min-width:0;font-size:12px;font-weight:500;color:var(--t2);line-height:1.3;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 商机数：右上角大数字，纯数字不带量词；选中态只换边框与淡底，数字保持深色 */
+.stage-count{flex:none;font-size:16px;font-weight:500;color:var(--t3);line-height:1;margin-top:1px;
+  font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+/* 状态胶囊：有等待 = 暖橙，无等待 = 绿；圆点与文字同色，圆角小、字重 600 */
+.sc-state{display:inline-flex;align-items:center;gap:4px;align-self:flex-start;
+  height:18px;padding:0 7px;border-radius:5px;font-size:9.5px;font-weight:500;line-height:1;
+  font-variant-numeric:tabular-nums;white-space:nowrap}
+.sc-state i{flex:none;width:4px;height:4px;border-radius:50%;background:currentColor}
+.sc-state.wait{background:var(--warn-bg);color:var(--warn)}
+.sc-state.ok{background:#e9f7f0;color:var(--ok)}
+/* 窄屏：整体降一档，保住「意向合同签署」这类长阶段名完整 */
+@media (max-width:1200px){
+  .stage-card{flex:1 0 118px;min-width:118px;height:60px;padding:8px 10px 9px;gap:5px}
+  .stage-name{font-size:11px}
+  .stage-count{font-size:15px}
+  .sc-state{height:17px;padding:0 6px;font-size:9px}
+}
+
+/* 筛选条 */
+.filters{display:flex;align-items:center;gap:8px;padding:0 26px;height:44px;flex:none}
+.fsearch{display:flex;align-items:center;gap:6px;height:27px;padding:0 9px;border:1px solid var(--line-2);border-radius:7px;color:var(--t3);font-size:11.5px;width:210px}
+.fsearch:hover{border-color:#cfcfe0}
+.fsearch .ic{width:12px;height:12px}
+.fsearch input{border:0;outline:0;font:inherit;color:var(--ink);width:100%;background:none}
+.filters .sp{flex:1}
+.chip{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 9px;border:1px solid var(--line-2);border-radius:13px;font-size:11px;color:var(--t2);background:#fff}
+.chip:hover{border-color:#cfcfe0}
+.chip.on-filter{background:var(--brand-soft);border-color:#d7d7f2;color:var(--brand)}
+.chip b{color:var(--warn);font-weight:600}
+
+/* 待办任务页签 · 一人多角色筛选：默认当前角色，可切「全部角色」或某个兼任角色 */
+.role-filter{display:flex;align-items:center;gap:8px;padding:0 26px;min-height:38px;flex:none;
+  border-bottom:1px solid #f2f2f7;overflow-x:auto;overflow-y:hidden}
+.role-filter[hidden]{display:none}
+.rf-t{flex:none;font-size:11px;color:var(--t3);font-weight:600}
+.rf-chips{display:flex;align-items:center;gap:6px;min-width:0}
+.rf-chip{flex:none;height:24px;padding:0 10px;border:1px solid var(--line-2);border-radius:13px;
+  background:#fff;color:var(--t2);font-size:11px;cursor:pointer;white-space:nowrap;font-family:inherit;transition:all .12s}
+.rf-chip:hover{border-color:#cfcfe0;color:var(--brand)}
+.rf-chip.on{background:var(--brand-soft);border-color:#c9c9f0;color:var(--brand);font-weight:600}
+.rf-chip b{font-weight:600;margin-left:4px;color:var(--t3)}
+.rf-chip.on b{color:var(--brand)}
+.rf-hint{margin-left:auto;flex:none;font-size:10.5px;color:var(--t3);white-space:nowrap;padding-left:12px}
+/* 全部角色视图：任务名前的角色标签，标明这条任务归哪个身份办理 */
+.role-tag{display:inline-block;height:15px;line-height:15px;padding:0 5px;margin-right:6px;border-radius:4px;
+  background:#eeecff;color:#5b5bd6;font-size:9.5px;font-weight:600;vertical-align:1px;white-space:nowrap}
+
+/* 项目列表：列口径对齐商机列表
+   2026-11-19：leader 要在列表靠前就看到「容量 / IRR / 项目进度」，
+   所以把这三列紧跟项目名称，其余列保持原相对顺序往后排（共 14 列）。
+   项目名称 / 容量 / IRR / 项目进度 / 客户 / 项目编号 / 地区 / 业务模式 /
+   解决方案类型 / 当前阶段 / 当前任务 / 当前责任人 / 商机状态 / 更新时间 */
+.table-wrap{flex:1;min-height:0;overflow:auto;padding:0 26px;overscroll-behavior-x:contain;
+  --cols-min:1694px;--gut:26px}
+.grid-head,.row{display:grid;grid-template-columns:minmax(190px,1.7fr) 78px 50px 108px 104px 140px 152px 72px 116px 92px 140px 108px 80px 108px;gap:12px;align-items:center;
+  min-width:var(--cols-min)}   /* 十四列的自然宽度：容器再窄就横向滚动，不裁列 */
+.grid-head{position:sticky;top:0;background:#fff;height:34px;font-size:11px;color:var(--t3);border-bottom:1px solid var(--line);z-index:5}
+/* 待办任务页签：另一张表 —— 任务名称 / 所属项目·线索 / AI建议 / 任务状态 / 已用时长。
+   只有 5 列、不横向滚动，所以同时摘掉首列 sticky。 */
+.table-wrap.todo .grid-head,.table-wrap.todo .row{grid-template-columns:minmax(168px,.75fr) minmax(230px,1.1fr) minmax(280px,1.8fr) 100px 84px 148px;min-width:0}
+.table-wrap.todo .grid-head > div:first-child,.table-wrap.todo .row > *:first-child{position:static;z-index:auto}
+.table-wrap.todo .grid-head > div:first-child::before,.table-wrap.todo .row > *:first-child::before,
+.table-wrap.todo .grid-head > div:first-child::after,.table-wrap.todo .row > *:first-child::after{display:none}
+/* 来源小胶囊：六类来源各自一个淡色，文字同色系加深（待办表的来源列已撤，样式暂存备用） */
+.src-tag{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:5px;font-size:11px;font-weight:500;white-space:nowrap}
+/* AI建议列：品牌紫 ✦ 标记 + 灰阶长文案，最多两行（超出省略，全文进 title） */
+.ai-cell{min-width:0;font-size:12px;line-height:1.42;color:var(--t2);overflow:hidden;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.ai-cell .ai-m{color:var(--brand);font-size:11px;font-weight:600;margin-right:5px}
+.src-RTB{background:#eef4ff;color:#2f6bdd}
+.src-绿地{background:#e9f7ef;color:#2e9e6b}
+.src-联合开发{background:#f3efff;color:#7a5af5}
+.src-CRM{background:#fdf0e5;color:#c26a1b}
+.src-项目建设{background:#e8f6f8;color:#1f8a9e}
+.src-公共项目{background:#f2f2f6;color:#6a6a78}
+/* 所属项目/线索：名称前的迷你类型标 */
+.ttype{display:inline-block;flex:none;height:16px;line-height:16px;padding:0 5px;border-radius:4px;font-size:9.5px;margin-right:6px;vertical-align:1px}
+.ttype-lead{background:#eceaff;color:#5b5bd6}
+.ttype-proj{background:#f2f2f6;color:#8a8a98}
+/* 任务状态：处理中（蓝点） */
+.status.doing{color:#2f6bdd}
+.status.doing i{background:#2f6bdd}
+/* 已用时长：≥3 天转警示橙 */
+.dur-cell{font-size:12px;color:var(--t2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.dur-cell.hot{color:var(--warn);font-weight:500}
+
+/* 任务认领/分配池：同一套表格语言（sticky 表头 / 行悬停 / 首列钉住），列换成池子要的 8 列：
+   项目名称 / 类型 / 申请类型 / 销售经理 / 进池时间 / 已用时长 / 报价员（踏勘技术员） / 操作。
+   池子是「认领」而不是「办理」，所以行不可点、只有右侧那颗「认领」是动作。 */
+.pool-bar{display:flex;align-items:center;gap:8px;padding:0 26px;height:44px;flex:none}
+.pool-bar .sp{flex:1}
+.pool-bar .fsearch{width:212px}
+.pool-note{font-size:11.5px;color:var(--t3);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.psel{height:27px;padding:0 24px 0 9px;border:1px solid var(--line-2);border-radius:7px;background-color:#fff;
+  color:var(--t2);font:inherit;font-size:11.5px;appearance:none;-webkit-appearance:none;cursor:pointer;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'><path d='M2 4l3 3 3-3' fill='none' stroke='%238a8a98' stroke-width='1.2' stroke-linecap='round'/></svg>");
+  background-repeat:no-repeat;background-position:right 7px center}
+.psel:hover{border-color:#cfcfe0}
+/* 列宽用 fr 而不是定宽：窄屏（1080）也要把「认领」这颗动作留在可视区内，
+   不能像 13 列项目表那样靠横向滚动 —— 池子只有 8 列，滚一下才看见操作就别扭了。 */
+.table-wrap.pool .grid-head,.table-wrap.pool .row{
+  grid-template-columns:minmax(148px,1.7fr) 54px minmax(128px,1.1fr) minmax(90px,.9fr) 96px 62px 70px 48px 22px;
+  gap:9px;min-width:0}
+/* 更窄时先摘掉右侧那颗「列配置」齿轮（演示占位，不承载功能） */
+@media (max-width:1150px){
+  .table-wrap.pool .grid-head > div:last-child,.table-wrap.pool .row > *:last-child{display:none}
+  .table-wrap.pool .grid-head,.table-wrap.pool .row{
+    grid-template-columns:minmax(136px,1.6fr) 50px minmax(122px,1.1fr) minmax(84px,.9fr) 92px 60px 66px 46px}
+}
+.table-wrap.pool .row{height:48px;cursor:default}
+.table-wrap.pool .row:hover{background:#fafafe}
+.ptype{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:4px;
+  background:#f0edff;color:#6b4ef0;font-size:10.5px;font-weight:500;white-space:nowrap}
+.papply{font-size:11.5px;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pav{display:flex;align-items:center;gap:6px;min-width:0}
+.pav i{width:18px;height:18px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font-size:9px;font-weight:600}
+.pav span{font-size:11.5px;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pun{font-size:11.5px;color:#b7b7c4}
+.pclaim{font-size:12px;font-weight:500;color:var(--brand);background:none;border:0;padding:0;cursor:pointer;font-family:inherit}
+.pclaim:hover{text-decoration:underline}
+.pclaim:disabled{color:#b7b7c4;cursor:default;text-decoration:none}
+.pgeo{display:grid;place-items:center;color:#c8c8d4;cursor:pointer}
+.pgeo:hover{color:var(--t2)}
+.pgeo .ic{width:13px;height:13px}
+/* 认领成功后闪一下「待办任务」页签：新的待办在那儿，不在当前池子页 */
+.ptab.hit{animation:tabHit .9s ease-out 2}
+@keyframes tabHit{0%,100%{background:transparent}30%{background:var(--brand-soft)}}
+.row{height:52px;border-bottom:1px solid #f4f4f8;cursor:pointer}
+.row:hover{background:#fafafe}
+.row.live-row{background:#fbfbff}
+.row.live-row:hover{background:#f7f7ff}
+/* 首列「项目名称」钉在左边：横向滚动时还剩一个身份锚点。
+   两个伪元素给钉住的列补「出血」——左补容器内边距（--gut）、右补列间距（12px），
+   否则滚过去的列会在缝里露出半截数字；右侧那道极轻的投影当分隔线。 */
+.grid-head > div:first-child,.row > *:first-child{position:sticky;left:0;z-index:2;align-self:stretch;background:#fff}
+.grid-head > div:first-child{display:flex;align-items:center;z-index:6}
+.row > *:first-child{display:flex;flex-direction:column;justify-content:center}
+.grid-head > div:first-child::before,.row > *:first-child::before,
+.grid-head > div:first-child::after,.row > *:first-child::after{content:"";position:absolute;top:0;height:100%;background:inherit}
+.grid-head > div:first-child::before,.row > *:first-child::before{left:calc(-1 * var(--gut));width:var(--gut)}
+.grid-head > div:first-child::after,.row > *:first-child::after{right:-12px;width:12px;
+  box-shadow:10px 0 10px -10px rgba(24,24,54,.18)}
+.row:hover > *:first-child{background:#fafafe}
+.row.live-row > *:first-child{background:#fbfbff}
+.row.live-row:hover > *:first-child{background:#f7f7ff}
+/* 横向滚动条常显（macOS 的覆盖式滚动条默认不常显，表格一被压窄就没人知道右边还有列） */
+.table-wrap::-webkit-scrollbar{height:9px;width:9px}
+.table-wrap::-webkit-scrollbar-thumb{background:#dcdce6;border-radius:6px;border:2px solid #fff}
+.table-wrap::-webkit-scrollbar-thumb:hover{background:#c9c9d8}
+.table-wrap::-webkit-scrollbar-track{background:transparent}
+.cell{min-width:0}
+.proj-name{display:flex;align-items:center;gap:5px;min-width:0;font-size:12.5px;font-weight:500}
+.proj-name .pn-t{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.proj-name .live-tag{flex:none;display:inline-block;font-size:9px;color:#fff;background:var(--brand);border-radius:3px;padding:0 4px;line-height:14px;font-weight:600}
+.proj-sub{font-size:10.5px;color:var(--t3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stage-cell .st{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stage-cell .bar{height:3px;background:#f0f0f5;border-radius:2px;margin-top:5px;overflow:hidden}
+.stage-cell .bar i{display:block;height:100%;background:var(--brand)}
+.stage-cell .bar-sub{font-size:9.5px;color:var(--t3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.task-cell .tk{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.task-cell .tk-sub{font-size:10px;color:var(--t3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.owner-cell{font-size:11.5px;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.amt-cell{font-size:11.5px;font-weight:500;text-align:right}
+.upd-cell{font-size:10.5px;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.upd-cell .u2{font-size:9.5px;color:#b6b6c4;margin-top:1px}
+/* 新增列：客户 / 地区 / 业务模式 / 解决方案类型 / 容量 / IRR */
+.cust-cell,.region-cell{font-size:11.5px;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.biz-tag{font-size:11px;color:#c0703c;white-space:nowrap}
+.sol-cell{font-size:11.5px;color:#5b5bd6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cap-cell{font-size:11.5px;color:var(--t2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.irr-cell{font-size:11.5px;color:var(--t3);white-space:nowrap;font-variant-numeric:tabular-nums}
+/* 项目进度：SOP 已办结节点占比，靠前展示给 leader 一眼看清推到哪一步 */
+.prog-cell{display:flex;align-items:center;gap:6px;min-width:0}
+.prog-bar{flex:1;min-width:32px;height:5px;border-radius:3px;background:#eeeef4;overflow:hidden}
+.prog-bar i{display:block;height:100%;background:var(--brand);border-radius:3px}
+.prog-cell span{font-size:10.5px;color:var(--t2);font-variant-numeric:tabular-nums;flex:none}
+.prog-cell.done .prog-bar i{background:#2e9e6b}
+/* 新增列 */
+.code-cell{font-size:10px;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.owner2{display:flex;align-items:center;gap:5px;min-width:0}
+.owner2 .av{width:18px;height:18px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font-size:9px;font-weight:600;background:linear-gradient(135deg,#a78bfa,#7c5cf0)}
+.owner2 .nm{font-size:11.5px;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fu{display:inline-flex;align-items:center;gap:3px;font-size:10.5px;color:var(--t2)}
+.fu .ic{width:12px;height:12px;color:var(--t3)}
+.visit{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.visit .ic{width:12px;height:12px;color:var(--t3);flex:none}
+.visit.empty{width:22px;height:22px;border:1px dashed #dcdce6;border-radius:6px;justify-content:center;color:#c4c4d2}
+.visit.empty .ic{width:11px;height:11px;color:#c9c9d6}
+.addr-cell{font-size:11px;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--t2);white-space:nowrap}
+.status i{width:6px;height:6px;border-radius:50%;background:var(--ok);flex:none}
+.status.idle{color:#a9691a}
+.status.idle i{background:#e9a23b}
+/* 待接单：橙色，与「处理中」的蓝色明确区分 */
+.status.wait{color:#a9691a}
+.status.wait i{background:#e9a23b}
+.act-cell{display:flex;align-items:center;gap:6px}
+.row-go{font-size:11.5px;color:var(--brand);font-weight:500;display:inline-flex;align-items:center;gap:2px;cursor:pointer}
+.row-go .ic{width:11px;height:11px}
+/* 拒单原因弹窗 */
+.rjhint{font-size:12px;color:var(--t3);line-height:1.6;margin-bottom:10px}
+.rjfield textarea{width:100%;border:1px solid var(--line-2);border-radius:8px;padding:9px 11px;font:inherit;font-size:12.5px;color:var(--t1);resize:vertical;outline:none}
+.rjfield textarea:focus{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand-soft)}
+.status.done{color:var(--t3)}
+.status.done i{background:#c8c8d4}
+.wm-tag{flex:none;display:inline-block;font-size:9.5px;color:var(--warn);background:var(--warn-bg);border-radius:8px;padding:0 6px;line-height:15px;font-weight:600}
+.pager{height:38px;flex:none;display:flex;align-items:center;gap:9px;padding:0 26px;font-size:11px;color:var(--t3)}
+.pg{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-size:11px;color:var(--t2)}
+.pg:hover{background:#f2f2f6}
+.pg.on{background:var(--brand);color:#fff}
+.pager .sp{flex:1}
+
+@keyframes hitpulse{0%{background:#fff5e6}70%{background:#fff5e6}100%{background:transparent}}
+.row.hit{animation:hitpulse 1.8s ease-out}
+
+/* ================= 协作栏（chat 与主区联动） ================= */
+.copilot{flex:0 0 0;width:0;min-width:0;background:#fcfcfe;border-left:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden;transition:flex-basis .24s cubic-bezier(.3,.8,.4,1),width .24s cubic-bezier(.3,.8,.4,1)}
+.copilot.show{flex:0 0 344px;width:344px}
+.cp-h{height:46px;flex:none;display:flex;align-items:center;gap:8px;padding:0 12px 0 14px;border-bottom:1px solid var(--line)}
+.cp-name{font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:6px}
+.cp-name .ic{width:13px;height:13px;color:var(--brand)}
+.cp-h .sp{flex:1}
+.cp-scope{flex:none;padding:7px 14px;font-size:11px;color:var(--t3);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:6px}
+.cp-scope b{color:var(--t2);font-weight:500}
+.cp-live{margin-left:auto;font-size:10px;color:var(--ok);display:flex;align-items:center;gap:4px}
+.cp-live::before{content:"";width:5px;height:5px;border-radius:50%;background:#22a06b}
+.cp-body{flex:1;min-height:0;overflow:auto;padding:14px}
+.cp-msg{margin-bottom:14px;display:flex;gap:8px}
+.cp-msg.user{justify-content:flex-end}
+.cp-msg .mk{width:20px;height:20px;border-radius:6px;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center;flex:none}
+.cp-msg .mk .ic{width:11px;height:11px}
+.cp-msg .bub{font-size:12px;line-height:1.6}
+.cp-msg.user .bub{background:#f2f2f8;padding:6px 10px;border-radius:8px;max-width:86%}
+.cp-msg > div{min-width:0}
+.acts{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.act{font-size:11.5px;color:var(--t2);border:1px solid var(--line-2);background:#fff;border-radius:13px;padding:4px 9px;cursor:pointer;white-space:nowrap}
+.act:hover{border-color:var(--brand);color:var(--brand);background:var(--brand-soft)}
+.cp-card{border:1px solid var(--line);border-radius:8px;padding:9px 10px;margin-top:8px;background:#fff}
+.cp-card .ct{font-size:11.5px;font-weight:500;display:flex;align-items:center;gap:5px}
+.cp-card .ct .ic{width:11px;height:11px;color:var(--ok)}
+.cp-card .cs{font-size:11px;color:var(--t3);margin-top:3px}
+.cp-card .ca{font-size:11.5px;color:var(--brand);margin-top:6px;cursor:pointer;display:inline-block}
+.cp-foot{flex:none;border-top:1px solid var(--line);padding:10px 12px 9px;background:#fff}
+.cp-input{display:flex;align-items:center;gap:7px;border:1px solid var(--line-2);border-radius:8px;padding:7px 8px 7px 10px}
+.cp-input .ph{flex:1;font-size:12px;color:var(--t3)}
+.cp-input input{flex:1;border:0;outline:0;font:inherit;font-size:12px;background:none;color:var(--ink)}
+.cp-input .send{width:22px;height:22px;border-radius:5px;background:var(--brand);color:#fff;display:grid;place-items:center;flex:none;cursor:pointer}
+.cp-input .send .ic{width:11px;height:11px}
+.cp-hint{font-size:10px;color:#b8b8c6;margin:6px 2px 0}
+
+/* 协作态：主区让出宽度给对话，列表**不裁列**——保持 10 列自然宽度，横向滚动 */
+body.chat-open .table-wrap{padding:0 20px;--gut:20px}
+body.chat-open .quick{display:none}
+body.chat-open .stage-card{flex:1 0 104px;min-width:104px;height:58px;padding:7px 9px 8px;gap:4px}
+body.chat-open .stage-name{font-size:10px}
+body.chat-open .stage-count{font-size:14px}
+body.chat-open .sc-state{height:16px;padding:0 5px;font-size:8.5px}
+
+/* 快速开始弹层 */
+.pop{position:absolute;top:46px;right:26px;width:400px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 14px 38px -10px rgba(30,30,60,.2);padding:14px;opacity:0;transform:translateY(-4px);pointer-events:none;transition:opacity .15s,transform .15s;z-index:40}
+.pop.show{opacity:1;transform:none;pointer-events:auto}
+.pop-t{font-size:10.5px;color:var(--t3);margin:2px 2px 7px;letter-spacing:.3px}
+.pop-t:not(:first-child){margin-top:12px}
+.pop-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.pop-item{border:1px solid var(--line);border-radius:8px;padding:8px 10px;cursor:pointer}
+.pop-item:hover{border-color:#c9c9f0;background:#fbfbfe}
+.pop-item .pi-t{font-size:11.5px;font-weight:500;display:flex;align-items:center;gap:6px}
+.pop-item .pi-t .ic{width:12px;height:12px;color:var(--brand)}
+.pop-item .pi-s{font-size:10px;color:var(--t3);margin-top:3px;line-height:1.45}
+.pop-links{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px}
+.pop-link{display:flex;align-items:center;gap:6px;padding:6px 7px;border-radius:6px;font-size:11px;color:var(--t2)}
+.pop-link:hover{background:#f5f5f9;color:var(--brand)}
+.pop-link .ic{width:12px;height:12px;color:var(--t3)}
+.pop-link:hover .ic{color:var(--brand)}
+
+/* 角色切换 */
+.role-menu{position:absolute;top:46px;left:120px;min-width:200px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 14px 38px -10px rgba(30,30,60,.2);padding:6px;opacity:0;transform:translateY(-4px);pointer-events:none;transition:opacity .15s,transform .15s;z-index:40}
+.role-menu.show{opacity:1;transform:none;pointer-events:auto}
+.role-menu a{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:7px;font-size:12px;color:var(--t2)}
+.role-menu a:hover{background:#f5f5f9;color:var(--ink)}
+.role-menu a.on{background:var(--brand-soft);color:var(--brand);font-weight:500}
+.role-menu .rk{font-size:10px;color:var(--t3);margin-left:auto;text-transform:uppercase}
+
+/* 新建下拉（线索 / 商机）：与角色菜单同一套白卡、圆角、阴影，只是贴着按钮右下 */
+.newwrap{position:relative;display:flex;align-items:center}
+.newwrap .nw-chev{width:12px;height:12px;margin-left:-2px;opacity:.65;transition:transform .15s}
+.newwrap.open .nw-chev{transform:rotate(180deg)}
+.newmenu{position:absolute;top:calc(100% + 6px);right:0;width:268px;background:#fff;border:1px solid var(--line);
+  border-radius:10px;box-shadow:0 14px 38px -10px rgba(30,30,60,.2);padding:6px;
+  opacity:0;transform:translateY(-4px);pointer-events:none;transition:opacity .15s,transform .15s;z-index:40}
+.newmenu.show{opacity:1;transform:none;pointer-events:auto}
+.newmenu a{display:flex;align-items:flex-start;gap:10px;padding:9px 10px;border-radius:7px;cursor:pointer;color:var(--t2)}
+.newmenu a:hover{background:#f5f5f9}
+.newmenu a:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
+.newmenu .nm-ic{font-size:15px;line-height:1.2;flex:none;margin-top:1px}
+.newmenu b{display:block;font-size:12.5px;font-weight:600;color:var(--ink)}
+.newmenu i{display:block;font-size:11px;color:var(--t3);font-style:normal;margin-top:2px;line-height:1.5}
+
+/* ================= 线索管理：二级页签 + 线索表 =================
+   16 个数据列 + 勾选 + 操作 ≈ 1900px，工作区放不下就横向滚动（与项目表同一套做法）：
+   表头 sticky 顶部、勾选列 sticky 左侧，横滚时至少还能对上「这是哪一行」。 */
+/* 二级页签 ≠ 一级页签的兄弟：一级是「带图标 + 下划线」的导航（切主叙事），
+   这里刻意换成灰色轨道里的白色药丸（切当前列表的范围），并且不画下划线、字号小 1.5px。
+   两种语言同时出现，从属关系一眼可辨。 */
+.ltabs{position:relative;display:flex;align-items:center;gap:8px;padding:0 26px;height:46px;flex:none;border-bottom:1px solid #f4f4f8}
+.lseg{display:inline-flex;align-items:center;gap:2px;height:30px;padding:2px;border-radius:9px;background:#f4f4f8;flex:none}
+.ltab{position:relative;display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 11px;border-radius:7px;
+  font-size:12px;font-weight:500;color:var(--t2);background:none;transition:background .14s,color .14s,box-shadow .14s}
+.ltab:hover{color:var(--ink);background:rgba(255,255,255,.72)}
+.ltab.on{color:var(--brand);font-weight:600;background:#fff;
+  box-shadow:0 1px 2px rgba(24,24,54,.10),0 0 0 1px rgba(24,24,54,.045)}
+.ltab .n{font-size:10px;font-weight:500;color:var(--t3);background:#ececf3;border-radius:8px;padding:0 5px;line-height:15px;transition:background .14s,color .14s}
+.ltab:hover .n{background:#e4e4ee}
+.ltab.on .n{color:var(--brand);background:var(--brand-soft)}
+.ltab-add{width:26px;height:26px;margin-left:1px;border-radius:7px;display:grid;place-items:center;color:var(--t3);font-size:14px;line-height:1;transition:background .12s,color .12s}
+.ltab-add:hover{background:#f2f2f6;color:var(--brand)}
+.ltabs .sp{flex:1}
+.ltabs .fsearch{width:238px;height:28px;font-size:11px}
+.ltabs .btn{height:28px}
+.ltabs .btn.on{background:var(--brand-soft);border-color:#d7d7f2;color:var(--brand)}
+
+.lwrap{flex:1;min-height:0;overflow:auto;padding:0 26px 6px;overscroll-behavior-x:contain;--gut:26px}
+.ltabl{width:max-content;min-width:100%}
+.lhead,.lrow{display:grid;grid-template-columns:var(--lgrid);align-items:center}
+.lhead{position:sticky;top:0;z-index:5;height:34px;background:#fff;border-bottom:1px solid var(--line);font-size:11px;color:var(--t3)}
+.lhead>div,.lrow>div{min-width:0;padding-right:10px}
+.lrow{height:46px;border-bottom:1px solid #f4f4f8;font-size:11.5px;color:var(--t2);cursor:pointer}
+.lrow:hover{background:#fafafe}
+.lrow.pick{background:#f7f7ff}
+/* 勾选列钉左：左补 --gut 出血、右侧一道极轻投影当分隔线（滚过去的列不会在缝里露半截） */
+.lhead>*:first-child,.lrow>*:first-child{position:sticky;left:0;z-index:2;align-self:stretch;display:flex;align-items:center;padding:0 0 0 1px;background:#fff}
+.lhead>*:first-child{z-index:6}
+.lhead>*:first-child::before,.lrow>*:first-child::before{content:"";position:absolute;top:0;left:calc(-1 * var(--gut));width:var(--gut);height:100%;background:inherit}
+.lhead>*:first-child::after,.lrow>*:first-child::after{content:"";position:absolute;top:0;right:-1px;width:1px;height:100%;background:var(--line);box-shadow:7px 0 9px -7px rgba(24,24,54,.22)}
+.lrow:hover>*:first-child{background:#fafafe}
+.lrow.pick>*:first-child{background:#f7f7ff;box-shadow:inset 2px 0 0 var(--brand)}
+.lwrap::-webkit-scrollbar{height:9px;width:9px}
+.lwrap::-webkit-scrollbar-thumb{background:#dcdce6;border-radius:6px;border:2px solid #fff}
+.lwrap::-webkit-scrollbar-thumb:hover{background:#c9c9d8}
+.lwrap::-webkit-scrollbar-track{background:transparent}
+
+.lchk{width:13px;height:13px;border:1px solid #d3d3de;border-radius:3.5px;background:#fff;display:grid;place-items:center;cursor:pointer;flex:none;transition:background .12s,border-color .12s}
+.lchk:hover{border-color:#b9b9cd}
+.lchk.on{background:var(--brand);border-color:var(--brand)}
+.lchk.on::after{content:"";width:7px;height:4px;border-left:1.7px solid #fff;border-bottom:1.7px solid #fff;transform:rotate(-45deg) translate(1px,-1px)}
+/* 已转化的线索不可勾选：格子留白、光标提示禁用 */
+.lchk.dis{background:#f6f6fa;border-color:#e9e9f1;cursor:not-allowed}
+.lchk.dis:hover{border-color:#e9e9f1}
+.lhead .lchk{background:inherit}
+.lhead .lchk.on{background:var(--brand)}
+
+.lcode{font-size:10.5px;color:var(--t2);font-variant-numeric:tabular-nums;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lname{font-size:12px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ldash{color:#c2c2d0}
+.ltel{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ltel .ic{width:11px;height:11px;color:#c2c2d0;flex:none}
+.ltel.hot{color:var(--brand)}
+.ltel.hot .ic{color:#8b8cf0}
+.ltxt{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ldate{font-size:10.5px;color:var(--t2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.lidle{font-size:11px;color:var(--t2);font-variant-numeric:tabular-nums}
+.lidle.warn{color:#cf6a2e;font-weight:600}
+/* 线索关键指标：容量 / 预估 IRR / 跟进进度（前置到名称之后） */
+.lcap{font-size:11.5px;color:var(--t2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.lirr{font-size:11.5px;color:var(--t2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.lirr i{font-style:normal;font-size:9px;color:var(--t3);background:#f4f4f8;border-radius:3px;padding:0 3px;margin-left:4px}
+.lprog{display:inline-flex;align-items:center;gap:5px;min-width:0;width:100%}
+.lp-bar{flex:1;min-width:26px;height:5px;border-radius:3px;background:#eeeef4;overflow:hidden}
+.lp-bar i{display:block;height:100%;background:var(--brand);border-radius:3px}
+.lprog em{font-style:normal;font-size:10px;color:var(--t2);flex:none}
+.lprog.done .lp-bar i{background:#2e9e6b}
+.lprog.off .lp-bar i{background:#c4c4d2}
+
+.lp{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:4px;font-size:10.5px;line-height:1;white-space:nowrap;font-weight:500}
+.lp-al{background:#f4f4f8;color:var(--t3)}
+.lp-al.warn{background:#fff1e8;color:#c96428}
+.lp-al.info{background:#f1ecff;color:#7c5cf0}
+.lp-src{background:#f4f4f8;color:var(--t2)}
+.lp-src.ch{background:#f4f4f8;color:var(--t2)}
+.lp-src.local{background:#f4f4f8;color:var(--t2)}
+.lp-st{background:#f2f2f7;color:var(--t2)}
+.lp-st.done{background:#f1ecff;color:#7c5cf0}
+.lp-st.off{background:#f4f4f8;color:#9a9aab}
+.lp-st.free{background:#fff7ec;color:#b45309}
+.lp-g{background:#f4f4f8;color:#8a8a98}
+.lp-g.wait{background:#fff7ec;color:#b45309}
+
+.lown{display:flex;align-items:center;gap:6px;min-width:0}
+.lown .av{width:17px;height:17px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font-size:8.5px;font-weight:600}
+.lown .nm{font-size:11px;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lhead .lsort{display:inline-flex;align-items:center;gap:3px;cursor:pointer;user-select:none;color:inherit}
+.lhead .lsort:hover{color:var(--t2)}
+.lhead .lsort .car{font-size:8px;color:#c6c6d4;line-height:1}
+.lhead .lsort.on{color:var(--ink)}
+.lhead .lsort.on .car{color:var(--brand)}
+.lrow>div:last-child{padding-right:0;display:flex;justify-content:flex-end}
+.lmore{width:24px;height:24px;border-radius:6px;display:grid;place-items:center;color:var(--t3);font-size:13px;font-weight:700;line-height:1;letter-spacing:1px}
+.lmore:hover{background:#f1f1f6;color:var(--ink)}
+
+.lpager{gap:8px}
+.lpager select{height:24px;border:1px solid var(--line-2);border-radius:6px;font:inherit;font-size:11px;color:var(--t2);background:#fff;padding:0 3px;outline:none}
+.lpager .pg.dis{color:#d2d2de;cursor:default}
+.lpager .pg.dis:hover{background:none}
+.lnums{display:flex;align-items:center;gap:2px}
+.ljump{width:38px;height:24px;border:1px solid var(--line-2);border-radius:6px;font:inherit;font-size:11px;text-align:center;color:var(--ink);outline:none}
+.ljump:focus{border-color:var(--brand)}
+.lselhint{color:var(--brand);font-size:11px}
+
+/* 批量操作条：勾选后浮在表格底部中央的白色工具条
+   1) 绝对定位 → 不参与文档流，出现/消失不会把表格顶得上下跳
+   2) 进场 14px 上浮 + 轻微缩放，退场反向收掉，都由 syncBulk() 控制
+   3) 出现时给 .lwrap 补底部留白，滚到底也不会被条子压住最后一行 */
+#paneLead{position:relative}
+#paneLead .lwrap{transition:padding-bottom .2s cubic-bezier(.3,.8,.4,1)}
+#paneLead.has-bulk .lwrap{padding-bottom:80px}
+.lbulk{position:absolute;left:50%;bottom:52px;z-index:30;display:flex;align-items:center;gap:1px;
+  width:max-content;max-width:calc(100% - 56px);height:50px;padding:0 9px 0 14px;
+  border:1px solid #d8d8e6;border-radius:14px;background:#fff;
+  box-shadow:0 12px 26px -6px rgba(20,20,48,.26),0 2px 6px -2px rgba(20,20,48,.12);
+  transform:translate(-50%,0);animation:bulkIn .28s cubic-bezier(.16,1,.3,1)}
+.lbulk[hidden]{display:none}
+.lbulk.out{animation:bulkOut .15s ease forwards}
+@keyframes bulkIn{from{opacity:0;transform:translate(-50%,14px) scale(.955)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+@keyframes bulkOut{to{opacity:0;transform:translate(-50%,9px) scale(.98)}}
+.lb-n{display:inline-flex;align-items:center;gap:6px;padding:0 4px 0 1px;font-size:13px;color:var(--t2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.lb-n .lb-ck{width:19px;height:19px;border-radius:50%;background:var(--brand);display:grid;place-items:center;flex:none;box-shadow:0 3px 8px -3px rgba(91,91,214,.75)}
+.lb-n .lb-ck .ic{width:11px;height:11px;color:#fff;stroke-width:2.1}
+.lb-n b{display:inline-block;font-weight:600;color:var(--ink);min-width:12px;text-align:center}
+.lb-n b.lb-bump{animation:lbBump .24s cubic-bezier(.16,1,.3,1)}
+@keyframes lbBump{0%{transform:translateY(-4px) scale(1.2);color:var(--brand)}100%{transform:none}}
+.lb-sep{width:1px;height:20px;background:var(--line-2);margin:0 9px;flex:none}
+/* 三个操作收在一条浅灰胶囊里：常态像一段内嵌工具栏，悬停时被点的那一颗浮白 */
+.lb-grp{display:flex;align-items:center;gap:1px;padding:3px;border-radius:10px;background:#f5f5fa}
+.lb-act{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 10px;border-radius:7px;font-size:12.5px;color:var(--t2);white-space:nowrap;transition:background .14s,color .14s,box-shadow .14s}
+.lb-act .ic{width:14px;height:14px;color:#9ea0b4;transition:color .14s}
+.lb-act:hover{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(20,20,48,.12)}
+.lb-act:hover .ic{color:var(--brand)}
+.lb-act:active{background:#fff;box-shadow:none}
+.lb-act[data-bulk="recycle"]:hover{color:#c23b3f}
+.lb-act[data-bulk="recycle"]:hover .ic{color:#d15457}
+.lb-x{width:26px;height:26px;margin-left:3px;border-radius:7px;display:grid;place-items:center;color:#b6b6c4;transition:background .13s,color .13s}
+.lb-x .ic{width:12px;height:12px}
+.lb-x:hover{background:#f2f2f6;color:var(--ink)}
+
+/* 筛选 / 列配置 弹层 */
+.lpop{position:absolute;top:46px;right:26px;width:306px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 16px 40px -12px rgba(30,30,60,.22);padding:12px;z-index:45;display:none}
+.lpop.show{display:block}
+.lpop-t{font-size:10.5px;color:var(--t3);letter-spacing:.3px;margin-bottom:7px}
+.lpop-t:not(:first-child){margin-top:12px}
+.lpop-g{display:flex;flex-wrap:wrap;gap:5px}
+.lpop-c{font-size:11px;color:var(--t2);border:1px solid var(--line-2);background:#fff;border-radius:12px;padding:3px 9px;white-space:nowrap}
+.lpop-c:hover{border-color:#cfcfe0}
+.lpop-c.on{background:var(--brand-soft);border-color:#d7d7f2;color:var(--brand);font-weight:500}
+.lpop-f{display:flex;align-items:center;gap:10px;margin-top:13px;padding-top:10px;border-top:1px solid var(--line)}
+.lpop-f .a{font-size:11.5px;color:var(--t3);cursor:pointer}
+.lpop-f .a:hover{color:var(--brand)}
+.lpop-f .sp{flex:1}
+.lpop-f .btn{height:26px}
+.lcols{display:grid;grid-template-columns:1fr 1fr;gap:1px 8px;max-height:272px;overflow:auto}
+.lcol{display:flex;align-items:center;gap:6px;padding:4px 5px;border-radius:5px;font-size:11.5px;color:var(--t2);cursor:pointer}
+.lcol:hover{background:#f6f6fa}
+.lcol .lchk{width:12px;height:12px}
+.lcol .lchk.on::after{width:6px;height:3.4px}
+
+/* 行操作菜单 */
+.lmenu{position:fixed;width:152px;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 14px 32px -10px rgba(30,30,60,.26);padding:4px;z-index:70;display:none}
+.lmenu.show{display:block}
+.lmenu button{display:flex;align-items:center;gap:7px;width:100%;padding:6px 8px;border-radius:5px;font-size:11.5px;color:var(--t2);text-align:left;white-space:nowrap}
+.lmenu button:hover{background:#f4f4f9;color:var(--ink)}
+.lmenu button .ic{width:12px;height:12px;color:var(--t3)}
+
+/* 线索详情抽屉 */
+.ldrawer{position:fixed;top:calc(var(--chrome-h) + 50px);right:0;bottom:0;width:404px;max-width:94vw;background:#fff;border-left:1px solid var(--line);box-shadow:-24px 0 50px -30px rgba(20,20,50,.4);transform:translateX(102%);transition:transform .22s cubic-bezier(.3,.8,.4,1);z-index:80;display:flex;flex-direction:column}
+.ldrawer.show{transform:none}
+.ld-h{padding:14px 16px 12px;border-bottom:1px solid var(--line);display:flex;align-items:flex-start;gap:8px}
+.ld-h .t{font-size:14px;font-weight:600;line-height:1.35;word-break:break-word}
+.ld-h .c{font-size:10.5px;color:var(--t3);margin-top:4px;font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:7px}
+.ld-h .x{margin-left:auto;width:24px;height:24px;border-radius:6px;display:grid;place-items:center;color:var(--t3);flex:none}
+.ld-h .x:hover{background:#f2f2f6;color:var(--ink)}
+.ld-body{flex:1;min-height:0;overflow:auto;padding:14px 16px 18px}
+.ld-sec{font-size:10.5px;color:var(--t3);letter-spacing:.3px;margin-bottom:8px}
+.ld-sec:not(:first-child){margin-top:18px}
+.ld-kv{display:grid;grid-template-columns:76px 1fr;gap:8px 10px;font-size:11.5px}
+.ld-kv .k{color:var(--t3)}
+.ld-kv .v{color:var(--t2);min-width:0;overflow-wrap:anywhere}
+.ld-tl{border-left:1px solid var(--line);padding-left:13px;margin-left:4px;display:flex;flex-direction:column;gap:12px}
+.ld-tl .it{position:relative;font-size:11.5px;color:var(--t2);line-height:1.5}
+.ld-tl .it::before{content:"";position:absolute;left:-17px;top:4px;width:7px;height:7px;border-radius:50%;background:#dcdce8;box-shadow:0 0 0 2px #fff}
+.ld-tl .it.on::before{background:var(--brand)}
+.ld-tl .it .d{font-size:10px;color:var(--t3);margin-top:2px}
+.ld-f{padding:12px 16px;border-top:1px solid var(--line);display:flex;gap:8px}
+.ld-f .btn{flex:1;justify-content:center;height:29px}
+
+/* 轻提示 */
+/* 轻提示 */
+/* 通用弹窗（批量动作共用） */
+.mscrim{position:fixed;inset:0;background:rgba(16,16,32,.44);z-index:100;opacity:0;pointer-events:none;transition:opacity .16s}
+.mscrim.show{opacity:1;pointer-events:auto}
+.mdlg{position:fixed;left:50%;top:50%;transform:translate(-50%,-46%);width:var(--mdw,520px);max-width:calc(100vw - 40px);max-height:calc(100vh - 80px);background:#fff;border-radius:12px;box-shadow:0 30px 70px -26px rgba(18,18,50,.55);z-index:101;display:none;flex-direction:column}
+.mdlg.show{display:flex;animation:mdin .16s ease-out}
+@keyframes mdin{from{opacity:0;transform:translate(-50%,-44%)}to{opacity:1;transform:translate(-50%,-46%)}}
+.md-h{display:flex;align-items:center;padding:17px 18px 12px}
+.md-h .t{font-size:15px;font-weight:600;color:var(--ink)}
+.md-h .req{color:#e0355f;margin-left:3px;font-size:12px;line-height:1}
+.md-h .x{margin-left:auto;width:26px;height:26px;border-radius:6px;display:grid;place-items:center;color:var(--t3);flex:none}
+.md-h .x:hover{background:#f3f3f7;color:var(--ink)}
+.md-b{padding:0 18px;overflow:auto;min-height:0}
+.md-f{display:flex;justify-content:flex-end;gap:8px;padding:16px 18px 17px}
+.md-f .btn{height:31px;padding:0 17px;font-size:12.5px}
+.md-msg{font-size:13px;color:var(--t2);line-height:1.75;padding:2px 0 18px}
+.md-ta{display:block;width:100%;height:118px;border:1px solid var(--line-2);border-radius:8px;padding:9px 11px;font:inherit;font-size:12.5px;line-height:1.6;color:var(--ink);resize:vertical;outline:none;background:#fbfbfd}
+.md-ta::placeholder{color:#b2b2c2}
+.md-ta:focus{border-color:var(--brand);background:#fff;box-shadow:0 0 0 3px rgba(91,91,214,.13)}
+.md-ta.err{border-color:#e0355f;background:#fff}
+.md-search{display:flex;align-items:center;gap:7px;height:36px;border:1px solid var(--line-2);border-radius:8px;padding:0 10px;background:#fbfbfd}
+.md-search:focus-within{border-color:var(--brand);background:#fff}
+.md-search .ic{width:13px;height:13px;color:#b6b6c6}
+.md-search input{flex:1;min-width:0;border:0;background:none;outline:none;font:inherit;font-size:12.5px;color:var(--ink)}
+.md-search input::placeholder{color:#b2b2c2}
+.mplist{max-height:344px;overflow:auto;margin:8px -7px 4px;padding-right:2px}
+.mpr{display:flex;align-items:center;gap:10px;height:42px;padding:0 8px;border-radius:7px;cursor:pointer}
+.mpr:hover{background:#f7f7fb}
+.mpr .av{width:25px;height:25px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:9.5px;font-weight:600;flex:none;letter-spacing:.2px}
+.mpr .nm{font-size:12.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mpr .ok{margin-left:auto;color:var(--brand);display:none}
+.mpr .ok .ic{width:13px;height:13px}
+.mpr.on{background:var(--brand-soft)}
+.mpr.on .ok{display:block}
+.mpr.empty{justify-content:center;color:var(--t3);font-size:12px;cursor:default}
+.mpr.empty:hover{background:none}
+.ltoast{position:fixed;left:50%;bottom:54px;transform:translate(-50%,6px);background:#22222e;color:#fff;font-size:12px;padding:8px 14px;border-radius:8px;box-shadow:0 12px 28px -12px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .16s,transform .16s;z-index:95;max-width:72vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ltoast.show{opacity:1;transform:translate(-50%,0)}
+/* 批量条在底部时，提示条上移让位，避免两者叠在一起 */
+.ltoast{transition:opacity .16s,transform .16s,bottom .2s cubic-bezier(.3,.8,.4,1)}
+body.bulk-on .ltoast{bottom:112px}
+
+.empty-note{padding:26px 0;text-align:center;color:var(--t3);font-size:12px}
+
+/* ============ 待审批：列表 ============ */
+.atools{display:flex;align-items:center;gap:8px;padding:0 26px;height:44px;flex:none}
+.atools .sp{flex:1}
+.atable{flex:1;min-height:0;overflow:auto;padding:0 26px}
+.ahead,.arow{display:grid;grid-template-columns:minmax(190px,1.25fr) minmax(180px,1.2fr) minmax(130px,.9fr) 180px 150px 34px;gap:12px;align-items:center;min-width:880px}
+.ahead{position:sticky;top:0;z-index:3;background:#fff;height:34px;font-size:11px;color:var(--t3);border-bottom:1px solid var(--line)}
+.arow{height:46px;border-bottom:1px solid #f4f4f8;font-size:11.5px;color:var(--t2);cursor:pointer}
+.arow:hover{background:#faf9ff}
+.arow .acell{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.arow .a-flow{color:var(--ink);font-weight:500}
+.agear{display:flex;justify-content:flex-end;color:#c2c2cf}
+.a-who{display:flex;align-items:center;gap:6px;min-width:0}
+.a-who span.nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.a-av{width:18px;height:18px;border-radius:50%;color:#fff;font-size:9px;display:flex;align-items:center;justify-content:center;flex:none}
+.a-empty{display:flex;align-items:center;justify-content:center;height:180px;color:var(--t3);font-size:12px}
+
+/* ============ 待审批：详情（居中弹窗） ============ */
+.apmask{position:fixed;inset:0;z-index:400;background:rgba(23,23,31,.42);display:flex;align-items:center;justify-content:center;padding:32px;animation:apFade .16s ease-out}
+.apmask[hidden]{display:none!important}
+@keyframes apFade{from{opacity:0}to{opacity:1}}
+@keyframes apPop{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+.apwin{width:min(1120px,100%);height:min(86vh,800px);display:flex;flex-direction:column;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 24px 60px -18px rgba(23,23,31,.35),0 8px 24px -12px rgba(23,23,31,.25);animation:apPop .18s cubic-bezier(.3,.8,.4,1)}
+@media (max-width:980px){
+  .ap-body{flex-direction:column;overflow:auto}
+  .ap-side{width:auto;flex:none;border-left:0;border-top:1px solid var(--line)}
+}
+.ap-h{height:56px;flex:none;display:flex;align-items:center;gap:10px;padding:0 24px;border-bottom:1px solid var(--line)}
+.ap-tt{display:flex;align-items:center;gap:10px}
+.ap-tt b{font-size:14px;font-weight:600;color:var(--ink)}
+.ap-st{font-size:11px;color:#2f6bdd;background:#eaf1ff;border-radius:9px;padding:2px 8px}
+.ap-x{width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center;color:var(--t3)}
+.ap-x:hover{background:#f3f3f8}
+.ap-sub{flex:none;display:flex;align-items:center;gap:8px;padding:10px 24px;font-size:12px;color:var(--t2);border-bottom:1px solid var(--line)}
+.ap-body{flex:1;min-height:0;display:flex}
+.ap-formwrap{flex:1;min-width:0;overflow:auto;padding:18px 24px 44px}
+.ap-form{max-width:760px}
+.apf{margin-bottom:12px}
+.apf .k{font-size:11.5px;color:var(--t3);margin-bottom:5px}
+.apf .v{min-height:34px;background:#f7f7fa;border:1px solid #f0f0f5;border-radius:7px;padding:7px 10px;font-size:12px;color:var(--ink);line-height:1.5;word-break:break-word}
+.apf .v.ph{color:#b7b7c5}
+.apf-file{display:inline-flex;align-items:center;gap:6px;color:#2f6bdd}
+.apf-sec{margin:18px 0 12px;padding-top:14px;border-top:1px dashed var(--line-2);font-size:12px;font-weight:600;color:var(--ink);display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.apf-sec .h{font-weight:400;font-size:11px;color:var(--t3)}
+.apf-sec .n{font-weight:500;font-size:10.5px;color:var(--t3);background:#f2f2f7;border-radius:8px;padding:1px 6px}
+/* 审批内容里的明细表（设计方案输出的物料清单 / 服务项）：8 列在 760px 里放不下，
+   表体自己横向滚，不把整张弹窗撑开 */
+.aptbl-wrap{margin:0 0 14px;border:1px solid var(--line);border-radius:8px;overflow:auto}
+.aptbl{width:100%;min-width:660px;border-collapse:collapse;font-size:11px;table-layout:fixed}
+.aptbl th{height:28px;padding:0 8px;text-align:left;font-weight:500;color:var(--t3);background:#fafafd;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aptbl td{height:30px;padding:0 8px;color:var(--ink);border-bottom:1px solid #f5f5f9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aptbl tr:last-child td{border-bottom:0}
+.aptbl .r{text-align:right}
+.aptbl tr.none td{text-align:center;color:#b7b7c5;height:34px}
+.ap-side{width:320px;flex:none;border-left:1px solid var(--line);padding:18px 24px;overflow:auto}
+.ap-side-t{font-size:12px;font-weight:600;margin-bottom:14px;color:var(--ink)}
+.ap-flow{position:relative}
+.apfl{position:relative;padding:0 0 18px 22px}
+.apfl::before{content:"";position:absolute;left:5px;top:13px;bottom:-2px;width:1px;background:var(--line-2)}
+.apfl:last-child::before{display:none}
+.ap-dot{position:absolute;left:0;top:4px;width:11px;height:11px;border-radius:50%;border:2px solid #cfcfe0;background:#fff}
+.apfl.start .ap-dot{border-color:#2e9e6b}
+.apfl.doing .ap-dot{border-color:#2e9e6b;background:#2e9e6b;box-shadow:0 0 0 3px #e8f4ef}
+.apfl.end .ap-dot{border-color:#d8d8e2}
+.apfl .tt{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink)}
+.apfl .tt em{font-style:normal;font-size:10.5px;color:#2f6bdd;background:#eaf1ff;border-radius:8px;padding:1px 6px}
+.apfl .tm{font-size:10.5px;color:var(--t3);margin-top:2px}
+.apfl .avs{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.apfl .avs i{width:20px;height:20px;border-radius:50%;color:#fff;font-size:9.5px;font-style:normal;display:flex;align-items:center;justify-content:center}
+.apfl .nt{font-size:10.5px;color:var(--t3);margin-top:6px}
+.ap-bar{height:56px;flex:none;display:flex;align-items:center;gap:10px;padding:0 24px;border-top:1px solid var(--line);background:#fff}
+.ap-btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 14px;border-radius:7px;font-size:12.5px;color:#fff}
+.ap-btn .ic{width:13px;height:13px}
+.ap-btn.ok{background:#17a673}
+.ap-btn.no{background:#e0355f}
+.ap-link{height:32px;padding:0 10px;border-radius:7px;font-size:12.5px;color:var(--t2)}
+.ap-link:hover{background:#f4f4f9}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-grid" viewBox="0 0 16 16"><rect x="2" y="2" width="5" height="5" rx="1.2"/><rect x="9" y="2" width="5" height="5" rx="1.2"/><rect x="2" y="9" width="5" height="5" rx="1.2"/><rect x="9" y="9" width="5" height="5" rx="1.2"/></symbol>
+  <symbol id="i-briefcase" viewBox="0 0 16 16"><rect x="2.2" y="4.6" width="11.6" height="8" rx="1.4"/><path d="M5.6 4.6V3.4A1.2 1.2 0 016.8 2.2h2.4a1.2 1.2 0 011.2 1.2v1.2M2.2 8h11.6"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 16 16"><rect x="2.4" y="3" width="11.2" height="10.4" rx="1.4"/><path d="M2.4 6.4h11.2M5.4 1.8V4M10.6 1.8V4"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 16 16"><path d="M2.8 3.2a1.4 1.4 0 011.4-1.4h7.6a1.4 1.4 0 011.4 1.4v5.6a1.4 1.4 0 01-1.4 1.4H6.4L3.4 13V3.2z"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 16 16"><rect x="2" y="3.2" width="12" height="9.6" rx="1.4"/><path d="M2.4 4.2L8 8.6l5.6-4.4"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 16 16"><path d="M4 1.8h5.2L12.8 5.4v8a1 1 0 01-1 1H4a1 1 0 01-1-1V2.8a1 1 0 011-1z"/><path d="M9 2v3.6h3.6"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 16 16"><path d="M2.2 4.2a1.2 1.2 0 011.2-1.2h3l1.6 1.8h4.6a1.2 1.2 0 011.2 1.2v5.6a1.2 1.2 0 01-1.2 1.2H3.4a1.2 1.2 0 01-1.2-1.2V4.2z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3 8.4l3.2 3.2L13 4.8"/></symbol>
+  <symbol id="i-list" viewBox="0 0 16 16"><path d="M5.6 4.4h8M5.6 8h8M5.6 11.6h8"/><circle cx="2.9" cy="4.4" r=".8"/><circle cx="2.9" cy="8" r=".8"/><circle cx="2.9" cy="11.6" r=".8"/></symbol>
+  <symbol id="i-cog" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.7M8 12.5v1.7M1.8 8h1.7M12.5 8h1.7M3.6 3.6l1.2 1.2M11.2 11.2l1.2 1.2M12.4 3.6l-1.2 1.2M4.8 11.2l-1.2 1.2"/></symbol>
+  <symbol id="i-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.4"/><path d="M10.2 10.2L14 14"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 16 16"><path d="M4 2.6h2.2l1 2.6-1.5 1.1a7.6 7.6 0 003.9 3.9l1.1-1.5 2.6 1v2.1a1.4 1.4 0 01-1.6 1.4C7.4 12.5 3.5 8.6 2.6 4.2A1.4 1.4 0 014 2.6z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></symbol>
+  <symbol id="i-zap" viewBox="0 0 16 16"><path d="M8.8 1.6L3.4 8.8h3.4L7.2 14.4l5.4-7.2H9.2z"/></symbol>
+  <symbol id="i-slider" viewBox="0 0 16 16"><path d="M2.4 5h6.2M11.6 5h2M2.4 11h2M7.4 11h6.2"/><circle cx="9.8" cy="5" r="1.7"/><circle cx="5.6" cy="11" r="1.7"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 16 16"><path d="M5 3l5 5-5 5"/></symbol>
+  <symbol id="i-collapse" viewBox="0 0 16 16"><path d="M10 3L5 8l5 5"/></symbol>
+  <symbol id="i-home" viewBox="0 0 16 16"><path d="M2.6 7L8 2.4 13.4 7v5.6a1.2 1.2 0 01-1.2 1.2H3.8a1.2 1.2 0 01-1.2-1.2z"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 16 16"><path d="M3.2 12.8l.5-2.6 7-7a1.5 1.5 0 012.1 2.1l-7 7z"/><path d="M9.6 3.9l2.5 2.5"/></symbol>
+  <symbol id="i-grid4" viewBox="0 0 16 16"><rect x="2.4" y="2.4" width="4.4" height="4.4" rx="1"/><rect x="9.2" y="2.4" width="4.4" height="4.4" rx="1"/><rect x="2.4" y="9.2" width="4.4" height="4.4" rx="1"/><rect x="9.2" y="9.2" width="4.4" height="4.4" rx="1"/></symbol>
+  <symbol id="i-grid9" viewBox="0 0 16 16"><circle cx="4" cy="4" r="1"/><circle cx="8" cy="4" r="1"/><circle cx="12" cy="4" r="1"/><circle cx="4" cy="8" r="1"/><circle cx="8" cy="8" r="1"/><circle cx="12" cy="8" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="8" cy="12" r="1"/><circle cx="12" cy="12" r="1"/></symbol>
+  <symbol id="i-send" viewBox="0 0 16 16"><path d="M2.4 8L13.6 2.8 9.8 13.6l-2.2-4z"/><path d="M7.6 9.6l6-6.8"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 16 16"><path d="M8 1.6l1.5 4.1 4.1 1.5-4.1 1.5L8 12.8 6.5 8.7 2.4 7.2l4.1-1.5z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></symbol>
+  <symbol id="i-user2" viewBox="0 0 16 16"><circle cx="6.2" cy="5" r="2.4"/><path d="M1.9 13.4c0-2.4 1.9-4 4.3-4s4.3 1.6 4.3 4"/><path d="M10.9 3.1a2.3 2.3 0 010 4.3"/><path d="M11.9 9.7c1.4.5 2.2 1.7 2.2 3.4"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 16 16"><path d="M13.2 8A5.2 5.2 0 113.5 4.8"/><path d="M3 1.7v3.2h3.2"/></symbol>
+  <symbol id="i-recycle" viewBox="0 0 16 16"><path d="M2.7 8a5.3 5.3 0 019-3.7"/><path d="M13.3 8a5.3 5.3 0 01-9 3.7"/><path d="M11.9 1.9v2.6h-2.6"/><path d="M4.1 14.1v-2.6h2.6"/></symbol>
+  <symbol id="i-back" viewBox="0 0 16 16"><path d="M10 3L5 8l5 5"/></symbol>
+  <symbol id="i-task" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.7"/><path d="M5.5 8.2l1.8 1.8 3.3-3.6"/></symbol>
+  <symbol id="i-pool" viewBox="0 0 16 16"><path d="M2.4 9.4l1.8-5.2a1.4 1.4 0 011.3-.9h5a1.4 1.4 0 011.3.9l1.8 5.2v2.8a1.4 1.4 0 01-1.4 1.4H3.8a1.4 1.4 0 01-1.4-1.4V9.4z"/><path d="M2.5 9.4h3l.7 1.5h3.6l.7-1.5h3"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 16 16"><path d="M2.6 5.6h9"/><path d="M9.2 3.3l2.3 2.3-2.3 2.3"/><path d="M13.4 10.4h-9"/><path d="M6.8 8.1L4.5 10.4l2.3 2.3"/></symbol>
+</svg>
+
+<!-- ============ BOT 顶栏（宿主骨架） ============ -->
+<header class="chrome">
+  <button class="cbtn" title="标签页列表"><svg class="ic"><use href="#i-list"/></svg></button>
+  <button class="cbtn"><svg class="ic"><use href="#i-back"/></svg></button>
+  <button class="cbtn dis"><svg class="ic" style="transform:scaleX(-1)"><use href="#i-back"/></svg></button>
+  <div class="tabsearch"><svg class="ic" style="width:12px;height:12px"><use href="#i-search"/></svg>搜索全站…<span class="kbd">⌘K</span></div>
+  <div class="tools">
+    <button class="cbtn"><svg class="ic"><use href="#i-plus"/></svg></button>
+    <button class="cbtn"><svg class="ic"><use href="#i-zap"/></svg></button>
+    <button class="cbtn"><svg class="ic"><use href="#i-chat"/></svg></button>
+    <button class="cbtn"><svg class="ic"><use href="#i-folder"/></svg></button>
+    <button class="cbtn"><svg class="ic"><use href="#i-slider"/></svg></button>
+  </div>
+  <div class="sep"></div>
+  <span class="chip-prev">Preview</span>
+  <button class="chip-lang">中文</button>
+  <button class="me"><span class="av">CY</span><svg class="ic"><use href="#i-chev"/></svg></button>
+</header>
+
+<div class="shell">
+  <!-- ============ BOT 左栏（宿主骨架） ============ -->
+  <aside class="rail">
+    <div class="brand"><div class="mark">W</div><b>WiseGlow</b><span class="sp"></span><svg class="ic" style="width:13px;height:13px;color:#b8b8c6"><use href="#i-collapse"/></svg></div>
+    <a class="nav"><svg class="ic"><use href="#i-edit"/></svg>新对话<span class="dot"></span></a>
+    <a class="nav"><svg class="ic"><use href="#i-grid4"/></svg>工作台<span class="num">3</span></a>
+    <a class="nav"><svg class="ic"><use href="#i-cal"/></svg>日程与会议<span class="num">55</span></a>
+    <a class="nav"><svg class="ic"><use href="#i-chat"/></svg>消息<span class="num hot">99+</span></a>
+    <a class="nav"><svg class="ic"><use href="#i-mail"/></svg>邮件</a>
+    <a class="nav"><svg class="ic"><use href="#i-doc"/></svg>文档</a>
+    <div class="rsep"></div>
+    <a class="nav"><svg class="ic"><use href="#i-briefcase"/></svg>项目<span class="car"><svg class="ic"><use href="#i-chev"/></svg></span></a>
+    <a class="nav"><svg class="ic"><use href="#i-grid"/></svg>项目总览</a>
+    <a class="nav on"><svg class="ic"><use href="#i-briefcase"/></svg>CRM</a>
+    <a class="nav"><svg class="ic"><use href="#i-folder"/></svg>工作<span class="car"><svg class="ic"><use href="#i-chev"/></svg></span></a>
+    <a class="nav"><svg class="ic"><use href="#i-doc"/></svg>我的内容<span class="num">5</span></a>
+    <a class="nav"><svg class="ic"><use href="#i-list"/></svg>任务<span class="num">6</span></a>
+    <div class="rsep"></div>
+    <a class="nav"><svg class="ic"><use href="#i-grid9"/></svg>更多<span class="car"><svg class="ic"><use href="#i-chev"/></svg></span></a>
+    <a class="nav"><svg class="ic"><use href="#i-cog"/></svg>设置</a>
+    <div class="grow"></div>
+    <div class="ruser"><div class="av">CY</div><div class="nm">chengyanyun</div></div>
+  </aside>
+
+  <!-- ============ 应用区 ============ -->
+  <div class="workarea">
+  <main class="body">
+    <!-- 应用头 -->
+    <div class="appbar">
+      <div class="app-ico">⚡</div>
+      <div>
+        <div class="app-name">CRM<span class="role-badge" id="roleBadge">…</span><span class="src-badge" id="srcBadge" hidden></span></div>
+      </div>
+      <button class="btn ghost" id="roleBtn" style="margin-left:6px"><svg class="ic"><use href="#i-slider"/></svg>切换角色</button>
+      <div class="sp"></div>
+      <button class="btn" id="aiBtn"><svg class="ic"><use href="#i-spark"/></svg>问 CRM AI</button>
+      <button class="btn brand" id="quickBtn"><svg class="ic"><use href="#i-zap"/></svg>快速开始</button>
+      <!-- 2026-11-19：ISM / SM 的「新建」升级为下拉 ——「新建线索」进线索录入单，「新建商机」进商机录入单。
+           按钮本体仍是 .btn，菜单绝对定位在右下，视觉沿用角色菜单那套白卡 + 阴影，不新增一套语言。 -->
+      <div class="newwrap" id="newWrap">
+        <button class="btn" id="newLeadBtn" title="新建" aria-haspopup="true" aria-expanded="false">
+          <svg class="ic"><use href="#i-edit"/></svg>新建<svg class="ic nw-chev"><use href="#i-chev"/></svg>
+        </button>
+        <div class="newmenu" id="newMenu" role="menu" aria-label="新建">
+          <a role="menuitem" data-new="lead">
+            <span class="nm-ic">📝</span>
+            <span><b>新建线索</b><i>名片 / 展会快速建档，确认后进入线索池</i></span>
+          </a>
+          <a role="menuitem" data-new="opp">
+            <span class="nm-ic">💼</span>
+            <span><b>新建商机</b><i>需求已确认，直接建商机并进入初步沟通</i></span>
+          </a>
+        </div>
+      </div>
+
+      <div class="role-menu" id="roleMenu"></div>
+
+      <!-- 快速开始弹层 -->
+      <div class="pop" id="quickPop">
+        <div class="pop-t">AI 能力 · 按你的角色拼装</div>
+        <div class="pop-grid" id="popAI"></div>
+        <div class="pop-t">快捷入口</div>
+        <div class="pop-links">
+          <a class="pop-link" data-go="lead"><svg class="ic"><use href="#i-edit"/></svg>录入线索</a>
+          <a class="pop-link" data-go="projects"><svg class="ic"><use href="#i-briefcase"/></svg>项目查看</a>
+          <a class="pop-link" data-go="role"><svg class="ic"><use href="#i-doc"/></svg>报价单</a>
+          <a class="pop-link" data-go="role"><svg class="ic"><use href="#i-check"/></svg>合同</a>
+          <a class="pop-link" data-go="role"><svg class="ic"><use href="#i-folder"/></svg>材料中心</a>
+          <a class="pop-link" data-go="role"><svg class="ic"><use href="#i-slider"/></svg>数据看板</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- 今日待办 + 快速开始 -->
+    <div class="duo">
+      <section class="today">
+        <div class="sec-h">
+          <span class="t">今日待办</span>
+          <span class="n" id="todoCount">…</span>
+          <!-- 超出 4 条时出现：切到「待办任务」页签看全量（不跳页，原地换 Tab） -->
+          <a class="a" id="todoMore" style="display:none">更多<svg class="ic"><use href="#i-chev"/></svg></a>
+        </div>
+        <div class="trow" id="todoRow">
+          <div class="empty-note" style="flex:1">正在加载待办…</div>
+        </div>
+      </section>
+      <section class="quick">
+        <div class="sec-h">
+          <span class="t">快速开始</span>
+          <span class="n" id="quickCount"></span>
+          <a class="a" id="quickAll">全部入口 →</a>
+        </div>
+        <div class="quick-box">
+          <div class="qgrid" id="qgrid"></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 领域 Tab：项目管理 / 线索管理（今日待办之下、按阶段之上） -->
+    <div class="ptabs" id="ptabs">
+      <button class="ptab on" data-tab="proj"><svg class="ic"><use href="#i-briefcase"/></svg>商机管理<span class="n" id="tabProjN">—</span></button>
+      <button class="ptab" data-tab="lead"><svg class="ic"><use href="#i-edit"/></svg>线索管理<span class="n" id="tabLeadN">0</span></button>
+      <button class="ptab" data-tab="todo"><svg class="ic"><use href="#i-task"/></svg>待办任务<span class="n" id="tabTodoN">0</span></button>
+      <button class="ptab" data-tab="pool" id="tabPool"><svg class="ic"><use href="#i-pool"/></svg>任务认领/分配池<span class="n" id="tabPoolN">0</span></button>
+      <button class="ptab" data-tab="appr" id="tabAppr"><svg class="ic"><use href="#i-check"/></svg>待审批<span class="n" id="tabApprN">0</span></button>
+      <span class="ptab-hint" id="tabHint"></span>
+    </div>
+
+    <!-- 项目管理：按阶段 → 筛选 → 项目列表。
+         阶段卡上方那行「按阶段 N 个商机」2026-11-20 整行删掉：卡片自己就写着阶段名，
+         再挂一句带计数的标题只是跟「今日待办」抢视觉重量。 -->
+    <div class="pane" id="paneProj">
+      <div class="stages" id="stages"></div>
+
+      <!-- 筛选条 -->
+      <div class="filters">
+        <div class="fsearch"><svg class="ic"><use href="#i-search"/></svg><input id="q" placeholder="搜索商机 / 客户 / 任务"></div>
+        <div class="sp"></div>
+        <button class="chip" id="chipMe">等待我处理 <b id="meCount">0</b></button>
+      </div>
+
+      <!-- 一人多角色：待办任务页签下按角色筛选（项目管理页签隐藏）。
+           默认只看当前登录角色，切「全部角色」能看到这个人兼任的其他角色任务。 -->
+      <div class="role-filter" id="roleFilter" hidden>
+        <span class="rf-t">兼任角色</span>
+        <div class="rf-chips" id="rfChips"></div>
+        <span class="rf-hint" id="rfHint"></span>
+      </div>
+
+      <!-- 项目列表（表头随页签切换：项目管理 14 列 / 待办任务 6 列） -->
+      <div class="table-wrap" id="pgTable">
+        <div class="grid-head" id="pgHead"></div>
+        <div id="rows"></div>
+      </div>
+
+      <div class="pager">
+        <span id="pgCount">共 0 条</span>
+        <div class="sp"></div>
+        <button class="pg dis">‹</button><button class="pg on">1</button><button class="pg">›</button>
+      </div>
+    </div>
+
+    <!-- 任务认领/分配池：审批通过、还没人认领的报价 / 踏勘任务（仅内部报价员 / 踏勘技术员） -->
+    <div class="pane" id="panePool" hidden>
+      <div class="pool-bar">
+        <span class="pool-note" id="poolNote"></span>
+        <div class="sp"></div>
+        <div class="fsearch"><svg class="ic"><use href="#i-search"/></svg><input id="poolQ" placeholder="项目名称"></div>
+        <select class="psel" id="poolApply" title="申请类型"><option value="">申请类型</option></select>
+      </div>
+      <div class="table-wrap pool" id="poolTable">
+        <div class="grid-head" id="poolHead"></div>
+        <div id="poolRows"></div>
+      </div>
+      <div class="pager">
+        <span id="poolCount">共 0 条</span>
+        <div class="sp"></div>
+        <button class="pg dis">‹</button><button class="pg on">1</button><button class="pg">›</button>
+      </div>
+    </div>
+
+    <!-- 线索管理：全部线索 / 我的线索 两个页签 + 16 列线索表 -->
+    <div class="pane" id="paneLead" hidden>
+      <div class="ltabs">
+        <span class="lseg">
+          <button class="ltab on" data-lt="all">全部线索<span class="n" id="lAllN">0</span></button>
+          <button class="ltab" data-lt="mine">我的线索<span class="n" id="lMineN">0</span></button>
+        </span>
+        <button class="ltab-add" id="leadNewTop" title="新建线索">＋</button>
+        <div class="sp"></div>
+        <div class="fsearch"><svg class="ic"><use href="#i-search"/></svg><input id="lq" placeholder="搜索线索编码、名称、联系人"></div>
+        <button class="btn" id="leadFilterBtn"><svg class="ic"><use href="#i-slider"/></svg>筛选</button>
+        <button class="btn" id="leadColsBtn"><svg class="ic"><use href="#i-list"/></svg>列配置</button>
+
+        <!-- 筛选弹层 -->
+        <div class="lpop" id="leadFilterPop">
+          <div class="lpop-t">预警</div>
+          <div class="lpop-g" data-fk="alert">
+            <button class="lpop-c" data-fv="正常">正常</button>
+            <button class="lpop-c" data-fv="首次跟进超期">首次跟进超期</button>
+            <button class="lpop-c" data-fv="14天待处置">14天待处置</button>
+          </div>
+          <div class="lpop-t">线索状态</div>
+          <div class="lpop-g" data-fk="status">
+            <button class="lpop-c" data-fv="已分配">已分配</button>
+            <button class="lpop-c" data-fv="未分配">未分配</button>
+            <button class="lpop-c" data-fv="已转化">已转化</button>
+            <button class="lpop-c" data-fv="已关闭">已关闭</button>
+          </div>
+          <div class="lpop-t">线索来源</div>
+          <div class="lpop-g" data-fk="source">
+            <button class="lpop-c" data-fv="销售自拓">销售自拓</button>
+            <button class="lpop-c" data-fv="广告投放">广告投放</button>
+            <button class="lpop-c" data-fv="呼叫中心">呼叫中心</button>
+            <button class="lpop-c" data-fv="渠道">渠道</button>
+            <button class="lpop-c" data-fv="当地名人">当地名人</button>
+            <button class="lpop-c" data-fv="Google ads">Google ads</button>
+          </div>
+          <div class="lpop-f"><a class="a" id="leadFilterClear">清空条件</a><div class="sp"></div><button class="btn" id="leadFilterDone">完成</button></div>
+        </div>
+
+        <!-- 列配置弹层 -->
+        <div class="lpop" id="leadColsPop">
+          <div class="lpop-t">勾选要显示的列 · 至少留一列</div>
+          <div class="lcols" id="leadColsList"></div>
+          <div class="lpop-f"><a class="a" id="leadColsReset">恢复默认</a><div class="sp"></div><button class="btn" id="leadColsDone">完成</button></div>
+        </div>
+      </div>
+
+      <!-- 批量操作条：勾选线索后浮在表格底部中央 -->
+      <div class="lbulk" id="lBulk" role="toolbar" aria-label="批量操作" hidden>
+        <span class="lb-n"><span class="lb-ck"><svg class="ic"><use href="#i-check"/></svg></span>已选<b id="lBulkN">0</b>条</span>
+        <span class="lb-sep"></span>
+        <span class="lb-grp">
+          <button class="lb-act" data-bulk="assign"><svg class="ic"><use href="#i-user2"/></svg>变更负责人</button>
+          <button class="lb-act" data-bulk="status"><svg class="ic"><use href="#i-swap"/></svg>状态变更</button>
+          <button class="lb-act" data-bulk="recycle"><svg class="ic"><use href="#i-recycle"/></svg>回收</button>
+        </span>
+        <button class="lb-x" data-bulk="clear" title="取消勾选"><svg class="ic"><use href="#i-x"/></svg></button>
+      </div>
+
+      <div class="lwrap" id="lwrap">
+        <div class="ltabl">
+          <div class="lhead" id="lhead"></div>
+          <div id="lrows"></div>
+        </div>
+      </div>
+
+      <div class="pager lpager">
+        <span id="lCount">共 0 条</span>
+        <select id="lSize"><option value="10">10</option><option value="25" selected>25</option><option value="50">50</option></select>
+        <span>条/页</span>
+        <span class="lselhint" id="lSel"></span>
+        <div class="sp"></div>
+        <button class="pg" id="lPrev">‹</button>
+        <span class="lnums" id="lNums"></span>
+        <button class="pg" id="lNext">›</button>
+        <span>前往</span><input class="ljump" id="lJump" value="1"><span>页</span>
+      </div>
+    </div>
+
+    <!-- 待审批：收资审批（销管）/ 设计方案审批（解决方案负责人），按角色取数 -->
+    <div class="pane" id="paneAppr" hidden>
+      <div class="atools">
+        <div class="fsearch"><svg class="ic"><use href="#i-search"/></svg><input id="aq" placeholder="搜索流程名称 / 项目 / 申请人"></div>
+        <div class="sp"></div>
+        <button class="btn" id="aRefresh"><svg class="ic"><use href="#i-refresh"/></svg>刷新</button>
+      </div>
+      <div class="atable">
+        <div class="ahead">
+          <div>流程名称</div><div>项目名称</div><div>任务名称</div><div>申请人</div><div>申请时间</div>
+          <div class="agear"><svg class="ic"><use href="#i-cog"/></svg></div>
+        </div>
+        <div id="arows"></div>
+      </div>
+      <div class="pager">
+        <span id="aCount">共 0 条</span>
+        <div class="sp"></div>
+        <button class="pg dis">‹</button><button class="pg on">1</button><button class="pg">›</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- 审批详情：销售提交的表单原文 + 审批流 -->
+  <div class="apmask" id="apMask" hidden>
+    <div class="apwin">
+      <div class="ap-h">
+        <div class="ap-tt"><b id="apFlowName">—</b><span class="ap-st" id="apStatus">审批中</span></div>
+        <div class="sp"></div>
+        <button class="ap-x" id="apX" title="关闭"><svg class="ic"><use href="#i-x"/></svg></button>
+      </div>
+      <div class="ap-sub" id="apSub"></div>
+      <div class="ap-body">
+        <div class="ap-formwrap"><div class="ap-form" id="apForm"></div></div>
+        <aside class="ap-side">
+          <div class="ap-side-t">审批流程</div>
+          <div class="ap-flow" id="apFlowList"></div>
+        </aside>
+      </div>
+      <div class="ap-bar">
+        <button class="ap-btn ok" id="apPass"><svg class="ic"><use href="#i-check"/></svg>通过</button>
+        <button class="ap-btn no" id="apReject"><svg class="ic"><use href="#i-x"/></svg>拒绝</button>
+        <button class="ap-link" id="apCancel">取消</button>
+        <button class="ap-link" id="apReturn">退回</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 线索行操作菜单 / 轻提示 -->
+  <div class="lmenu" id="leadMenu"></div>
+  <div class="ltoast" id="lToast"></div>
+
+  <!-- 通用弹窗：变更负责人 / 状态变更 / 回收 -->
+  <div class="mscrim" id="mScrim"></div>
+  <div class="mdlg" id="mDlg" role="dialog" aria-modal="true">
+    <div class="md-h"><span class="t" id="mdTitle"></span><span class="req" id="mdReq" hidden>*</span>
+      <button class="x" id="mdX" title="关闭"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div class="md-b" id="mdBody"></div>
+    <div class="md-f"><button class="btn" id="mdCancel">取消</button><button class="btn brand" id="mdOk">确认</button></div>
+  </div>
+
+  <!-- ============ 协作栏 ============ -->
+  <aside class="copilot" id="copilot">
+    <div class="cp-h">
+      <div class="cp-name"><svg class="ic"><use href="#i-spark"/></svg>协作</div>
+      <div class="sp"></div>
+      <button class="cbtn" id="cpClose"><svg class="ic"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="cp-scope">正在讨论 <b id="cpScope">全部项目 · 我的队列</b><span class="cp-live">联动中</span></div>
+    <div class="cp-body" id="cpBody">
+      <div class="cp-msg">
+        <div class="mk"><svg class="ic"><use href="#i-spark"/></svg></div>
+        <div>
+          <div class="bub">我说的每一步都会直接改你左边这张表。试试：</div>
+          <div class="acts">
+            <button class="act" data-act="me">只看等我的</button>
+            <button class="act" data-act="stage">按阶段筛</button>
+            <button class="act" data-act="focus">定位宏发机械</button>
+            <button class="act" data-act="clear">恢复全部</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="cp-foot">
+      <div class="cp-input"><input id="cpInput" placeholder="问点什么，或让我改这张表…"><div class="send" id="cpSend"><svg class="ic"><use href="#i-send"/></svg></div></div>
+      <div class="cp-hint">Enter 发送 · 每条指令都会作用到主区</div>
+    </div>
+  </aside>
+  </div>
+</div>
+
+<script>
+window.SUNFLOW_ROLE = null;   /* server 注入：'ism' / 'iq' / … */
+window.SUNFLOW_MCP_SOURCE = null;  /* server 注入：'local' | 'remote'（2026-11-24 真实数据源开关） */
+(function () {
+  const ROLE = (window.SUNFLOW_ROLE || 'ism').replace(/2$/, '');
+  /* 2026-11-24：SUNFLOW_MCP_SOURCE=remote 时，列表 / 待办三块改读 /api/mcp/* 的真实 CRM 数据。
+     默认 local 时下面所有请求路径与改动前逐字一致，行为零变化。
+     japi 带失败回落：MCP 端点返回 mcp_error 或网络异常 → 自动回原来的 /api/*，页面不白屏。 */
+  /* 支持 ?src=local / ?src=remote 临时覆盖，不用重启服务就能对照两种数据源 */
+  const SRC_Q = (() => { try { return new URLSearchParams(location.search).get('src'); } catch (e) { return null; } })();
+  const REMOTE = (SRC_Q === 'local' || SRC_Q === 'remote')
+    ? (SRC_Q === 'remote') : (window.SUNFLOW_MCP_SOURCE === 'remote');
+  const mcpPath = (p) => (REMOTE ? '/api/mcp' + p : '/api' + p);
+  let SRC_ERR = '';
+  const japi = (p) => jget(mcpPath(p)).then((d) => {
+    if (d && d.mcp_error) { SRC_ERR = String(d.mcp_error); return jget('/api' + p); }
+    return d;
+  }).catch((e) => { SRC_ERR = String(e); return jget('/api' + p); });
+  /* 线索管理仅对「内部销售经理 ism」与「销管 sm」开放，其他角色连页签都看不到 */
+  const CAN_LEAD = ROLE === 'ism' || ROLE === 'sm';
+  /* 待审批：两条审批链共用这个页签，但收件箱按角色分开取数 ——
+     销管（SM）审「收资、资信初筛」，解决方案负责人（SOL）审「设计方案输出」。 */
+  const CAN_APPROVE = ROLE === 'sm' || ROLE === 'sol';
+  /* 任务认领/分配池：只剩内部报价员（报价任务待认领）。
+     踏勘技术员 2026-11-17 起不再有池子页签——踏勘任务改成「派单 → 接单」，
+     直接以「维护踏勘结果」待办出现（待接单 / 处理中两种状态），所以这里不放 sst。 */
+  const CAN_POOL = ROLE === 'iq';
+  let POOL = null;         /* 池子载荷：rows / applies / owner_label / time_label / hint */
+  let POOL_Q = '';         /* 池子搜索词（项目名称） */
+  let POOL_APPLY = '';     /* 池子申请类型筛选 */
+  let APPTS = [];          /* 待审批列表（销管） */
+  let APPR_Q = '';
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
+  const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const jget = (u) => fetch(u).then((r) => r.json());
+
+  const FORM_BASE = '/role/' + ROLE;                 /* SOP 表单页（集团入口版视觉为 {role}2，由服务端别名同样支持） */
+  /* 2026-11-19 一人多角色：待办任务页签可以筛选到别的角色的任务，
+     办理链接必须用「这条待办自己的角色」，不能沿用当前页角色 —— 否则会串到别人的表单。 */
+  /* 真实数据模式：待办 id 形如 pid:taskId，拆出 taskId 跳独立真实任务表单页
+     （字段来自 sop_task_detail）。演示 / 回落态仍走原型的 /role 办理单，逐字不变。 */
+  const taskUrl = (todoId, asRole) => {
+    const p = String(todoId || '').split(':');
+    const tid = p.length > 1 ? p[p.length - 1] : p[0];
+    return '/home/' + (asRole || ROLE) + '/task/' + encodeURIComponent(tid);
+  };
+  const formUrl = (todoId, asRole) => (REMOTE && !SRC_ERR)
+    ? taskUrl(todoId, asRole)
+    : '/role/' + (asRole || ROLE) + '?entry=home&todo=' + encodeURIComponent(todoId);
+  const roleUrl = () => FORM_BASE + '?entry=home';
+  const projectsUrl = () => FORM_BASE + '?entry=home&view=projects';   /* 直达「项目查看」列表 */
+  /* 点项目行 → 直接进项目详情档案（KPI / 最新进展 / SOP 全流程），不再落到列表页再点一次 */
+  const projectUrl = (pid) => '/home/' + ROLE + '/project/' + encodeURIComponent(pid);   /* 项目详情（新档：8 页签） */
+  /* 新建线索：同一个「录入线索」SOP 单，但带 new=1 —— 原型据此把 demo 名片预填清空，
+     home-bridge 落地即把这张单打开。点开是一张真正空着的新单，不是华威科技那条演示。 */
+  const newLeadUrl = () => FORM_BASE + '?entry=home&new=1';
+  /* 新建商机：另一张 classic 空单（SOP_FORMS.opp），带 newOpp=1 落地即打开。
+     与 new=1 分开两套参数，是因为线索单要在原型里被「清空重排」，商机单本身就是独立定义。 */
+  const newOppUrl = () => FORM_BASE + '?entry=home&newOpp=1';
+
+  /* 线索详情：独立页面 /home/{role}/lead/{code}。
+     点击时把这一行的完整字段写进 localStorage（详情页优先读它，刷新也不丢），
+     直接打开链接时详情页用同结构兜底，不会白屏。 */
+  const leadUrl = (code) => '/home/' + ROLE + '/lead/' + encodeURIComponent(code);
+  function openLead(code) {
+    /* remote：真实线索没有对应的演示详情页（SOP / 时间线结构 MCP 未提供），提示而不跳 404 */
+    if (remoteHandleBlock('线索详情')) return;
+    const l = allLeads().find((x) => x.code === code);
+    if (!l) return;
+    try {
+      const KEY = 'lg:lead:' + code;
+      const old = JSON.parse(localStorage.getItem(KEY) || '{}');
+      localStorage.setItem(KEY, JSON.stringify(Object.assign({}, old, l)));
+      localStorage.setItem('lg:me', ME);      /* 详情页据此判断「是不是我的线索」 */
+    } catch (e) {}
+    location.href = leadUrl(code);
+  }
+
+  /* ---------------- 数据 ---------------- */
+  let TODOS = [], PROJECTS = [], KPIS = {}, ROLES = [];
+  /* 一人多角色：全部角色的待办聚合（/api/todos/all），每条带 role / role_label。
+     TODO_ROLE = 当前选中的角色筛选；默认 = 当前页角色，保证「待办任务」页签的既有口径不变。 */
+  let ALL_TODOS = [], ALL_ROLES = [], TODO_ROLE = ROLE;
+
+  /* ---------------- 快速开始（按角色拼装） ----------------
+     口径与 /role/{role} 页那条「快速开始」横带同源（同一批能力卡，去掉「项目查看」——
+     因为项目列表就在本页下方）。每条：[emoji, 标题, 副标题, 动作]
+       动作 = sop（打开今日待办第一项）/ visit（有踏勘类待办就开它）/ lead（去录入线索）/
+              projects（切到项目列表视图）/ agent（开协作栏，当场给结论） */
+  const QUICK = {
+    ism: [
+      ['🎯', '客户拜访准备', '宏发机械 · 10:30 拜访', 'visit'],
+      ['🚀', '推进 SOP 任务', '同今日待办第一项', 'sop'],
+      ['📝', '录入线索', '名片 / 展会秒建档', 'lead'],
+      ['📊', '数据看板', '漏斗与转化趋势', 'agent'],
+    ],
+    sm: [
+      ['✅', '待我审核', '2 份 · 1 份超 SLA', 'sop'],
+      ['🔍', '线索池', '18 条 · 6 条本周新增', 'agent'],
+      ['🧠', 'AI 预审报告', '字段与口径冲突逐条列', 'agent'],
+      ['⏱', 'SLA 预警', '超 24h 自动标红', 'agent'],
+    ],
+    iq: [
+      ['💰', '报价任务池', '2 待认领 · 3 报价中', 'sop'],
+      ['🧮', 'PPA 测算', '210 kWp · 3 组敏感性', 'agent'],
+      ['📍', '分配踏勘', '威盛包装 · 2.6 MWp', 'visit'],
+      ['✍️', '待签报价单', '天马精工 · 今天到期', 'sop'],
+    ],
+    sst: [
+      ['📥', '待我接单', '威盛包装 · 今日 09:00', 'sop'],
+      ['📍', '我的踏勘', '2 个在勘 · 本周 3 站', 'agent'],
+      ['📝', '结果回填', '盛丰电子 4 张照片', 'sop'],
+      ['🗂', '同类屋面档案', '历史承重与并网记录', 'agent'],
+    ],
+    sol: [
+      ['👤', '待我分配', '2 个 · 1 个超 2 天', 'sop'],
+      ['📐', '方案输出', '华威科技 · 初稿 70%', 'sop'],
+      ['🛤', '技术路线对比', '彩钢瓦 / 车棚 / 地面', 'agent'],
+      ['♻️', '同类方案复用', '按相似度推荐骨架', 'agent'],
+    ],
+    pmo: [
+      ['🗂', '资料完整度', '4 项缺口 · 2 个商机', 'sop'],
+      ['🗓', '投决排期', '2 场待排 · 本周 3 场', 'sop'],
+      ['📊', '项目组合看板', '7 个在途 · 18.6 MWp', 'agent'],
+      ['🚧', '全流程卡点', '谁手上压着事', 'agent'],
+    ],
+    fl: [
+      ['⚖️', '待我评估', '2 份 · 1 份今日到期', 'sop'],
+      ['📄', '合同模板', 'EMC / 租赁 / 施工', 'agent'],
+      ['🚩', '风险条款库', '37 条历史高风险', 'agent'],
+      ['📊', '评估看板', '时长与风险分布', 'agent'],
+    ],
+    fin: [
+      ['📊', '待我评估', '2 份 · 1 份今日到期', 'sop'],
+      ['🎛', '敏感性分析', '退坡 / 用电下滑 3 组', 'agent'],
+      ['🚨', '红线监控', 'IRR < 8% 自动标红', 'agent'],
+      ['📈', '财务看板', '毛利与回款趋势', 'agent'],
+    ],
+    des: [
+      ['📐', '待我技经', '2 个 · 1 个已等 1 天', 'sop'],
+      ['📚', '技术方案库', '18 套 · 3 类屋顶', 'agent'],
+      ['🔎', '同类项目对标', 'EPC 成本逐项比价', 'agent'],
+      ['📊', '技经看板', '达标率与优化空间', 'agent'],
+    ],
+    pm: [
+      ['🚀', '待我立项', '2 个 · 1 个已过投决', 'sop'],
+      ['📁', '在途项目', '7 个 · 18.6 MWp', 'projects'],
+      ['🗓', '里程碑倒排', '从投决反推三段', 'agent'],
+      ['📈', '交付看板', '开工 / 并网 / 运维', 'agent'],
+    ],
+  };
+
+  /* 点能力卡时 Agent 的当场结论（没有的就走通用兜底，带上副标题里的现状） */
+  const SAY = {
+    '数据看板': '本月新增商机 12 个，报价转化率 58%（比上月 -6pp）：流失集中在报价段，前端线索质量没问题——建议把报价配比那 3 单重新跑一遍。',
+    '线索池': '18 条线索，6 条本周新增；其中 3 条已停超 72 小时（新鲜度临界），今天先转这 3 条，其余等名片补齐再进商机池。',
+    'AI 预审报告': '今天 2 份待审件：宏发机械字段完成度 92%，但装机容量与屋面面积口径冲突；另一份缺并网方式，建议退回补。',
+    'SLA 预警': '宏发机械已超 26h（SLA 24h），再拖会连带 02 阶段顺延；连续 3 周的达标记录会在今天断。',
+    'PPA 测算': '210 kWp、自发自用 80%，三档电价跑完：€0.102 / €0.098 / €0.094 对应 IRR 9.4% / 8.7% / 7.9%——第三档跌破 8% 红线，让价空间到 €0.096 为止。',
+    '我的踏勘': '今天 2 站在勘：威盛包装 09:00（有雨，屋面湿滑，承重必测）、盛丰电子下午；两站直线距离 18km，建议先去威盛。',
+    '同类屋面档案': '同区域彩钢瓦屋面 12 例：平均承重余量 18%，其中 3 例因檩条锈蚀改加固——威盛包装这栋建于 2011 年，建议按加固方案预留。',
+    '技术路线对比': '三条路线并排：彩钢瓦夹具式 €0.58/W、车棚 €0.79/W、地面 €0.51/W；威盛包装屋面荷载只够夹具式，车棚要另做基础。',
+    '同类方案复用': '威盛包装与「彩钢瓦-夹具式-2025-11」相似度 91%，技术路线、并网方案可直接复用，只需改容量与屋顶分区。',
+    '待我分配': '2 个待分配：华威科技等方案 1 天、威盛包装等 2 天。今天不分出去，投决排期会整体后推 3 天。',
+    '方案输出': '华威科技初稿 70%：屋顶分区和并网方案已定，缺储能配比——补上就能出 v3 给客户评审。',
+    '资料完整度': '2 个商机共 4 项缺口：盛丰电子缺环评批复、天马精工缺土地权属；按投决倒排，环评这份最晚下周一要到。',
+    '投决排期': '本周 3 场投决，2 场还没定时间；盛丰电子若排不进本周，并网节点会顺延到 12 月。',
+    '项目组合看板': '7 个在途 · 18.6 MWp：4 个在评估、2 个待投决、1 个本周并网；本季投决通过率 67%。',
+    '全流程卡点': '7 个在途项目里 3 个卡在交接：盛丰电子等 PMO 补环评、华威科技等法务出结论、天马精工等你排投决。',
+    '合同模板': 'EMC / 租赁 / 施工 3 类标准版（2026-09 修订）。盛丰电子用的是租赁版 v3，与你手上这份有 2 处条款差异，已标红。',
+    '风险条款库': '37 条历史高风险条款按命中频次排：并网延期免责 12 次、电价调整机制 9 次、屋顶产权瑕疵 7 次。盛丰电子这次命中的就是第 1 类，合同 8.2 条。',
+    '待我评估': '2 份待你评估：盛丰电子今天到期（IRR 7.6% 贴红线），另一份明天到期。先看盛丰，补贴退坡假设一变它就掉出 8%。',
+    '评估看板': '本月 13 份评估，平均时长 2.4 天（SLA 2 天）；风险集中在电价调整与并网延期两类条款，占 61%。',
+    '敏感性分析': '补贴退坡按 3 年 / 5 年 / 不退三种情形：IRR 7.6% / 8.1% / 8.9%。3 年情形下盛丰电子不达标，建议会上给双口径。',
+    '红线监控': '本月 13 份财务评估：1 份低于红线（盛丰电子 7.6%），另有 2 份在 8.0–8.3% 的贴线区，补贴退坡假设一变就掉出去。',
+    '财务看板': '本月毛利 18.2%（比上月 +1.1pp），回款周期 46 天（+3 天）：拖后腿的是 2 笔验收单没归档，不是收款本身。',
+    '技术方案库': '彩钢瓦 / 车棚 / 地面 3 类共 18 套。华威科技 2.8 MWp 与「彩钢瓦-夹具式-2025-11」相似度 86%，复用骨架能省 2 天出图。',
+    '同类项目对标': '华威科技 vs 6 个同类：EPC 成本 €0.62/W，比均值高 4%（钢构用量 +11%），有 1 条优化路径可省 €18k。',
+    '技经看板': '本月 9 份技经：7 份达标，2 份 EPC 成本超目标 4–6%，都是钢构用量偏高——同类项目对标里能找到优化路径。',
+    '里程碑倒排': '从投决日反推三段：投决前 10 天出技经、前 20 天完成尽调、前 30 天锁方案——盛丰电子已比标准节奏晚 4 天。',
+    '交付看板': '7 个在途：4 个在建、2 个并网待验收、1 个本周并网；延期风险 1 个（盛丰电子等环评）。',
+  };
+
+  const STAGE_ORDER = ['前置', '初步沟通', '测算与报价', '踏勘和尽调', '综合评估', '意向合同签署', '签约完成'];
+  /* 只看阶段名，不看是不是 live：华威转成商机后要能回到项目列表里排队 */
+  const stageKey = (p) => (String(p.stage || '').includes('前置')) ? '前置'
+    : (STAGE_ORDER.find((s) => String(p.stage).includes(s)) || '初步沟通');
+  /* 未转商机的都算线索：不进项目列表（去「线索管理」看），也不再画项目阶段卡 */
+  /* remote：真实商机的「前置」(Lead / Reserve stage) 是正常商机阶段，不该当线索行剔除；
+     local 演示里「前置」= 未转商机的线索，行为逐字不变 */
+  const isLeadRow = (p) => !REMOTE && stageKey(p) === '前置';
+  const projOnly = (list) => list.filter((p) => !isLeadRow(p));
+
+  async function boot() {
+    $('#roleBadge').textContent = ROLE.toUpperCase();
+    const [meta, todos, projects, allTodos, leads] = await Promise.all([
+      jget('/api/meta'), japi('/todos?role=' + ROLE), japi('/projects?role=' + ROLE),
+      /* 聚合接口是新增能力：万一后端是旧版本也不拖垮首页，降级成「只有当前角色」 */
+      japi('/todos/all' + (REMOTE ? '?role=' + ROLE : '')).catch(() => ({ todos: [], roles: [] })),
+      /* 线索列表在原型里是前端常量，只有 remote 模式才从真实 CRM 覆盖 */
+      REMOTE ? jget('/api/mcp/leads').then((d) => {
+        if (d && d.mcp_error) { SRC_ERR = SRC_ERR || String(d.mcp_error); return null; }
+        return d;
+      }).catch((e) => { SRC_ERR = SRC_ERR || String(e); return null; }) : Promise.resolve(null),
+    ]);
+    ROLES = meta.roles || [];
+    TODOS = todos.todos || [];
+    PROJECTS = projects.projects || [];
+    KPIS = projects.kpis || {};
+    ALL_TODOS = allTodos.todos || [];
+    ALL_ROLES = allTodos.roles || [];
+    /* 真实线索覆盖原型常量；失败 / local 时保持原 LEADS 不变 */
+    if (REMOTE && leads && Array.isArray(leads.leads) && leads.leads.length) LEADS = leads.leads;
+    renderSourceBadge(projects, leads);
+    renderAll();
+  }
+
+  /* 真实数据模式下，点「详情 / 去办理」不能跳原型页面：真实商机 ID 不在演示项目库里，
+     真实待办 ID 也没有对应 SOP 表单，跳过去是 404 或空表单。这里给明确提示，
+     同时如实说明边界（列表 / 待办已真实，详情 / 办理单 / AI 能力仍是原型演示）。 */
+  function remoteHandleBlock(what) {
+    if (!REMOTE || SRC_ERR) return false;   /* 回落态走原逻辑，避免演示数据也点不动 */
+    if (what === '待办办理单') return false;   /* 真实任务表单页已接通，放行 */
+    ltoast('已接入真实 CRM 数据 · ' + what + '仍为演示数据（研发 MCP 暂未提供该 SOP / 时间线结构），当前开放列表、线索、待办与真实任务表单');
+    return true;
+  }
+
+  /* 数据源角标：让「这是真实数据还是演示数据」一眼可辨，避免误判。
+     local 模式不显示（保持原型原貌）。MCP 失败回落时显示黄色告警。 */
+  function renderSourceBadge(projects, leads) {
+    const box = $('#srcBadge');
+    if (!box) return;
+    if (!REMOTE) { box.hidden = true; return; }
+    const n = (projects && projects.mcp && projects.mcp.count) || (projects.projects || []).length;
+    const l = (leads && leads.mcp && leads.mcp.count) || 0;
+    const t = (TODOS || []).length;
+    if (SRC_ERR) {
+      box.hidden = false;
+      box.className = 'src-badge warn';
+      box.textContent = '真实数据暂不可用 · 已回落演示';
+      box.title = SRC_ERR;
+    } else {
+      box.hidden = false;
+      box.className = 'src-badge live';
+      box.textContent = '真实 CRM 数据 · 商机 ' + n + ' / 线索 ' + l + ' / 待办 ' + t;
+      box.title = '商机列表、线索列表、待办三块来自研发 API；项目详情与办理单仍为原型演示';
+    }
+  }
+
+  function renderAll() {
+    renderSummary();
+    renderTodos();
+    renderQuick();
+    renderStages();
+    renderRows(PROJECTS);
+    renderRoleMenu();
+    renderRoleFilter();
+  }
+
+  /* ---------------- 应用头摘要 ---------------- */
+  function renderSummary() {
+    /* 计数按「商机」口径：未转商机的线索不计入商机数（它在线索管理里） */
+    const list = projOnly(PROJECTS);
+    const t = list.length;
+    const meN = list.filter((p) => p.waiting_me).length;
+    $('#todoCount').textContent = TODOS.length ? TODOS.length + ' 条' : '';
+    $('#meCount').textContent = meN;
+    /* remote 模式：真实数据没有「等我处理」这个角色语义（waiting_me 恒 false），
+       这个筛选芯片留着会筛出空表 —— 直接隐藏，别当成 0 条。 */
+    const chipMe = $('#chipMe');
+    /* .chip 自带 display:inline-flex，会压过 [hidden] 的 UA 样式 —— 必须同时清掉 display */
+    if (chipMe) { chipMe.hidden = REMOTE; if (REMOTE) chipMe.style.display = 'none'; }
+    const pn = $('#tabProjN');
+    if (pn) pn.textContent = t;
+    /* 待办徽标：remote 模式下真实数据没有「等我处理」这个角色语义（waiting_me 恒 false），
+       按 waiting_me 数会显示 0、但下面待办表有数据，口径打架。真实模式直接用待办条数。 */
+    const tn = $('#tabTodoN');
+    if (tn) tn.textContent = REMOTE
+      ? (ALL_TODOS.length || TODOS.length)
+      : PROJECTS.filter((p) => p.waiting_me && !p.as_lead).length;
+    renderTabHint();
+  }
+
+  /* ---------------- 今日待办 ----------------
+     踏勘技术员的「维护踏勘结果」有两种状态：
+       处理中 —— 整张卡可点，进表单；
+       待接单 —— 不可点进表单，卡上只挂「接单 / 拒单」，接单后才转处理中。 */
+  function todoPending(t) { return t && t.status === '待接单'; }
+
+  function renderTodos() {
+    const box = $('#todoRow');
+    const moreBtn = $('#todoMore');
+    if (!TODOS.length) {
+      box.innerHTML = '<div class="empty-note" style="flex:1">当前没有流转到你手上的节点 · 流程到达时会自动出现在这里</div>';
+      if (moreBtn) moreBtn.style.display = 'none';
+      return;
+    }
+    /* 今日待办固定最多 3 条。卡片只留四件事：任务名 / 所属项目 / 状态 / 办理入口。
+       金额、容量、AI 长建议、emoji 一律下沉到「待办任务」表格与项目详情（见 2026-11-19 精简）。
+       2026-11-24：真实待办接口有 projectName（所属项目）但没有客户名，同一 todoName 会
+       挂着不同项目（如 3 条 To_Project_Direct）—— 卡片第二行必须有项目名才能区分；
+       durationDays 语义是「已用时长」，不是「停滞天数」，角标文案同步改。 */
+    const CAP = 3;
+    const top = TODOS.slice(0, CAP);
+    box.innerHTML = top.map((t) => {
+      const risk = (t.days || 0) >= 2;
+      const pend = todoPending(t);
+      const sub = t.customer || t.project || '';
+      return '<div class="tcard' + (risk ? ' risk' : '') + (pend ? ' wait' : '') + '" data-todo="' + esc(t.id) + '"'
+        + ' data-pend="' + (pend ? 1 : 0) + '">'
+        + '<div class="t1"><span class="tk-name" title="' + esc(t.label) + '">' + esc(t.label) + '</span>'
+        + '<span class="where' + (pend ? ' wait' : (risk ? '' : ' calm')) + '">'
+        + (pend ? '待接单' : (risk ? '已用 ' + t.days + ' 天' : esc(t.stage))) + '</span></div>'
+        + '<div class="t2" title="' + esc(sub) + '">' + esc(sub) + '</div>'
+        + '<div class="t3">'
+        + (pend
+          ? '<span class="tacts">'
+            + '<button class="tact ok" data-act="accept" data-pid="' + esc(t.project_id) + '">接单</button>'
+            + '<button class="tact no" data-act="reject" data-pid="' + esc(t.project_id) + '" data-name="' + esc(t.project) + '">拒单</button>'
+            + '</span>'
+          : '<span class="go">' + esc(t.action || '去办理') + '<svg class="ic"><use href="#i-chev"/></svg></span>')
+        + '</div>'
+        + '</div>';
+    }).join('');
+    if (moreBtn) moreBtn.style.display = TODOS.length > CAP ? '' : 'none';
+    $$('.tcard', box).forEach((c) => c.addEventListener('click', (e) => {
+      if (e.target.closest('.tact')) return;               /* 接单 / 拒单：按钮自己处理 */
+      if (c.dataset.pend === '1') { ltoast('待接单 · 先「接单」，接单后才能进表单'); return; }
+      if (remoteHandleBlock('待办办理单')) return;
+      location.href = formUrl(c.dataset.todo);
+    }));
+    wireTodoActs(box);
+  }
+
+  /* 待办上的「接单 / 拒单」：两处都用（今日待办卡 + 待办任务表格行） */
+  function wireTodoActs(box) {
+    $$('[data-act="accept"]', box).forEach((b) => b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      surveyAccept(b.dataset.pid || b.dataset.tid);
+    }));
+    $$('[data-act="reject"]', box).forEach((b) => b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      surveyReject(b.dataset.pid || b.dataset.tid, b.dataset.name || '');
+    }));
+  }
+
+  function surveyAccept(pid) {
+    fetch('/api/dispatch/' + encodeURIComponent(pid) + '/accept', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ user: '赵工' }),
+    }).then((r) => r.json()).then((d) => {
+      if (!d || !d.ok) throw new Error('接单失败');
+      ltoast('✅ 已接单 · 这条待办转为「处理中」，可以点进去填表单了');
+      return refreshData();
+    }).catch(() => ltoast('接单失败 · 稍后重试'));
+  }
+
+  function surveyReject(pid, name) {
+    openModal({
+      title: '拒单 · 说明原因', req: true, w: 520, ok: '提交拒单',
+      body: '<div class="rjhint">拒单后这条「维护踏勘结果」会从你的待办列表消失，'
+        + esc(name || '该项目') + ' 的踏勘任务退回重新分配。</div>'
+        + '<div class="rjfield"><textarea id="rjReason" rows="4" placeholder="如：11-20 现场排期冲突，下周才能进场"></textarea></div>',
+      after: () => setTimeout(() => { const t = $('#rjReason'); if (t) t.focus(); }, 60),
+      onOk: () => {
+        const reason = ($('#rjReason') ? $('#rjReason').value : '').trim();
+        if (!reason) { ltoast('请填写拒单原因'); const t = $('#rjReason'); if (t) t.focus(); return; }
+        closeModal();
+        fetch('/api/dispatch/' + encodeURIComponent(pid) + '/reject', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ reason: reason, user: '赵工' }),
+        }).then((r) => r.json()).then((d) => {
+          if (!d || !d.ok) throw new Error('拒单失败');
+          ltoast('已拒单 · 这条待办已从列表移除');
+          return refreshData();
+        }).catch(() => ltoast('拒单失败 · 稍后重试'));
+      },
+    });
+  }
+
+  /* 接单 / 拒单后重新拉一遍待办与项目（状态、计数、行都要跟着变） */
+  function refreshData() {
+    return Promise.all([japi('/todos?role=' + ROLE), japi('/projects?role=' + ROLE),
+      japi('/todos/all' + (REMOTE ? '?role=' + ROLE : '')).catch(() => ({ todos: [], roles: [] }))])
+      .then(([todos, projects, allTodos]) => {
+        TODOS = todos.todos || [];
+        PROJECTS = projects.projects || [];
+        KPIS = projects.kpis || {};
+        ALL_TODOS = allTodos.todos || [];
+        ALL_ROLES = allTodos.roles || [];
+        renderSummary();
+        renderTodos();
+        renderStages();
+        renderQuick();
+        /* 表格要按当前页签重新过滤：直接 renderAll 会把「待办任务」写成全量项目 */
+        applyFilters();
+        renderRoleFilter();
+        if (CAN_POOL && typeof loadPool === 'function') loadPool();
+      }).catch(() => {});
+  }
+
+  /* ---------------- 快速开始 ---------------- */
+  function quickList() { return QUICK[ROLE] || QUICK.ism; }
+
+  function renderQuick() {
+    const list = quickList();
+    $('#quickCount').textContent = list.length + ' 项 · 按角色';
+    $('#qgrid').innerHTML = list.map((t) =>
+      '<button class="qtool" data-qs="' + esc(t[3]) + '" data-name="' + esc(t[1]) + '" title="' + esc(t[2]) + '">'
+      + '<span class="qic">' + t[0] + '</span><span class="qt">' + esc(t[1]) + '</span></button>').join('');
+    $('#popAI').innerHTML = list.map((t) =>
+      '<div class="pop-item" data-qs="' + esc(t[3]) + '" data-name="' + esc(t[1]) + '" title="' + esc(t[2]) + '">'
+      + '<div class="pi-t"><span class="pi-e">' + t[0] + '</span>' + esc(t[1]) + '</div>'
+      + '<div class="pi-s">' + esc(t[2]) + '</div></div>').join('');
+  }
+
+  /* 能力卡动作：能真办的直接办（进表单 / 切视图），办不了的由 Agent 当场给结论 */
+  function runQuick(act, name) {
+    $('#quickPop').classList.remove('show');
+    if (act === 'sop') {
+      if (TODOS[0]) location.href = formUrl(TODOS[0].id); else location.href = roleUrl();
+      return;
+    }
+    if (act === 'visit') {
+      const t = TODOS.find((x) => /survey|visit/.test(x.task || '')) || TODOS[0];
+      location.href = t ? formUrl(t.id) : roleUrl();
+      return;
+    }
+    if (act === 'lead') { location.href = roleUrl(); return; }
+    if (act === 'projects') {
+      setTab('proj');
+      state.view = 'all'; state.stage = null; state.me = false;
+      $$('.stage-card').forEach((c) => c.classList.remove('on'));
+      syncFilterUI(); applyFilters();
+      $('.table-wrap').scrollIntoView({ block: 'center', behavior: 'smooth' });
+      return;
+    }
+    /* agent：开协作栏，按这张卡的口径当场回一句 */
+    if (!cp.classList.contains('show')) openCopilot();
+    pushMsg('user', name);
+    const say = SAY[name] || ('已按「' + esc(name) + '」的口径准备好：' + esc((quickList().find((t) => t[1] === name) || [])[2] || '') + '。真实模块接入后，这里直接打开它自己的页面。');
+    setTimeout(() => pushMsg('ai', say), 320);
+  }
+
+  /* ---------------- 阶段卡片 ----------------
+     「前置」是未转商机的线索阶段，不算商机，卡片只画 6 个 SOP 阶段（初步沟通 → 签约完成）；
+     先后由从左到右的排列表达，不编号。每张卡三层：
+       左上阶段名 / 右上商机数（大数字，不写「项目 / 商机」量词）/ 下面一行状态胶囊
+       （有等待 = 橙「N 待我处理」，无等待 = 绿「无待处理」）。
+     列表里的「前置·线索流转」行不受影响（stageKey 照旧用于行内阶段展示与进度条）。 */
+  function renderStages() {
+    const box = $('#stages');
+    /* remote：含「前置」共 7 个阶段卡，合计才等于角标真实商机数；local 仍跳前置保持 6 卡 */
+    box.innerHTML = STAGE_ORDER.slice(REMOTE ? 0 : 1).map((s) => {
+      const list = PROJECTS.filter((p) => stageKey(p) === s);
+      const mine = list.filter((p) => p.waiting_me).length;
+      /* remote：真实 MCP 没有「按商机归集的我待处理」语义（待办 projectId 与商机 ID 不互通），
+         硬说「无待处理」会和角标里的真实待办数自相矛盾 —— 与列表口径一致，留「—」 */
+      const pill = REMOTE
+        ? '<span class="sc-state" style="background:#f4f4f8;color:var(--t3)">—</span>'
+        : '<span class="sc-state ' + (mine ? 'wait' : 'ok') + '"><i></i>'
+          + (mine ? mine + ' 待我处理' : '无待处理') + '</span>';
+      return '<div class="stage-card' + (state.stage === s ? ' on' : '') + '" data-stage="' + esc(s) + '"'
+        + ' title="' + esc(s) + '：' + list.length + ' 个商机'
+        + (REMOTE ? '' : (mine ? '，' + mine + ' 个等待你处理' : '，没有待你处理的')) + '">'
+        + '<div class="sc-top"><span class="stage-name">' + esc(s) + '</span>'
+        + '<span class="stage-count">' + list.length + '</span></div>'
+        + pill
+        + '</div>';
+    }).join('');
+    $$('.stage-card', box).forEach((c) => c.addEventListener('click', () => {
+      $$('.stage-card', box).forEach((x) => x.classList.remove('on'));
+      c.classList.add('on');
+      state.stage = c.dataset.stage;
+      applyFilters();
+    }));
+  }
+
+  /* ---------------- 项目列表 ---------------- */
+  const state = { stage: null, me: false, q: '', view: 'todo' };
+
+  /* 地区：从地址里的城市推大区（与线索侧同一套口径），认不出来就只写国家 */
+  const REGION_BY_CITY = {
+    milano: '伦巴第大区', brescia: '伦巴第大区', bergamo: '伦巴第大区', monza: '伦巴第大区',
+    torino: '皮埃蒙特大区', padova: '威尼托大区', verona: '威尼托大区', venezia: '威尼托大区',
+    bologna: '艾米利亚-罗马涅大区', firenze: '托斯卡纳大区', roma: '拉齐奥大区',
+    napoli: '坎帕尼亚大区', genova: '利古里亚大区'
+  };
+  function regionOf(p) {
+    const a = (p.address || '').toLowerCase();
+    if (!a) return '—';
+    const city = Object.keys(REGION_BY_CITY).find((c) => a.includes(c));
+    return city ? '意大利/' + REGION_BY_CITY[city] : '意大利';
+  }
+  /* 解决方案类型：按项目名推断（充储 > 储能 > 光伏） */
+  function solutionOf(p) {
+    const n = p.name || '';
+    if (/充.{0,3}储|储.{0,3}充/.test(n)) return '工商业充储电站';
+    if (/储能/.test(n)) return '工商业储能电站';
+    return '工商业光伏电站';
+  }
+  /* 当前阶段的配色：同品牌色系，签约完成收绿，前置灰 */
+  const STAGE_CLR = {
+    '前置': '#8a8a98', '初步沟通': '#5b5bd6', '测算与报价': '#2f6bdd', '踏勘和尽调': '#3f7ae0',
+    '综合评估': '#9d5cff', '意向合同签署': '#b4793a', '签约完成': '#2e9e6b'
+  };
+
+  /* 表头随页签走：项目管理 14 列 / 待办任务 6 列。
+     2026-11-19：容量 / IRR / 项目进度前置到项目名称之后，列表第一屏就能看到关键指标。 */
+  const HEADS = {
+    all: ['商机名称', '容量', 'IRR', '项目进度', '客户', '项目编号', '地区', '业务模式', '解决方案类型', '当前阶段', '当前任务', '当前责任人', '商机状态', '更新时间'],
+    todo: ['任务名称', '所属项目/线索', 'AI建议', '任务状态', '已用时长', '操作'],
+  };
+  function renderHead() {
+    const todo = state.view === 'todo';
+    $('#pgTable').classList.toggle('todo', todo);
+    $('#pgHead').innerHTML = HEADS[todo ? 'todo' : 'all'].map((h) => '<div>' + h + '</div>').join('');
+    const q = $('#q');
+    if (q) q.placeholder = todo ? '搜索任务 / 商机 / AI 建议' : '搜索商机 / 客户 / 任务';
+  }
+
+  /* AI建议：与顶部「今日待办」卡片同源 —— 卡片显示的就是 todos 接口的 hint/meta，
+     这里按 project_id 关联回来，保证列和卡片一字不差；
+     卡片只放前 3 条，线索阶段（live）没有卡片，按它的阶段补一条合乎逻辑的建议。 */
+  function aiAdvice(p) {
+    /* 待办任务视图：行直接挂着自己那条待办（可能是别的角色），AI 建议用它自己的 hint */
+    if (p._todo) return p._todo.hint || p._todo.meta || '';
+    const t = TODOS.find((x) => x.project_id === p.id);
+    if (t) return t.hint || t.meta || '';
+    if (p.live || stageKey(p) === '前置') {
+      return '线索刚录入 · 建议 48h 内首次触达并补齐用电需求';
+    }
+    return p.summary || '';
+  }
+
+  /* 待办任务行：任务名称 / 所属项目·线索 / AI建议 / 任务状态 / 已用时长 / 操作。
+     前置阶段（未转商机）的条目算「线索」，其余算「项目」。
+     任务状态取 /api/todos 的 status：踏勘技术员的「维护踏勘结果」有「待接单」这一态，
+     这一态点不进表单，只在操作列给「接单 / 拒单」。 */
+  function todoRowHTML(p) {
+    /* 2026-11-19 一人多角色：行直接挂着自己那条待办（可能是别的角色），
+       不再按 project_id 回查当前角色的 TODOS —— 否则跨角色待办会拿不到状态与办理链接。 */
+    const t = p._todo || TODOS.find((x) => x.project_id === p.id);
+    const isLead = p.live || stageKey(p) === '前置';
+    const days = (typeof p.task_days === 'number') ? p.task_days : null;
+    /* remote：AI 建议是原型能力，真实 MCP 没有 → 留空。
+       不能让 aiAdvice 回退到 meta，否则「AI 建议」列会重复显示「已停留 N 天」 */
+    const ai = REMOTE ? '' : aiAdvice(p);
+    const pend = todoPending(t);
+    /* 任务名称优先用待办自己的 label：项目的 current_task 可能停在别的节点上
+       （如法务在盛丰的待办是「法务合规评估」，项目当前任务却写着「技经评估（待启动）」） */
+    const taskName = (t && t.label) || p.current_task || '—';
+    /* 「全部角色」视图才标角色：单角色筛选时标签是冗余信息，不占任务名的宽度。
+       用角色缩写（ISM / IQ / SST / FL），全称进 title —— 任务名本身不能再被挤。 */
+    const roleTag = (t && t.role && TODO_ROLE === 'all')
+      ? '<span class="role-tag" title="这条任务归「' + esc(t.role_label || t.role) + '」办理">'
+        + esc(String(t.role).toUpperCase()) + '</span>'
+      : '';
+    return '<div class="row' + (p.live ? ' live-row' : '') + '" data-pid="' + esc(p.id) + '"'
+      + ' data-todo="' + esc(t ? t.id : '') + '" data-role="' + esc(t ? (t.role || ROLE) : ROLE) + '"'
+      + ' data-pend="' + (pend ? 1 : 0) + '">'
+      + '<div class="cell task-cell" title="' + esc(taskName + (p.summary ? ' · ' + p.summary : '')) + '">'
+      + '<div class="tk">' + roleTag + esc(taskName) + '</div></div>'
+      + '<div class="cell"><div class="proj-name"><span class="ttype ' + (isLead ? 'ttype-lead' : 'ttype-proj') + '">' + (isLead ? '线索' : '项目') + '</span>'
+      + '<span class="pn-t" title="' + esc(p.name) + '">' + esc(p.name) + '</span></div></div>'
+      + (REMOTE ? '<div class="ai-cell">—</div>'
+        : '<div class="ai-cell" title="' + esc(ai) + '"><span class="ai-m">✦</span>' + esc(ai) + '</div>')
+      + '<div class="cell">' + (pend
+        ? '<span class="status wait"><i></i>待接单</span>'
+        : '<span class="status doing"><i></i>处理中</span>') + '</div>'
+      + '<div class="dur-cell' + (days != null && days >= 3 ? ' hot' : '') + '" title="已用时长 ' + (days == null ? '—' : days + ' 天') + '（研发 durationDays）">'
+      + (days == null ? '—' : days + ' 天') + '</div>'
+      + '<div class="cell act-cell">' + (pend
+        ? '<button class="tact ok" data-act="accept" data-pid="' + esc(p.id) + '">接单</button>'
+          + '<button class="tact no" data-act="reject" data-pid="' + esc(p.id) + '" data-name="' + esc(p.name) + '">拒单</button>'
+        : '<span class="row-go">去办理<svg class="ic"><use href="#i-chev"/></svg></span>') + '</div>'
+      + '</div>';
+  }
+
+  function rowHTML(p) {
+    const st = p.status || (p.done ? '已完成' : '进行中');
+    const stCls = st === '已完成' ? 'done' : (st === '停滞' ? 'idle' : '');
+    if (state.view === 'todo') return todoRowHTML(p, st);
+    const cap = p.capacity && p.capacity !== '-' ? p.capacity : '—';
+    const irr = p.irr || '—';
+    /* 后端按 timeline 已办结节点占比给 progress；旧服务没这个字段时按阶段兜底，不至于全 0。
+       remote：研发 REST 有 taskCompleteQty/taskQty 真实进度才画；没有就留空，不冒充 */
+    const pr = REMOTE ? (p.progress_known && typeof p.progress === 'number' ? p.progress : null) : ((typeof p.progress === 'number') ? p.progress : (p.done ? 100 : Math.min(92, (p.stage_idx || 0) * 14)));
+    const sk = stageKey(p);
+    const ownerRaw = p.current_owner || '—';
+    /* 「内部报价员（IQ）∥ 踏勘技术员（SST）」这类并行的，列里只留主角色，全称放 title */
+    const owner = ownerRaw.split('∥')[0].replace(/（[^）]*）/g, '');
+    return '<div class="row' + (p.live ? ' live-row' : '') + '" data-name="' + esc(p.name) + ' ' + esc(p.customer) + ' ' + esc(p.code || '')
+      + '" data-stage="' + esc(sk) + '" data-me="' + (p.waiting_me ? 1 : 0) + '" data-pid="' + esc(p.id) + '">'
+      + '<div class="cell"><div class="proj-name"><span class="pn-t" title="' + esc(p.name) + '">' + esc(p.name) + '</span>'
+      + (p.live ? '<span class="live-tag">LIVE</span>' : '')
+      + (p.waiting_me ? '<span class="wm-tag">等我</span>' : '') + '</div></div>'
+      /* ↓ 关键指标前置：容量 / IRR / 项目进度，第一屏就能横向对比 */
+      + '<div class="cap-cell" title="装机容量">' + esc(cap) + '</div>'
+      + '<div class="irr-cell" title="项目测算 IRR">' + esc(irr) + '</div>'
+      + (pr === null ? '<div class="prog-cell">—</div>'
+        : '<div class="prog-cell' + (pr >= 100 ? ' done' : '') + '" title="SOP 节点已办结 ' + pr + '%">'
+          + '<div class="prog-bar"><i style="width:' + pr + '%"></i></div><span>' + pr + '%</span></div>')
+      + '<div class="cust-cell" title="' + esc(p.customer || '') + '">' + esc(p.customer || '—') + '</div>'
+      + '<div class="code-cell" title="' + esc(p.code || '') + '">' + esc(p.code || '—') + '</div>'
+      /* remote：真实 CRM 的 areaName 已在 p.region，别用演示口径的意大利城市映射 */
+      + '<div class="region-cell" title="' + esc(p.address || '') + '">'
+        + esc(REMOTE ? (p.region || '—') : regionOf(p)) + '</div>'
+      /* remote：真实侧无值时留空，别回退演示派生值（自开发 / solutionOf 名称猜测） */
+      + '<div><span class="biz-tag">' + esc(p.biz || (REMOTE ? '—' : '自开发')) + '</span></div>'
+      + '<div class="sol-cell" title="' + esc(p.solution || (REMOTE ? '—' : solutionOf(p))) + '">'
+        + esc(p.solution || (REMOTE ? '—' : solutionOf(p))) + '</div>'
+      + '<div class="cell stage-cell"><span class="st" style="color:' + (STAGE_CLR[sk] || 'var(--t2)') + '">' + esc(p.stage) + '</span></div>'
+      + '<div class="cell task-cell" title="' + esc((p.current_task || '') + (p.summary ? ' · ' + p.summary : '')) + '">'
+      + '<div class="tk">' + esc(p.current_task || '—') + '</div></div>'
+      + '<div class="owner-cell" title="当前任务负责人：' + esc(ownerRaw) + '">' + esc(owner) + '</div>'
+      + '<div class="cell"><span class="status ' + stCls + '"><i></i>' + esc(st) + '</span></div>'
+      + '<div class="upd-cell" title="更新 ' + esc(p.updated || '—') + ' · 创建 ' + esc(p.created_at || '—') + '">' + esc(p.updated || '—') + '</div>'
+      + '</div>';
+  }
+
+  function renderRows(list) {
+    const empty = state.view === 'todo' ? '没有待办任务' : '没有符合条件的项目';
+    $('#rows').innerHTML = list.map(rowHTML).join('') || '<div class="empty-note">' + empty + '</div>';
+    $('#pgCount').textContent = '共 ' + list.length + ' 条';
+    $$('#rows .row').forEach((r) => r.addEventListener('click', (e) => {
+      if (e.target.closest('.tact')) return;          /* 接单 / 拒单按钮自己处理 */
+      /* 待办任务视图：口径同「今日待办」卡片 —— 直进该待办节点的 SOP 办理现场；
+         「待接单」的踏勘任务不进表单，只提示先接单。 */
+      if (state.view === 'todo') {
+        if (r.dataset.pend === '1') { ltoast('待接单 · 先「接单」，接单后才能进表单'); return; }
+        /* 一人多角色：用这条待办自己的角色拼办理链接，别串到当前页角色 */
+        if (r.dataset.todo) { if (remoteHandleBlock('待办办理单')) return; location.href = formUrl(r.dataset.todo, r.dataset.role); return; }
+        const t = TODOS.find((x) => x.project_id === r.dataset.pid);
+        if (t && remoteHandleBlock('待办办理单')) return;
+        location.href = t ? formUrl(t.id) : (r.dataset.pid === 'live' ? roleUrl() : projectUrl(r.dataset.pid));
+        return;
+      }
+      if (remoteHandleBlock('项目详情（SOP 全流程）')) return;
+      location.href = projectUrl(r.dataset.pid);   /* 项目管理：直达项目详情（SOP 全流程可逐节点回看） */
+    }));
+    wireTodoActs($('#rows'));
+  }
+
+  /* 待办任务视图的数据源：来自 /api/todos/all 的全角色待办，按角色筛选后一行一条。
+     一人多角色时，同一项目在不同角色下可能各有一条任务 —— 按待办展开而不是按项目去重。
+     默认 TODO_ROLE = 当前页角色，行数与旧口径（waiting_me 项目）一致，既有行为不回归。 */
+  function todoItems() {
+    const src = ALL_TODOS.length ? ALL_TODOS
+      : TODOS.map((t) => Object.assign({}, t, { role: ROLE, role_label: roleLabel(ROLE) }));
+    const picked = TODO_ROLE === 'all' ? src : src.filter((t) => t.role === TODO_ROLE);
+    return picked.map((t) => {
+      const p = PROJECTS.find((x) => x.id === t.project_id) || {};
+      return {
+        id: t.project_id, name: t.project, customer: t.customer,
+        live: !!t.live, stage: t.stage, summary: p.summary || '',
+        as_lead: p.as_lead, task_days: t.days, current_task: t.label,
+        code: p.code || '', address: p.address || '', waiting_me: true,
+        _todo: t,
+      };
+    });
+  }
+
+  function roleLabel(k) {
+    const r = ROLES.find((x) => x.key === k);
+    return (r && r.display_name) || (ALL_ROLES.find((x) => x.key === k) || {}).label
+      || String(k || '').toUpperCase();
+  }
+
+  /* 角色筛选条：只在「待办任务」页签出现。默认选中当前角色，
+     切「全部角色」即看到这个人兼任的全部角色的任务。 */
+  function renderRoleFilter() {
+    const box = $('#roleFilter');
+    if (!box) return;
+    box.hidden = TAB !== 'todo';
+    if (box.hidden) return;
+    const src = ALL_TODOS.length ? ALL_TODOS : TODOS;
+    const counts = {};
+    src.forEach((t) => { const k = t.role || ROLE; counts[k] = (counts[k] || 0) + 1; });
+    const opts = [{ key: 'all', label: '全部角色', count: src.length }];
+    ALL_ROLES.forEach((r) => opts.push({ key: r.key, label: r.label, count: counts[r.key] || 0 }));
+    if (!opts.some((o) => o.key === ROLE)) {
+      opts.push({ key: ROLE, label: roleLabel(ROLE), count: TODOS.length });
+    }
+    const chips = $('#rfChips');
+    chips.innerHTML = opts.map((o) => '<button type="button" class="rf-chip'
+      + (TODO_ROLE === o.key ? ' on' : '') + '" data-role="' + esc(o.key) + '">'
+      + esc(o.label) + '<b>' + o.count + '</b></button>').join('');
+    $$('.rf-chip', chips).forEach((b) => b.addEventListener('click', () => {
+      TODO_ROLE = b.dataset.role;
+      renderRoleFilter();
+      applyFilters();
+    }));
+    const hint = $('#rfHint');
+    if (hint) hint.textContent = TODO_ROLE === 'all'
+      ? '共 ' + src.length + ' 条 · 点任务按所属角色进入对应办理页'
+      : '当前只看「' + roleLabel(TODO_ROLE) + '」· 切「全部角色」看兼任的全部任务';
+  }
+
+  function applyFilters() {
+    renderHead();
+    let list = state.view === 'todo' ? todoItems() : projOnly(PROJECTS.slice());
+    if (state.stage) list = list.filter((p) => stageKey(p) === state.stage);
+    if (state.me) list = list.filter((p) => p.waiting_me);
+    if (state.q) list = list.filter((p) => (p.name + ' ' + p.customer + ' ' + (p.current_task || '') + ' '
+      + (p.code || '') + ' ' + (p.address || '') + ' ' + (state.view === 'todo' ? aiAdvice(p) : '')).toLowerCase().includes(state.q));
+    renderRows(list);
+    return list.length;
+  }
+
+  /* 视图切换已上移为顶层页签：项目管理 = all，待办任务 = todo（见 setTab） */
+  state.view = 'all';
+
+  /* ---------------- 领域 Tab：项目管理 / 待办任务 / 线索管理 ----------------
+     它切的是「看哪一块业务」，不是筛选：所以不加投影到 state，直接换 pane。
+     项目管理与待办任务共用同一张项目表：待办 = 项目表 + 「等待我处理」过滤。 */
+  let TAB = 'proj';
+  if (!CAN_LEAD) {
+    const leadTab = document.querySelector('.ptab[data-tab=lead]');
+    if (leadTab) leadTab.remove();
+    /* 「新建」（线索 / 商机）只对内部销售经理（ISM）与销管（SM）开放：
+       其他角色没有线索管理权限，页头整组按钮直接不出现（不是禁用，是不渲染）。
+       注意移除的是 .newwrap 包裹层 —— 只删按钮会留下一个空壳和悬空的菜单。 */
+    const newWrap = $('#newWrap');
+    if (newWrap) newWrap.remove();
+  }
+  if (!CAN_APPROVE) {
+    const apprTab = document.querySelector('.ptab[data-tab=appr]');
+    if (apprTab) apprTab.remove();
+  }
+  if (!CAN_POOL) {
+    const poolTab = document.querySelector('.ptab[data-tab=pool]');
+    if (poolTab) poolTab.remove();
+  }
+  function setTab(t) {
+    if (t === 'lead' && !CAN_LEAD) t = 'proj';    /* 无权限角色连深链也进不来 */
+    if (t === 'appr' && !CAN_APPROVE) t = 'proj';
+    if (t === 'pool' && !CAN_POOL) t = 'proj';
+    TAB = t;
+    $$('.ptab').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
+    const projLike = t === 'proj' || t === 'todo';
+    $('#paneProj').hidden = !projLike;
+    $('#paneLead').hidden = t !== 'lead';
+    $('#paneAppr').hidden = t !== 'appr';
+    if ($('#panePool')) $('#panePool').hidden = t !== 'pool';
+    if (projLike) {
+      state.view = t === 'todo' ? 'todo' : 'all';
+      /* 待办任务整页已是「等我处理」，冗余的 chip 不再显示；按阶段区整块隐藏（另有规划），
+         同时清掉阶段筛选，避免看不见的阶段卡在背后过滤列表 */
+      $('#chipMe').style.display = (REMOTE || t === 'todo') ? 'none' : '';
+      $('#stages').hidden = t === 'todo';
+      if (t === 'todo') state.stage = null;
+      renderStages();
+      applyFilters();
+    }
+    if (t === 'lead' && typeof renderLeads === 'function') renderLeads();
+    if (t === 'appr') renderAppr();
+    if (t === 'pool') renderPool();
+    renderRoleFilter();
+    renderTabHint();
+  }
+  function renderTabHint() {
+    const hint = $('#tabHint');
+    if (!hint) return;
+    if (TAB === 'pool') {
+      const n = POOL ? POOL.count : 0;
+      const empty = (POOL && POOL.kind === 'survey')
+        ? '池子已清空 · 新的踏勘任务分配下来后会自动进来'
+        : '池子已清空 · 新的报价任务审批通过后会自动进来';
+      hint.textContent = n ? n + ' 条待认领 · 认领后生成待办，认领人即任务负责人' : empty;
+      return;
+    }
+    if (TAB === 'lead') {
+      const all = allLeads();
+      const mine = all.filter((l) => l.owner === ME).length;
+      const risk = all.filter((l) => l.alert !== '正常').length;
+      hint.textContent = all.length + ' 条线索 · ' + mine + ' 条归我' + (risk ? ' · ' + risk + ' 条待处置' : '');
+      return;
+    }
+    if (TAB === 'appr') {
+      hint.textContent = APPTS.length ? APPTS.length + ' 条审批等你处理 · 通过 / 拒绝 / 退回' : '当前没有待审批的流程';
+      return;
+    }
+    if (TAB === 'todo') {
+      /* remote：真实待办没有「等我处理」与「项目/线索」二分语义，按待办条数直说 */
+      if (REMOTE) {
+        const n = ALL_TODOS.length || TODOS.length;
+        hint.textContent = n ? n + ' 条真实待办 · 来自研发 API' : '当前没有待办任务';
+        return;
+      }
+      /* 口径同待办表：只算真项目的待办，未转商机的线索不进这张表（它在线索管理里） */
+      const list = PROJECTS.filter((p) => p.waiting_me && !p.as_lead);
+      const leads = list.filter(isLeadRow).length;
+      const parts = [];
+      if (list.length - leads) parts.push((list.length - leads) + ' 个商机');
+      if (leads) parts.push(leads + ' 条线索');
+      hint.textContent = list.length ? list.length + ' 条待办' + (parts.length ? ' · ' + parts.join(' · ') : '')
+        : '当前没有待办任务';
+      return;
+    }
+    const list = projOnly(PROJECTS);
+    const n = list.length;
+    const me = list.filter((p) => p.waiting_me).length;
+    hint.textContent = n ? n + ' 个在途' + (me ? ' · ' + me + ' 个等你处理' : '') : '';
+  }
+
+  /* ================= 待审批：SOP 任务审批收件箱 =================
+     口径：销管审收资（ic.submit），解决方案负责人审设计方案（assess.design），
+     两边各自只看自己的单子（后端 for_role 按 kind 分流）。点行打开居中弹窗（半透明遮罩），
+     左边是提交内容（收资回放表单原文；设计给提交范围 + 核对点），右边是审批流，
+     底部通过 / 拒绝 / 退回。弹窗期间锁住背景滚动；点遮罩、ESC、关闭按钮都能收起。 */
+  function apprAvatar(name){
+    const clr = OWNER_CLR[name] || '#7c5cf0';
+    const ch = String(name || '?').trim().slice(0, 1).toUpperCase();
+    return '<i class="a-av" style="background:' + clr + '">' + esc(ch) + '</i>';
+  }
+  function loadApprs(){
+    if (!CAN_APPROVE) return Promise.resolve();
+    return jget('/api/approvals?role=' + ROLE).then((d) => {
+      APPTS = (d && d.approvals) || [];
+      const n = $('#tabApprN');
+      if (n) n.textContent = APPTS.length;
+      renderAppr();
+      renderTabHint();
+    }).catch(() => {});
+  }
+  function apprList(){
+    const q = APPR_Q.trim().toLowerCase();
+    if (!q) return APPTS.slice();
+    return APPTS.filter((a) => (a.flow + ' ' + a.project + ' ' + a.task + ' ' + a.applicant).toLowerCase().includes(q));
+  }
+  function renderAppr(){
+    const box = $('#arows');
+    if (!box) return;
+    const list = apprList();
+    box.innerHTML = list.map((a) =>
+      '<div class="arow" data-id="' + esc(a.id) + '">'
+      + '<div class="acell a-flow" title="' + esc(a.flow) + '">' + esc(a.flow) + '</div>'
+      + '<div class="acell" title="' + esc(a.project) + '">' + esc(a.project) + '</div>'
+      + '<div class="acell">' + esc(a.task) + '</div>'
+      + '<div class="acell"><span class="a-who">' + apprAvatar(a.applicant)
+      + '<span class="nm">' + esc(a.applicant) + '</span></span></div>'
+      + '<div class="acell">' + esc(a.at) + '</div>'
+      + '<div class="acell agear" title="列配置"><svg class="ic"><use href="#i-cog"/></svg></div>'
+      + '</div>').join('') || '<div class="a-empty">没有待审批的流程</div>';
+    const c = $('#aCount'); if (c) c.textContent = '共 ' + list.length + ' 条';
+    $$('#arows .arow').forEach((r) => r.addEventListener('click', (e) => {
+      if (e.target.closest('.agear')) { ltoast('列配置 · 演示版暂未开放'); return; }
+      openApproval(r.dataset.id);
+    }));
+  }
+
+  let AP = null;
+  function openApproval(id){
+    AP = APPTS.find((x) => x.id === id) || null;
+    const m = $('#apMask'); if (!m) return;
+    $('#apFlowName').textContent = AP ? AP.flow : '审批详情';
+    $('#apStatus').textContent = AP ? AP.status : '审批中';
+    $('#apSub').innerHTML = AP
+      ? (apprAvatar(AP.applicant) + '<b>' + esc(AP.applicant) + '</b><span>' + esc(AP.at) + ' 发起</span>'
+        + '<span style="color:#cfcfdc">·</span><span>' + esc(AP.applicant_role || '') + '</span>')
+      : '';
+    $('#apForm').innerHTML = '<div class="apf"><div class="k">加载中…</div><div class="v ph">正在读取销售提交的表单</div></div>';
+    $('#apFlowList').innerHTML = '';
+    m.hidden = false;
+    document.body.style.overflow = 'hidden';   /* 弹窗期间锁背景滚动，遮罩内的内容自己滚 */
+    jget('/api/approvals/' + encodeURIComponent(id)).then((d) => {
+      AP = d;
+      renderApForm(d);
+      renderApFlow(d);
+    }).catch(() => { $('#apForm').innerHTML = '<div class="a-empty">审批单加载失败</div>'; });
+  }
+  function closeApproval(){
+    const m = $('#apMask');
+    if (m) m.hidden = true;
+    document.body.style.overflow = '';
+  }
+  function apIsFile(label, v){
+    if (Array.isArray(v)) return false;
+    return /(附件|照片|文件|影像|平面图|证明|声明)/.test(label)
+        || /\.(pdf|zip|tif|tiff|jpg|jpeg|png|xlsx|docx|pptx)$/i.test(String(v));
+  }
+  function apVal(f){
+    if (f.value == null || f.value === '') return '<div class="v ph">请输入</div>';
+    const v = Array.isArray(f.value) ? f.value.join('、') : String(f.value);
+    if (apIsFile(f.label, v)) {
+      return '<div class="v"><span class="apf-file"><svg class="ic" style="width:13px;height:13px"><use href="#i-doc"/></svg>' + esc(v) + '</span></div>';
+    }
+    return '<div class="v">' + esc(v) + (f.unit ? '<span style="color:var(--t3)"> ' + esc(f.unit) + '</span>' : '') + '</div>';
+  }
+  /* 明细表：表头永远在（0 行也出表头 + 一行空态），与项目详情 4.2 同一口径 */
+  function apTableHTML(tb){
+    const cols = tb.cols || [];
+    if (!cols.length) return '';
+    const isNum = (c) => /数量/.test(c);
+    const head = '<tr>' + cols.map((c) => '<th' + (isNum(c) ? ' class="r"' : '') + '>' + esc(c) + '</th>').join('') + '</tr>';
+    const w = tb.widths || [];
+    const colgroup = w.length === cols.length
+      ? '<colgroup>' + w.map((x) => '<col style="width:' + esc(x) + '">').join('') + '</colgroup>' : '';
+    const rows = tb.rows || [];
+    const body = rows.length
+      ? rows.map((r) => '<tr>' + cols.map((c, i) => '<td' + (isNum(c) ? ' class="r"' : '')
+          + ' title="' + esc(r[i] == null ? '' : r[i]) + '">'
+          + esc(r[i] == null ? '' : r[i]) + '</td>').join('') + '</tr>').join('')
+      : '<tr class="none"><td colspan="' + cols.length + '">' + esc(tb.empty || '暂无数据') + '</td></tr>';
+    return '<div class="apf-sec"><span>' + esc(tb.title || '明细')
+      + '</span><span class="n">' + (rows.length ? rows.length + ' 条' : '0 条') + '</span></div>'
+      + '<div class="aptbl-wrap"><table class="aptbl">' + colgroup + '<thead>' + head
+      + '</thead><tbody>' + body + '</tbody></table></div>';
+  }
+  function renderApForm(d){
+    const basic = [['商机名称', d.project], ['项目编号', d.code], ['项目地址', d.address],
+      ['提交任务', d.task], ['提交人', d.applicant], ['提交时间', d.at]]
+      .map((x) => '<div class="apf"><div class="k">' + x[0] + '</div><div class="v'
+        + (x[1] ? '' : ' ph') + '">' + (x[1] ? esc(x[1]) : '请输入') + '</div></div>').join('');
+    const groups = (d.groups || []).map((g) => {
+      const fields = (g.fields || []).map((f) =>
+        '<div class="apf"><div class="k">' + esc(f.label) + '</div>' + apVal(f) + '</div>').join('');
+      return '<div class="apf-sec"><span>' + esc(g.rule || '表单内容') + '</span>'
+        + (g.hint ? '<span class="h">' + esc(g.hint) + '</span>' : '') + '</div>' + fields;
+    }).join('');
+    /* 明细表跟在 17 项字段后面（物料清单 → 服务项），顺序与项目详情 4.2 一致 */
+    const tables = (d.tables || []).map(apTableHTML).join('');
+    $('#apForm').innerHTML = basic + (groups || '<div class="a-empty">该任务没有可展示的表单字段</div>') + tables;
+  }
+  function renderApFlow(d){
+    $('#apFlowList').innerHTML = (d.flow || []).map((s) => {
+      const avs = (s.people || []).map((p) =>
+        '<i style="background:' + (p.color || '#7c5cf0') + '">' + esc(String(p.name || '?').slice(0, 1).toUpperCase()) + '</i>').join('');
+      return '<div class="apfl ' + s.kind + '"><span class="ap-dot"></span>'
+        + '<div class="tt"><b>' + esc(s.title) + '</b>' + (s.status ? '<em>' + esc(s.status) + '</em>' : '') + '</div>'
+        + (s.at ? '<div class="tm">' + esc(s.at) + '</div>' : '')
+        + (avs ? '<div class="avs">' + avs + '</div>' : '')
+        + (s.note ? '<div class="nt">' + esc(s.note) + '</div>' : '')
+        + '</div>';
+    }).join('');
+  }
+  if ($('#apMask')) {
+    $('#apX').addEventListener('click', closeApproval);
+    $('#apCancel').addEventListener('click', closeApproval);
+    /* 点半透明遮罩（点到弹窗外）也收起 —— 弹窗的标准手势 */
+    $('#apMask').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeApproval(); });
+    /* 处理完就从收件箱里拿掉（刷新会回到演示初始状态） */
+    const settle = (msg) => {
+      const id = AP ? AP.id : '';
+      const name = AP ? AP.project : '';
+      closeApproval();
+      APPTS = APPTS.filter((x) => x.id !== id);
+      const n = $('#tabApprN'); if (n) n.textContent = APPTS.length;
+      renderAppr();
+      renderTabHint();
+      ltoast(msg.replace('{p}', name));
+    };
+    const apWhat = () => (AP && AP.kind === 'design' ? '设计方案审批' : '收资审批');
+    $('#apPass').addEventListener('click', () => settle('已通过 · {p} 的' + apWhat()));
+    $('#apReject').addEventListener('click', () => settle('已拒绝 · 已通知发起人'));
+    $('#apReturn').addEventListener('click', () => settle('已退回 · 等发起人补充后重新提交'));
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeApproval(); });
+  }
+  if ($('#aq')) $('#aq').addEventListener('input', (e) => { APPR_Q = e.target.value; renderAppr(); });
+  if ($('#aRefresh')) $('#aRefresh').addEventListener('click', () => { loadApprs().then(() => ltoast('已刷新待审批列表')); });
+
+  /* ================= 任务认领/分配池 =================
+     报价任务 / 踏勘任务不预先指派给某个人：审批通过（或报价双签）后先进池子，对适用范围内的
+     内部报价员 / 踏勘技术员开放，谁认领归谁 —— 认领人即这条商机的任务负责人。
+     认领后这条从池子消失、在「待办任务」里生成一条待办：两处不是两张表，而是同一份状态
+     的两种读法（池子 = 有 _pool 且没人认领；待办 = 节点 active 且角色匹配）。 */
+  const PAV_CLR = { chengyanyun: '#5b5bd6', 'xueling ma': '#2f8f6b', 'qi wenqian': '#e0355f' };
+
+  function loadPool() {
+    if (!CAN_POOL) return Promise.resolve();
+    return jget('/api/pool?role=' + ROLE).then((d) => {
+      POOL = d;
+      const sel = $('#poolApply');
+      if (sel) {
+        const cur = sel.value;
+        const opts = d.applies || [];
+        sel.innerHTML = '<option value="">申请类型</option>'
+          + opts.map((a) => '<option value="' + esc(a) + '">' + esc(a) + '</option>').join('');
+        /* 只有一类申请时不摆一个「只有一个选项」的下拉，直接把当前那类选中 */
+        sel.value = opts.includes(cur) ? cur : (opts.length === 1 ? opts[0] : '');
+        POOL_APPLY = sel.value;
+      }
+      renderPool();
+      const n = $('#tabPoolN');
+      if (n) n.textContent = d.count || 0;
+      renderTabHint();
+    }).catch(() => {});
+  }
+
+  function poolRowHTML(r) {
+    const who = r.sales || '—';
+    const clr = PAV_CLR[who] || '#7c5cf0';
+    const hot = (r.days || 0) >= 14 ? ' hot' : '';
+    return '<div class="row" data-pid="' + esc(r.id) + '">'
+      + '<div class="cell"><div class="proj-name"><span class="pn-t" title="' + esc(r.name) + '">'
+      + esc(r.name) + '</span></div></div>'
+      + '<div><span class="ptype">' + esc(r.type || '屋顶') + '</span></div>'
+      + '<div class="papply" title="' + esc(r.apply) + '">' + esc(r.apply) + '</div>'
+      + '<div><span class="pav"><i style="background:' + clr + '">'
+      + esc(String(who).trim().slice(0, 1).toUpperCase()) + '</i><span title="' + esc(who) + '">'
+      + esc(who) + '</span></span></div>'
+      + '<div class="dur-cell">' + esc(r.pool_at || r.approved_at || '—') + '</div>'
+      + '<div class="dur-cell' + hot + '" title="进池至今 ' + (r.days || 0) + ' 天">' + (r.days || 0) + ' 天</div>'
+      + '<div class="pun">未分配</div>'
+      + '<div><button class="pclaim" data-pid="' + esc(r.id) + '">认领</button></div>'
+      + '<div class="pgeo" title="列配置"><svg class="ic"><use href="#i-cog"/></svg></div>'
+      + '</div>';
+  }
+
+  function renderPool() {
+    const box = $('#poolRows');
+    if (!box || !POOL) return;
+    const q = POOL_Q.trim().toLowerCase();
+    const rows = (POOL.rows || []).filter((r) => {
+      if (POOL_APPLY && r.apply !== POOL_APPLY) return false;
+      if (!q) return true;
+      return (r.name + ' ' + r.customer + ' ' + r.sales + ' ' + (r.code || '')).toLowerCase().includes(q);
+    });
+    const heads = ['项目名称', '类型', '申请类型', '销售经理', POOL.time_label || '审批通过时间',
+      '已用时长', POOL.owner_label || '报价员', '操作', ''];
+    $('#poolHead').innerHTML = heads.map((h) => '<div>' + esc(h) + '</div>').join('');
+    box.innerHTML = rows.map(poolRowHTML).join('')
+      || '<div class="empty-note">' + esc(rows.length ? '没有符合条件的任务' : (POOL.empty_hint || '池子已清空')) + '</div>';
+    const c = $('#poolCount');
+    if (c) c.textContent = '共 ' + rows.length + ' 条';
+    $$('#poolRows .pclaim').forEach((b) => b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      claimTask(b);
+    }));
+    $$('#poolRows .pgeo').forEach((g) => g.addEventListener('click', (e) => {
+      e.stopPropagation();
+      ltoast('列配置 · 演示版暂未开放');
+    }));
+  }
+
+  /* 认领：池子里那条消失，待办里多一条。两处都重新拉一次 —— 认领改的是节点状态，
+     首页的待办数、项目列表的「当前任务」也都是从同一份状态现算的。 */
+  function claimTask(btn) {
+    const pid = btn.dataset.pid;
+    const name = (POOL.rows.find((r) => r.id === pid) || {}).name || '';
+    btn.disabled = true;
+    btn.textContent = '认领中…';
+    fetch('/api/pool/' + encodeURIComponent(pid) + '/claim?role=' + ROLE, { method: 'POST' })
+      .then((res) => res.json().then((d) => ({ ok: res.ok, d })))
+      .then(({ ok, d }) => {
+        if (!ok) {
+          btn.disabled = false;
+          btn.textContent = '认领';
+          ltoast(d.detail || '认领失败 · 这条任务可能已被别人认领');
+          loadPool();
+          return;
+        }
+        /* 2026-11-19：待办任务表已改用跨角色聚合数据源，认领后必须一起刷新 ALL_TODOS，
+           否则新认领出来的那条待办只进 TODOS、不进表格。 */
+        return Promise.all([japi('/todos?role=' + ROLE), japi('/projects?role=' + ROLE),
+          japi('/todos/all' + (REMOTE ? '?role=' + ROLE : '')).catch(() => ({ todos: [], roles: [] }))])
+          .then(([todos, projects, allTodos]) => {
+            TODOS = todos.todos || [];
+            PROJECTS = projects.projects || [];
+            KPIS = projects.kpis || {};
+            ALL_TODOS = allTodos.todos || [];
+            ALL_ROLES = allTodos.roles || [];
+            POOL = d.pool;
+            renderPool();
+            renderSummary();     /* 待办数、待办任务页签徽标都在这儿更新 */
+            renderTodos();
+            if (TAB === 'todo') { applyFilters(); renderRoleFilter(); }
+            const n = $('#tabPoolN');
+            if (n) n.textContent = POOL.count || 0;
+            flashTodoTab();
+            ltoast('✅ 已认领「' + (name || d.task) + '」· 待办任务里已生成一条，认领人即任务负责人');
+          });
+      })
+      .catch(() => {
+        btn.disabled = false;
+        btn.textContent = '认领';
+        ltoast('认领失败 · 请稍后重试');
+      });
+  }
+
+  /* 池子里刚点完认领，人还停在池子页；新的待办在隔壁页签，闪一下指路 */
+  function flashTodoTab() {
+    const t = $('.ptab[data-tab=todo]');
+    if (!t) return;
+    t.classList.remove('hit');
+    void t.offsetWidth;
+    t.classList.add('hit');
+    setTimeout(() => t.classList.remove('hit'), 1900);
+  }
+
+  if ($('#poolQ')) $('#poolQ').addEventListener('input', (e) => { POOL_Q = e.target.value; renderPool(); });
+  if ($('#poolApply')) $('#poolApply').addEventListener('change', (e) => { POOL_APPLY = e.target.value; renderPool(); });
+
+  $$('.ptab').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
+
+  /* 今日待办右上角「更多 ›」：不跳页，原地切到「待办任务」页签（同一份数据、全量列表），
+     再把页签条滚到视口顶部，让用户一眼看到表格从 3 条变成全量。 */
+  const todoMoreEl = $('#todoMore');
+  if (todoMoreEl) todoMoreEl.addEventListener('click', () => {
+    setTab('todo');
+    const bar = $('#ptabs');
+    if (bar) bar.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  /* ================= 线索管理：数据 =================
+   * 一期是前端原型数据（服务端还没有线索表），字段口径对齐传统 CRM 线索列表：
+   * 预警 / 编码 / 名称 / 公司 / 主联系人 / 电话 / 地区 / 来源 / 状态 / 跟进阶段 /
+   * 负责人 / 最近跟进 / 未跟进天数 / 下一动作（类型 + 时间）。共 36 条，25 条/页。 */
+  const ME = 'chengyanyun';                      /* 与左栏底部登录人一致 */
+  const OWNER_CLR = {
+    'qi wenqian': '#e0355f', 'chengyanyun': '#5b5bd6',
+    'jie lan': '#ef7f3c', 'LAN JIE02': '#2f6bdd',
+    'Lin Hu': '#2f6bdd', 'Youping Qiu': '#5b5bd6', 'Jones Alex': '#7c5cf0',
+    'Meiqi Zhang': '#9d5cff', 'Zelda Hu': '#e0355f', 'Enjie Miao': '#d64550',
+    'Haolong ZHANG': '#e8722c'
+  };
+  /* 变更负责人弹窗里的人：与详情页转分配同一份名单，末尾补当前登录人（便于转回自己） */
+  const PEOPLE = ['Lin Hu', 'Youping Qiu', 'Jones Alex', 'Meiqi Zhang', 'Zelda Hu',
+    'Enjie Miao', 'Haolong ZHANG', ME];
+  /* let：remote 模式下由 boot() 用研发 REST API 的真实线索覆盖（2026-11-24） */
+  let LEADS = [
+    /* 我的线索（chengyanyun，12 条）：华北 / 山东为主，屋顶·冷库·车棚·厂房·地面都有 */
+    { c:'LD202611160008', n:'保定食品厂冷库 1.5MW',   co:'保定市丰润食品',        ct:'刘建国',    tel:'+86 13803112134', to:1, r:'河北省',       s:'销售自拓',   st:'已分配', g:'未联系',     o:'chengyanyun', al:'正常',       ty:'冷库', gd:'男', ps:'厂长' },
+    { c:'LD202611150003', n:'石家庄物流园车棚 2.0MW',  co:'冀运物流园',            ct:'王慧敏',    tel:'+86 13903118822',       r:'河北省',       s:'广告投放',   st:'已分配', g:'待再次联系', o:'chengyanyun', al:'14天待处置', la:'2026-10-28 14:20:00', id:19, nx:'二次方案沟通', na:'2026-11-20 10:00:00', ty:'车棚', gd:'女', ps:'运营经理' },
+    { c:'LD202611120010', n:'唐山钢结构厂房 3.2MW',    co:'唐山宏泰重工',          ct:'赵鹏飞',    tel:'+86 13703156677', to:1, r:'河北省',       s:'渠道',       st:'已分配', g:'未联系',     o:'chengyanyun', al:'首次跟进超期' },
+    { c:'LD202611080002', n:'邢台光伏玻璃厂屋顶 2.8MW', co:'邢台光耀玻璃',          ct:'孙立军',    tel:'+86 13603198833',       r:'河北省',       s:'销售自拓',   st:'已转化', g:'待再次联系', o:'chengyanyun', al:'正常',       la:'2026-11-02 09:40:00', id:14, nx:'转商机 · 明确 SOP 模板', na:'2026-11-17 10:00:00' },
+    { c:'LD202611020006', n:'邯郸纺织厂屋顶 1.6MW',    co:'邯郸锦华纺织',          ct:'李秀兰',    tel:'+86 13303105566',       r:'河北省',       s:'呼叫中心',   st:'已分配', g:'待再次联系', o:'chengyanyun', al:'正常',       la:'2026-11-10 16:05:00', id:6, nx:'发报价', na:'2026-11-18 09:30:00', gd:'女', ps:'采购总监' },
+    { c:'LD202610280004', n:'沧州化工园区地面 5.0MW',  co:'沧州临港化工园',        ct:'周志强',    tel:'+86 13503174499',       r:'河北省',       s:'当地名人',   st:'已分配', g:'未联系',     o:'chengyanyun', al:'正常',       ty:'地面' },
+    { c:'LD202610250009', n:'青岛港冷库 2.4MW',        co:'青岛海丰冷链',          ct:'陈海峰',    tel:'+86 13605321144',       r:'山东省',       s:'销售自拓',   st:'已关闭', g:'待再次联系', o:'chengyanyun', al:'正常',       la:'2026-10-01 10:30:00', id:45, nx:'上门拜访', na:'2026-11-21 14:00:00', ty:'冷库', cr:'客户预算冻结，本季度暂停推进' },
+    { c:'LD202610200001', n:'济南汽车 4S 店车棚',      co:'济南恒通汽车城',        ct:'吴建华',    tel:'+86 13705318822',       r:'山东省',       s:'广告投放',   st:'已分配', g:'未联系',     o:'chengyanyun', al:'正常',       ty:'车棚' },
+    { c:'LD202610150007', n:'廊坊印刷厂屋顶 900kW',    co:'廊坊彩印包装',          ct:'郑雅婷',    tel:'+86 13903162277',       r:'河北省',       s:'渠道',       st:'已转化', g:'待再次联系', o:'chengyanyun', al:'正常',       la:'2026-10-12 15:00:00', id:34, nx:'转商机 · 明确 SOP 模板', na:'2026-11-24 10:00:00', gd:'女', ps:'行政主管' },
+    { c:'LD202610090008', n:'冷链园区 2.4MW',          co:'石家庄源泰冷链物流',    ct:'陈立',      tel:'+86 13900001111', to:1, r:'河北省',       s:'渠道',       st:'已分配', g:'未联系',     o:'chengyanyun', al:'首次跟进超期', ty:'冷库' },
+    { c:'LD202610050005', n:'石家庄商超屋顶 600kW',    co:'北国商城',              ct:'高建华',    tel:'+86 13803110066',       r:'河北省',       s:'Google ads', st:'已分配', g:'待再次联系', o:'chengyanyun', al:'正常',       la:'2026-11-06 11:20:00', id:10, nx:'出方案', na:'2026-11-19 10:00:00' },
+    { c:'LD202609280002', n:'保定养殖基地车棚 1.1MW',  co:'保定牧原农牧',          ct:'何静',      tel:'+86 13100008888', to:1, r:'河北省',       s:'当地名人',   st:'已分配', g:'未联系',     o:'chengyanyun', al:'正常',       ty:'车棚', gd:'女', ps:'后勤主管' },
+    /* qi wenqian（5 条）：意大利 + 华北 */
+    { c:'LD202611160001', n:'米兰机械厂屋顶 1.8MW',    co:'Officine Ferrari S.r.l.', ct:'G. Bianchi', tel:'+39 0233445566', to:1, r:'伦巴第大区', s:'销售自拓',   st:'已分配', g:'未联系',     o:'qi wenqian',  al:'正常',       gd:'男', ps:'厂长' },
+    { c:'LD202611100004', n:'罗马建材仓库 800kW',      co:'EdilRoma S.p.A.',        ct:'M. Rossi',  tel:'+39 0655667788',       r:'拉齐奥大区',  s:'渠道',       st:'已关闭', g:'待再次联系', o:'qi wenqian',  al:'正常',       la:'2026-11-08 10:00:00', id:8, nx:'发报价', na:'2026-11-17 09:00:00', cr:'客户已选竞品方案' },
+    { c:'LD202610300002', n:'佛罗伦萨酒店车棚',        co:'Hotel Firenze Centro',   ct:'L. Neri',   tel:'+39 0553344556', to:1, r:'托斯卡纳大区', s:'广告投放',   st:'已转化', g:'待再次联系', o:'qi wenqian',  al:'正常',       la:'2026-10-20 14:30:00', id:27, ty:'车棚' },
+    { c:'LD202610220003', n:'邯郸铸件厂房 2.2MW',      co:'邯郸永年铸件',          ct:'张铁柱',    tel:'+86 13803108855',       r:'河北省',       s:'销售自拓',   st:'已分配', g:'未联系',     o:'qi wenqian',  al:'首次跟进超期' },
+    { c:'LD202610110006', n:'廊坊家具厂屋顶 1.3MW',    co:'廊坊华美家具',          ct:'孙浩',      tel:'+86 13400005555', to:1, r:'河北省',       s:'呼叫中心',   st:'已分配', g:'待再次联系', o:'qi wenqian',  al:'14天待处置', la:'2026-09-30 09:10:00', id:47, nx:'二次方案沟通', na:'2026-11-22 10:00:00' },
+    /* jie lan（4 条） */
+    { c:'LD202611140005', n:'威尼斯物流园 2.4MW',      co:'Logistica Veneta S.r.l.', ct:'L. Ferrari', tel:'+39 0412233445', to:1, r:'威尼托大区', s:'渠道',       st:'已分配', g:'待再次联系', o:'jie lan',     al:'14天待处置', la:'2026-10-15 16:00:00', id:32, nx:'二次方案沟通', na:'2026-11-23 09:30:00', ty:'地面' },
+    { c:'LD202611060001', n:'都灵汽车配件厂屋顶 2.6MW', co:'Torino Auto Parts',     ct:'P. Rizzo',  tel:'+39 0114455667',       r:'皮埃蒙特大区', s:'销售自拓',   st:'已转化', g:'待再次联系', o:'jie lan',     al:'正常',       la:'2026-10-28 11:00:00', id:19 },
+    { c:'LD202610260003', n:'热那亚冷库 1.9MW',        co:'Genova Cold Chain',      ct:'E. Costa',  tel:'+39 0102233445', to:1, r:'利古里亚大区', s:'广告投放',   st:'已分配', g:'未联系',     o:'jie lan',     al:'正常',       ty:'冷库' },
+    { c:'LD202610180004', n:'潍坊食品加工厂屋顶 1.4MW', co:'潍坊鲁丰食品',          ct:'马晓燕',    tel:'+86 13605368899',       r:'山东省',       s:'当地名人',   st:'已分配', g:'未联系',     o:'jie lan',     al:'首次跟进超期', gd:'女', ps:'财务经理' },
+    /* LAN JIE02（3 条） */
+    { c:'LD202611130007', n:'那不勒斯超市屋顶 750kW',  co:'SuperMercato Sud',       ct:'S. Esposito', tel:'+39 0815566778', to:1, r:'坎帕尼亚大区', s:'广告投放',   st:'已转化', g:'待再次联系', o:'LAN JIE02',   al:'正常',       la:'2026-11-05 15:30:00', id:11 },
+    { c:'LD202610240002', n:'博洛尼亚食品厂 1.1MW',    co:'Bologna Foods S.r.l.',   ct:'M. Greco',  tel:'+39 0512233445',       r:'艾米利亚大区', s:'渠道',       st:'未分配', g:'未联系',     o:'',            al:'正常' },
+    { c:'LD202610160005', n:'张家口风电园区配套 900kW', co:'张家口清洁能源基地',    ct:'郑凯',      tel:'+86 13200007777', to:1, r:'河北省',       s:'销售自拓',   st:'已分配', g:'未联系',     o:'LAN JIE02',   al:'首次跟进超期', ty:'地面' },
+  ].map((x) => ({
+    code: x.c, name: x.n, company: x.co || '', contact: x.ct || '', tel: x.tel || '', telOn: !!x.to,
+    region: x.r || '', source: x.s || '', status: x.st || '', stage: x.g || '', owner: x.o || '',
+    alert: x.al || '正常', last: x.la || '', idle: x.id == null ? '' : x.id, next: x.nx || '', nextAt: x.na || '',
+    closeReason: x.cr || '',
+    /* 详情页要用到的两个「项目信息」字段：业务模式按来源映射，电站类型按名称推断（显式给了就优先） */
+    biz: x.bi || ({ '销售自拓': '自开发' }[x.s] || x.s || ''),
+    type: x.ty || (/车棚|停车场/.test(x.n) ? '车棚' : /冷链|冷库|仓储|物流/.test(x.n) ? '冷库'
+      : /厂房|工厂|车间/.test(x.n) ? '厂房' : /地面|园区/.test(x.n) ? '地面' : '屋顶'),
+    gender: x.gd || '', position: x.ps || '', email: x.em || '', address: x.ad || ''
+  }));
+
+  /* 引擎实时线索（华威科技）：旅程还在「前置」时它在业务上是线索，不是项目，
+     所以从项目管理挪到线索管理——全部线索、我的线索（负责人 chengyanyun）都要有。
+     字段来自 /api/projects 的 live.as_lead，前端不另存一份；转成商机后 as_lead 变 null，
+     这行自动消失、回到项目列表，不会两边都挂着。 */
+  let LIVE_LEAD = null, LIVE_LEAD_KEY = '';
+  function liveLeadRow() {
+    const p = PROJECTS.find((x) => x.live && x.as_lead);
+    if (!p) { LIVE_LEAD = null; LIVE_LEAD_KEY = ''; return null; }
+    const k = p.as_lead.code + '|' + p.as_lead.name;
+    if (!LIVE_LEAD || LIVE_LEAD_KEY !== k) {   /* 缓存一份：批量改状态后重渲染不回跳 */
+      const l = p.as_lead;
+      LIVE_LEAD = {
+        code: l.code, name: l.name, company: l.company || '', contact: l.contact || '',
+        tel: l.tel || '', telOn: false, region: l.region || '', source: l.source || '',
+        status: l.status || '', stage: l.stage || '', owner: l.owner || '',
+        alert: l.alert || '正常', last: l.last || '', idle: l.idle == null ? '' : l.idle,
+        next: l.next || '', nextAt: l.nextAt || '', closeReason: '',
+        biz: '自开发', type: l.type || '车棚', gender: '', position: '', email: '',
+        address: l.address || '', live: true
+      };
+      LIVE_LEAD_KEY = k;
+    }
+    return LIVE_LEAD;
+  }
+  /* 线索表统一走这里：实时线索排最前，后面接一期原型数据 */
+  const allLeads = () => { const lv = liveLeadRow(); return lv ? [lv].concat(LEADS) : LEADS.slice(); };
+
+  const ALERT_CLS = { '正常': '', '首次跟进超期': 'warn', '14天待处置': 'info' };
+  const ST_CLS = { '已转化': 'done', '已关闭': 'off', '未分配': 'free' };
+  /* 已转化的线索已经进了商机漏斗，不再参与线索侧的批量动作，所以不可勾选 */
+  const canPick = (l) => l.status !== '已转化';
+  const SRC_CLS = { '销售自拓': '', '广告投放': '', '呼叫中心': 'ch', '渠道': 'ch', '当地名人': 'local', 'Google ads': 'ch' };
+  const DASH = '<span class="ldash">—</span>';
+
+  function ownerCell(name) {
+    if (!name) return DASH;
+    return '<span class="lown"><span class="av" style="background:' + (OWNER_CLR[name] || '#8a8a98') + '">'
+      + esc(name.slice(0, 1).toUpperCase()) + '</span><span class="nm" title="' + esc(name) + '">' + esc(name) + '</span></span>';
+  }
+
+  /* 线索列表关键指标（2026-11-19）：容量 / 预估 IRR / 跟进进度前置到名称之后。
+     线索阶段还没有正式测算：容量从线索名里的「1.5MW / 900kW」解析；
+     IRR 是演示口径的「预评估」值，明确标注「预估」，转商机后以正式测算为准；
+     进度按线索状态 / 跟进阶段映射，让 leader 在列表第一屏就能横向对比。 */
+  function leadCapacity(l) {
+    /* remote：真实 CRM 无「容量」字段，别从线索名称正则解析出演示值冒充真实 */
+    if (REMOTE) return DASH;
+    const m = String(l.name || '').match(/(\d+(?:\.\d+)?)\s*(MWp|MW|kWp|kW)/i);
+    if (!m) return DASH;
+    return '<span class="lcap">' + parseFloat(m[1]) + ' ' + (/^kW/i.test(m[2]) ? 'kWp' : 'MWp') + '</span>';
+  }
+  function leadIrr(l) {
+    /* remote：真实 CRM 无「预估 IRR」字段，演示口径的容量换算收益一律留空 */
+    if (REMOTE) return DASH;
+    if (l.status === '已关闭') return '<span class="lirr" title="已关闭线索 · 不再预估">—</span>';
+    const m = String(l.name || '').match(/(\d+(?:\.\d+)?)\s*(MWp|MW|kWp|kW)/i);
+    if (!m) return DASH;
+    let cap = parseFloat(m[1]);
+    if (/^kW/i.test(m[2])) cap = cap / 1000;
+    /* 演示口径：规模越大收益越稳，车棚 / 地面略高于屋顶（结构成本差异） */
+    let v = cap >= 3 ? 9.2 : cap >= 2 ? 8.9 : cap >= 1 ? 8.5 : 8.1;
+    if (/车棚|地面/.test(l.name || '')) v += 0.2;
+    return '<span class="lirr" title="按容量与电站类型预估 · 转商机后以正式测算为准">'
+      + v.toFixed(1) + '%<i>预估</i></span>';
+  }
+  function leadProgress(l) {
+    /* remote：真实 CRM 没有「跟进进度」这个字段，别按状态猜个百分比冒充真实数据 */
+    if (REMOTE) return DASH;
+    let v = 10, cls = '';
+    if (l.status === '已转化') { v = 100; cls = ' done'; }
+    else if (l.status === '已关闭') { v = 100; cls = ' off'; }
+    else if (l.status === '已分配') v = l.stage === '待再次联系' ? 60 : 30;
+    return '<span class="lprog' + cls + '" title="线索跟进进度 ' + v + '%">'
+      + '<span class="lp-bar"><i style="width:' + v + '%"></i></span><em>' + v + '%</em></span>';
+  }
+
+  /* 列定义：k 取数据字段名，w 是自然宽度（px），sort 可点表头排序 */
+  const LCOLS = [
+    { k:'alert',   t:'预警',            w:92,  cell:(l) => '<span class="lp lp-al ' + (ALERT_CLS[l.alert] || '') + '">' + esc(l.alert) + '</span>' },
+    /* 研发侧不返回 LD 线索编码（只有数字 id）；code 仍存 id 作为行 key，但显示留空不臆造 */
+    { k:'code',    t:'线索编码',         w:130, cell:(l) => (l.code && l.code_src !== 'id')
+        ? '<span class="lcode" title="' + esc(l.code) + '">' + esc(l.code) + '</span>' : DASH },
+    { k:'name',    t:'线索名称',         w:186, cell:(l) => {
+        /* 研发的线索接口不返回 leadsName，remote 下这里是 demand（核心需求）兜底 —— title 说明来源，不假装是线索名 */
+        const tip = l.name_src === 'demand' ? '研发接口暂未返回线索名称 · 暂显示核心需求' : (l.name || '');
+        return '<span class="lname" title="' + esc(tip) + '">' + esc(l.name) + '</span>';
+      } },
+    /* 容量 / 预估 IRR / 跟进进度：真实 CRM 没有这三列，remote 直接不渲染，列结构与研发系统对齐 */
+    ...(REMOTE ? [] : [
+      { k:'capacity',t:'容量',            w:82,  cell:leadCapacity },
+      { k:'irrEst',  t:'预估 IRR',         w:92,  cell:leadIrr },
+      { k:'progress',t:'跟进进度',         w:112, cell:leadProgress },
+    ]),
+    { k:'company', t:'公司名称',         w:166, cell:(l) => l.company ? '<span class="lname" title="' + esc(l.company) + '">' + esc(l.company) + '</span>' : DASH },
+    { k:'contact', t:'主联系人姓名',      w:124, cell:(l) => l.contact ? '<span class="ltxt" title="' + esc(l.contact) + '">' + esc(l.contact) + '</span>' : DASH },
+    { k:'tel',     t:'主联系人电话',      w:154, cell:(l) => l.tel
+        ? '<span class="ltel' + (l.telOn ? ' hot' : '') + '"><svg class="ic"><use href="#i-phone"/></svg>' + esc(l.tel) + '</span>' : DASH },
+    { k:'region',  t:'地区',            w:108, cell:(l) => l.region ? '<span class="ltxt">' + esc(l.region) + '</span>' : DASH },
+    { k:'source',  t:'线索来源',         w:96,  cell:(l) => '<span class="lp lp-src ' + (SRC_CLS[l.source] || '') + '">' + esc(l.source || '—') + '</span>' },
+    { k:'status',  t:'线索状态',         w:94,  cell:(l) => '<span class="lp lp-st ' + (ST_CLS[l.status] || '') + '">' + esc(l.status || '—') + '</span>' },
+    { k:'stage',   t:'跟进阶段',         w:104, cell:(l) => '<span class="lp lp-g ' + (l.stage === '待再次联系' ? 'wait' : '') + '">' + esc(l.stage || '—') + '</span>' },
+    { k:'owner',   t:'负责人',           w:136, cell:(l) => ownerCell(l.owner) },
+    { k:'last',    t:'最近跟进时间',      w:136, sort:1, cell:(l) => l.last ? '<span class="ldate">' + esc(l.last) + '</span>' : DASH },
+    { k:'idle',    t:'未跟进时长（天）',   w:118, sort:1, cell:(l) => l.idle === '' ? DASH : '<span class="lidle' + (l.idle >= 30 ? ' warn' : '') + '">' + l.idle + '</span>' },
+    { k:'next',    t:'下一动作类型',      w:114, cell:(l) => l.next ? '<span class="ltxt" title="' + esc(l.next) + '">' + esc(l.next) + '</span>' : DASH },
+    { k:'nextAt',  t:'下一动作时间',      w:152, sort:1, cell:(l) => l.nextAt ? '<span class="ldate">' + esc(l.nextAt) + '</span>' : DASH },
+  ];
+
+  const LS = { tab:'all', q:'', page:1, size:25, sortK:'', sortD:-1, hide:{}, flt:{}, sel:{} };
+
+  function leadQuery() {
+    let list = allLeads();
+    if (LS.tab === 'mine') list = list.filter((l) => l.owner === ME);
+    ['alert', 'status', 'source'].forEach((k) => {
+      const set = LS.flt[k] || [];
+      if (set.length) list = list.filter((l) => set.indexOf(l[k]) >= 0);
+    });
+    if (LS.q) {
+      list = list.filter((l) => (l.code + ' ' + l.name + ' ' + l.contact + ' ' + l.company + ' ' + l.region + ' ' + l.owner)
+        .toLowerCase().indexOf(LS.q) >= 0);
+    }
+    if (LS.sortK) {
+      const k = LS.sortK, d = LS.sortD;
+      list.sort((a, b) => {
+        const av = a[k], bv = b[k];
+        const ae = av === '' || av == null, be = bv === '' || bv == null;
+        if (ae && be) return 0;
+        if (ae) return 1;                       /* 空值永远沉底，翻序也不上台 */
+        if (be) return -1;
+        if (k === 'idle') return (av - bv) * d;
+        return av > bv ? d : (av < bv ? -d : 0);
+      });
+    }
+    return list;
+  }
+
+  const leadVisible = () => LCOLS.filter((c) => !LS.hide[c.k]);
+  const selCount = () => Object.keys(LS.sel).length;
+  const pickedLeads = () => leadQuery().filter((l) => LS.sel[l.code]);
+  /* 勾选态与数据对齐：线索被转商机 / 回收 / 换人后，脏的勾选要自己掉 */
+  function pruneSel() {
+    Object.keys(LS.sel).forEach((c) => {
+      const l = allLeads().find((x) => x.code === c);
+      if (!l || !canPick(l)) delete LS.sel[c];
+    });
+  }
+
+  /* 批量条的状态机：0 条时放完退场动画再 hidden，避免「啪」地闪掉；
+     条数变化时数字弹一下，让人知道刚刚又勾上了一条。 */
+  let bulkN = 0, bulkTimer = 0;
+  function syncBulk() {
+    const n = selCount();
+    const bar = $('#lBulk');
+    $('#paneLead').classList.toggle('has-bulk', n > 0);
+    document.body.classList.toggle('bulk-on', n > 0);
+    clearTimeout(bulkTimer);
+    if (n > 0) {
+      if (bar.hidden) { bar.hidden = false; bar.classList.remove('out'); }
+      const num = $('#lBulkN');
+      num.textContent = n;
+      if (n !== bulkN) {
+        num.classList.remove('lb-bump');
+        void num.offsetWidth;                 /* 强制回流，让动画能重播 */
+        num.classList.add('lb-bump');
+      }
+    } else if (!bar.hidden) {
+      bar.classList.add('out');
+      bulkTimer = setTimeout(() => { bar.hidden = true; bar.classList.remove('out'); }, 160);
+    }
+    bulkN = n;
+  }
+
+  function renderLeads() {
+    pruneSel();
+    const list = leadQuery();
+    const total = list.length;
+    const pages = Math.max(1, Math.ceil(total / LS.size));
+    LS.page = Math.min(Math.max(1, LS.page), pages);
+    const start = (LS.page - 1) * LS.size;
+    const rows = list.slice(start, start + LS.size);
+    const vis = leadVisible();
+
+    $('#lwrap').style.setProperty('--lgrid', ['40px'].concat(vis.map((c) => c.w + 'px')).concat(['40px']).join(' '));
+
+    const allOn = rows.length > 0 && rows.filter(canPick).length > 0 && rows.filter(canPick).every((l) => LS.sel[l.code]);
+    $('#lhead').innerHTML = '<div><span class="lchk' + (allOn ? ' on' : '') + '" id="lChkAll"></span></div>'
+      + vis.map((c) => c.sort
+        ? '<div class="lsort' + (LS.sortK === c.k ? ' on' : '') + '" data-sort="' + c.k + '">' + esc(c.t)
+          + '<span class="car">' + (LS.sortK === c.k && LS.sortD === 1 ? '▲' : '▼') + '</span></div>'
+        : '<div>' + esc(c.t) + '</div>').join('')
+      + '<div></div>';
+
+    $('#lrows').innerHTML = rows.map((l) => {
+      const pick = !!LS.sel[l.code];
+      const ok = canPick(l);
+      return '<div class="lrow' + (pick ? ' pick' : '') + '" data-code="' + esc(l.code) + '">'
+        + '<div><span class="lchk' + (pick ? ' on' : '') + (ok ? '' : ' dis') + '"'
+          + (ok ? '' : ' title="已转化的线索不可勾选"') + '></span></div>'
+        + vis.map((c) => '<div>' + c.cell(l) + '</div>').join('')
+        + '<div><button class="lmore" data-more="' + esc(l.code) + '" title="更多操作">···</button></div>'
+        + '</div>';
+    }).join('') || '<div class="empty-note">没有符合条件的线索 · 换个搜索词或清掉筛选</div>';
+
+    $('#lCount').textContent = '共 ' + total + ' 条';
+    const all = allLeads();
+    $('#lAllN').textContent = all.length;
+    $('#lMineN').textContent = all.filter((l) => l.owner === ME).length;
+    $('#tabLeadN').textContent = all.length;
+    $('#lSel').textContent = '';
+    syncBulk();
+
+    const nums = [];
+    const push = (p) => nums.push('<button class="pg' + (p === LS.page ? ' on' : '') + '" data-pg="' + p + '">' + p + '</button>');
+    if (pages <= 7) { for (let p = 1; p <= pages; p++) push(p); }
+    else {
+      push(1);
+      const s = Math.max(2, LS.page - 1), e = Math.min(pages - 1, LS.page + 1);
+      if (s > 2) nums.push('<span class="ldash">…</span>');
+      for (let p = s; p <= e; p++) push(p);
+      if (e < pages - 1) nums.push('<span class="ldash">…</span>');
+      push(pages);
+    }
+    $('#lNums').innerHTML = nums.join('');
+    $('#lPrev').classList.toggle('dis', LS.page === 1);
+    $('#lNext').classList.toggle('dis', LS.page === pages);
+    $('#lJump').value = LS.page;
+  }
+
+  /* 页签 */
+  $$('.ltab').forEach((b) => b.addEventListener('click', () => {
+    LS.tab = b.dataset.lt;
+    LS.page = 1;
+    LS.sel = {};                              /* 换页签不看别的页签的勾选，避免误操作 */
+    $$('.ltab').forEach((x) => x.classList.toggle('on', x === b));
+    renderLeads();
+    renderTabHint();
+  }));
+
+  /* 表头：全选 / 排序 */
+  $('#lhead').addEventListener('click', (e) => {
+    if (e.target.closest('#lChkAll')) {
+      const list = leadQuery().slice((LS.page - 1) * LS.size, LS.page * LS.size).filter(canPick);
+      const allOn = list.length > 0 && list.every((l) => LS.sel[l.code]);
+      list.forEach((l) => { if (allOn) delete LS.sel[l.code]; else LS.sel[l.code] = 1; });
+      renderLeads();
+      return;
+    }
+    const s = e.target.closest('[data-sort]');
+    if (!s) return;
+    const k = s.dataset.sort;
+    LS.sortD = LS.sortK === k ? -LS.sortD : -1;
+    LS.sortK = k;
+    LS.page = 1;
+    renderLeads();
+  });
+
+  /* 行：勾选 / 更多 / 打开详情 */
+  $('#lrows').addEventListener('click', (e) => {
+    const chk = e.target.closest('.lchk');
+    if (chk) {
+      const code = chk.closest('.lrow').dataset.code;
+      const l = allLeads().find((x) => x.code === code);
+      if (!l) return;
+      if (!canPick(l)) { ltoast('已转化的线索不可勾选 · 请到商机里继续推进'); return; }
+      if (LS.sel[code]) delete LS.sel[code]; else LS.sel[code] = 1;
+      renderLeads();
+      return;
+    }
+    const more = e.target.closest('[data-more]');
+    if (more) { e.stopPropagation(); openLeadMenu(more); return; }
+    const row = e.target.closest('.lrow');
+    if (row) openLead(row.dataset.code);
+  });
+
+  /* 搜索 */
+  $('#lq').addEventListener('input', (e) => { LS.q = e.target.value.trim().toLowerCase(); LS.page = 1; LS.sel = {}; renderLeads(); });
+
+  /* 分页 */
+  $('#lNums').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-pg]');
+    if (!b) return;
+    LS.page = +b.dataset.pg;
+    renderLeads();
+  });
+  $('#lPrev').addEventListener('click', () => { if (LS.page > 1) { LS.page--; renderLeads(); } });
+  $('#lNext').addEventListener('click', () => {
+    const pages = Math.max(1, Math.ceil(leadQuery().length / LS.size));
+    if (LS.page < pages) { LS.page++; renderLeads(); }
+  });
+  $('#lSize').addEventListener('change', (e) => { LS.size = +e.target.value; LS.page = 1; LS.sel = {}; renderLeads(); });
+  $('#lJump').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    const pages = Math.max(1, Math.ceil(leadQuery().length / LS.size));
+    const p = Math.min(pages, Math.max(1, parseInt(e.target.value, 10) || 1));
+    LS.page = p; renderLeads();
+  });
+
+  /* 筛选 / 列配置 弹层 */
+  function togglePop(id) {
+    const el = $(id);
+    const on = !el.classList.contains('show');
+    $$('.lpop').forEach((p) => p.classList.remove('show'));
+    el.classList.toggle('show', on);
+    $('#leadFilterBtn').classList.toggle('on', $('#leadFilterPop').classList.contains('show'));
+    $('#leadColsBtn').classList.toggle('on', $('#leadColsPop').classList.contains('show'));
+  }
+  $('#leadFilterBtn').addEventListener('click', (e) => { e.stopPropagation(); togglePop('#leadFilterPop'); });
+  $('#leadColsBtn').addEventListener('click', (e) => { e.stopPropagation(); togglePop('#leadColsPop'); });
+
+  $('#leadFilterPop').addEventListener('click', (e) => {
+    const c = e.target.closest('[data-fv]');
+    if (!c) return;
+    const k = c.parentNode.dataset.fk, v = c.dataset.fv;
+    const set = LS.flt[k] || (LS.flt[k] = []);
+    const i = set.indexOf(v);
+    if (i >= 0) set.splice(i, 1); else set.push(v);
+    c.classList.toggle('on', i < 0);
+    LS.page = 1;
+    LS.sel = {};
+    renderLeads();
+  });
+  $('#leadFilterClear').addEventListener('click', () => {
+    LS.flt = {};
+    $$('#leadFilterPop .lpop-c').forEach((c) => c.classList.remove('on'));
+    LS.page = 1; LS.sel = {}; renderLeads();
+  });
+  $('#leadFilterDone').addEventListener('click', () => togglePop('#leadFilterPop'));
+
+  function renderLeadCols() {
+    $('#leadColsList').innerHTML = LCOLS.map((c) => '<div class="lcol" data-col="' + c.k + '">'
+      + '<span class="lchk' + (LS.hide[c.k] ? '' : ' on') + '"></span>' + esc(c.t) + '</div>').join('');
+  }
+  $('#leadColsList').addEventListener('click', (e) => {
+    const row = e.target.closest('[data-col]');
+    if (!row) return;
+    const k = row.dataset.col;
+    if (LS.hide[k]) delete LS.hide[k];
+    else {
+      if (leadVisible().length <= 1) { ltoast('至少保留一列'); return; }
+      LS.hide[k] = 1;
+    }
+    renderLeadCols();
+    renderLeads();
+  });
+  $('#leadColsReset').addEventListener('click', () => { LS.hide = {}; renderLeadCols(); renderLeads(); });
+  $('#leadColsDone').addEventListener('click', () => togglePop('#leadColsPop'));
+  renderLeadCols();
+
+  /* 行操作菜单 */
+  function openLeadMenu(btn) {
+    const m = $('#leadMenu');
+    const r = btn.getBoundingClientRect();
+    m.innerHTML = '<button data-m="view"><svg class="ic"><use href="#i-doc"/></svg>查看线索详情</button>'
+      + '<button data-m="convert"><svg class="ic"><use href="#i-check"/></svg>转为商机</button>'
+      + '<button data-m="snooze"><svg class="ic"><use href="#i-cal"/></svg>标记待处置</button>';
+    m.dataset.code = btn.dataset.more;
+    m.classList.add('show');
+    m.style.left = Math.max(8, Math.min(window.innerWidth - 160, r.right - 152)) + 'px';
+    m.style.top = Math.min(window.innerHeight - 120, r.bottom + 4) + 'px';
+  }
+  $('#leadMenu').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-m]');
+    if (!b) return;
+    const code = $('#leadMenu').dataset.code;
+    const l = allLeads().find((x) => x.code === code);
+    $('#leadMenu').classList.remove('show');
+    if (!l) return;
+    if (b.dataset.m === 'view') { openLead(code); return; }
+    if (b.dataset.m === 'convert') {
+      l.status = '已转化';
+      l.last = '2026-11-16 18:05:00';
+      l.idle = 0;
+      l.next = '转商机 · 明确 SOP 模板';
+      l.nextAt = '2026-11-17 10:00:00';
+      renderLeads();
+      ltoast('已转为商机 · ' + l.name + ' 进入初步沟通');
+      return;
+    }
+    l.alert = '14天待处置';
+    renderLeads();
+    ltoast('已标记待处置 · ' + l.name);
+  });
+
+  /* 线索详情：改成独立页面（/home/{role}/lead/{code}），不再用右侧抽屉 ——
+     详情页信息密度高（准备度、活动、日志、联系人），抽屉装不下。 */
+
+  let _ltoastT;
+  function ltoast(msg) {
+    const t = $('#lToast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(_ltoastT);
+    _ltoastT = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  $('#leadNewTop').addEventListener('click', () => { location.href = newLeadUrl(); });
+
+  /* ================= 线索批量动作 =================
+   * 勾选 → 深色批量条 → 变更负责人 / 状态变更 / 回收
+   * 状态口径：未关闭 → 关闭（必填关闭原因）；已关闭 → 激活（回到已分配）
+   * 回收：负责人清空、状态回退未分配。已转化的线索不可勾选（canPick 拦住了）。 */
+  const initials = (n) => {
+    const w = String(n || '').trim().split(/\s+/).filter(Boolean);
+    if (!w.length) return '?';
+    return (w.length > 1 ? w[0][0] + w[w.length - 1][0] : w[0].slice(0, 2)).toUpperCase();
+  };
+
+  let mdOk = null;
+  function closeModal() {
+    $('#mDlg').classList.remove('show');
+    $('#mScrim').classList.remove('show');
+    mdOk = null;
+  }
+  function openModal(o) {
+    $('#mdTitle').textContent = o.title;
+    $('#mdReq').hidden = !o.req;
+    $('#mdBody').innerHTML = o.body;
+    $('#mDlg').style.setProperty('--mdw', (o.w || 520) + 'px');
+    $('#mdOk').textContent = o.ok || '确认';
+    $('#mScrim').classList.add('show');
+    $('#mDlg').classList.add('show');
+    mdOk = o.onOk || null;
+    if (o.after) o.after();
+  }
+  $('#mdX').addEventListener('click', closeModal);
+  $('#mdCancel').addEventListener('click', closeModal);
+  $('#mScrim').addEventListener('click', closeModal);
+  $('#mdOk').addEventListener('click', () => { if (mdOk) mdOk(); });
+
+  function bulkAssign() {
+    const list = pickedLeads();
+    if (!list.length) return;
+    let pick = '';
+    openModal({
+      title: '变更负责人', w: 520,
+      body: '<div class="md-search"><svg class="ic"><use href="#i-search"/></svg>'
+        + '<input id="mdQ" placeholder="搜索"></div><div class="mplist" id="mdList"></div>',
+      after: () => {
+        const draw = (q) => {
+          const s = String(q || '').trim().toLowerCase();
+          const arr = PEOPLE.filter((p) => p.toLowerCase().indexOf(s) >= 0);
+          $('#mdList').innerHTML = arr.length
+            ? arr.map((p) => '<div class="mpr' + (p === pick ? ' on' : '') + '" data-p="' + esc(p) + '">'
+              + '<span class="av" style="background:' + (OWNER_CLR[p] || '#8a8a98') + '">' + esc(initials(p)) + '</span>'
+              + '<span class="nm">' + esc(p) + '</span>'
+              + '<span class="ok"><svg class="ic"><use href="#i-check"/></svg></span></div>').join('')
+            : '<div class="mpr empty">没有匹配的成员</div>';
+        };
+        draw('');
+        $('#mdQ').addEventListener('input', (e) => draw(e.target.value));
+        $('#mdList').addEventListener('click', (e) => {
+          const r = e.target.closest('[data-p]');
+          if (!r) return;
+          pick = r.dataset.p;
+          $$('#mdList .mpr').forEach((x) => x.classList.toggle('on', x === r));
+        });
+        $('#mdQ').focus();
+      },
+      onOk: () => {
+        if (!pick) { ltoast('请先选择一位负责人'); return; }
+        list.forEach((l) => { l.owner = pick; });
+        LS.sel = {};
+        closeModal();
+        renderLeads();
+        ltoast('已将 ' + list.length + ' 条线索变更给 ' + pick);
+      }
+    });
+  }
+
+  function bulkStatus() {
+    const list = pickedLeads();
+    if (!list.length) return;
+    /* 选中的全部已关闭 → 激活；否则走关闭（已经是已关闭的那几条跳过） */
+    if (list.every((l) => l.status === '已关闭')) {
+      openModal({
+        title: '激活', w: 460,
+        body: '<div class="md-msg">确定激活该线索吗？</div>',
+        onOk: () => {
+          list.forEach((l) => { l.status = '已分配'; });
+          LS.sel = {};
+          closeModal();
+          renderLeads();
+          ltoast('已激活 ' + list.length + ' 条线索 · 状态回到已分配');
+        }
+      });
+      return;
+    }
+    openModal({
+      title: '关闭原因', req: true, w: 520,
+      body: '<textarea class="md-ta" id="mdReason" placeholder="请输入关闭原因"></textarea>',
+      after: () => {
+        $('#mdReason').addEventListener('input', () => $('#mdReason').classList.remove('err'));
+        $('#mdReason').focus();
+      },
+      onOk: () => {
+        const el = $('#mdReason');
+        const reason = el.value.trim();
+        if (!reason) { el.classList.add('err'); ltoast('请填写关闭原因'); el.focus(); return; }
+        const hit = list.filter((l) => l.status !== '已关闭');
+        hit.forEach((l) => { l.status = '已关闭'; l.closeReason = reason; l.alert = '正常'; });
+        LS.sel = {};
+        closeModal();
+        renderLeads();
+        ltoast('已关闭 ' + hit.length + ' 条线索');
+      }
+    });
+  }
+
+  function bulkRecycle() {
+    const list = pickedLeads();
+    if (!list.length) return;
+    openModal({
+      title: '批量回收', w: 460,
+      body: '<div class="md-msg">回收后负责人将被清空，状态回退为未分配，确认继续？</div>',
+      onOk: () => {
+        list.forEach((l) => { l.owner = ''; l.status = '未分配'; l.alert = '正常'; });
+        LS.sel = {};
+        closeModal();
+        renderLeads();
+        ltoast('已回收 ' + list.length + ' 条线索 · 回到未分配');
+      }
+    });
+  }
+
+  $('#lBulk').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-bulk]');
+    if (!b) return;
+    const k = b.dataset.bulk;
+    if (k === 'clear') { LS.sel = {}; renderLeads(); return; }
+    if (k === 'assign') { bulkAssign(); return; }
+    if (k === 'status') { bulkStatus(); return; }
+    if (k === 'recycle') { bulkRecycle(); return; }
+  });
+
+
+  /* 搜索 */
+  $('#q').addEventListener('input', (e) => { state.q = e.target.value.trim().toLowerCase(); applyFilters(); });
+
+  /* 等我 chip */
+  $('#chipMe').addEventListener('click', () => {
+    state.me = !state.me;
+    $('#chipMe').classList.toggle('on-filter', state.me);
+    applyFilters();
+  });
+
+  /* ---------------- 角色切换 ---------------- */
+  function renderRoleMenu() {
+    const m = $('#roleMenu');
+    m.innerHTML = ROLES.map((r) => '<a href="/home/' + r.key + '"' + (r.key === ROLE ? ' class="on"' : '') + '>'
+      + esc(r.display_name) + '<span class="rk">' + esc(r.key) + '</span></a>').join('');
+  }
+  $('#roleBtn').addEventListener('click', (e) => { e.stopPropagation(); $('#roleMenu').classList.toggle('show'); });
+
+  /* ---------------- 新建（下拉：线索 / 商机） ----------------
+     整组只在 ISM / SM 的页面上存在（见上方 CAN_LEAD 裁剪），其他角色这里拿到的是 null。
+     点按钮展开菜单，点条目才跳转；点空白处收起（统一挂在下面的 document click 上）。 */
+  const newWrap = $('#newWrap'), newMenu = $('#newMenu');
+  if (newWrap && newMenu) {
+    $('#newLeadBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      const on = newMenu.classList.toggle('show');
+      newWrap.classList.toggle('open', on);
+      $('#newLeadBtn').setAttribute('aria-expanded', on ? 'true' : 'false');
+    });
+    newMenu.addEventListener('click', (e) => {
+      const a = e.target.closest('[data-new]');
+      if (!a) return;
+      location.href = a.dataset.new === 'opp' ? newOppUrl() : newLeadUrl();
+    });
+  }
+
+  /* ---------------- 快速开始弹层 ---------------- */
+  const pop = $('#quickPop');
+  $('#quickBtn').addEventListener('click', (e) => { e.stopPropagation(); pop.classList.toggle('show'); });
+  $('#quickAll').addEventListener('click', () => pop.classList.add('show'));
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('#quickPop') && !e.target.closest('#quickBtn') && !e.target.closest('#quickAll')) pop.classList.remove('show');
+    if (!e.target.closest('#roleMenu') && !e.target.closest('#roleBtn')) $('#roleMenu').classList.remove('show');
+    if (newMenu && !e.target.closest('#newWrap')) {
+      newMenu.classList.remove('show');
+      newWrap.classList.remove('open');
+      const nb = $('#newLeadBtn');
+      if (nb) nb.setAttribute('aria-expanded', 'false');
+    }
+    /* 线索页的筛选 / 列配置弹层与行菜单：点空白处收掉 */
+    if (!e.target.closest('.lpop') && !e.target.closest('#leadFilterBtn') && !e.target.closest('#leadColsBtn')) {
+      $$('.lpop').forEach((p) => p.classList.remove('show'));
+      $('#leadFilterBtn').classList.remove('on');
+      $('#leadColsBtn').classList.remove('on');
+    }
+    if (!e.target.closest('#leadMenu') && !e.target.closest('[data-more]')) $('#leadMenu').classList.remove('show');
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    pop.classList.remove('show');
+    $('#roleMenu').classList.remove('show');
+    $$('.lpop').forEach((p) => p.classList.remove('show'));
+    $('#leadMenu').classList.remove('show');
+    if ($('#mDlg').classList.contains('show')) { closeModal(); return; }
+    closeCopilot();
+  });
+
+  /* 快捷入口与 AI 工具 → 角色页对应能力 */
+  document.addEventListener('click', (e) => {
+    const go = e.target.closest('[data-go]');
+    if (!go) return;
+    location.href = roleUrl();
+  });
+
+  /* 快速开始的能力卡（首页那 4 张 + 弹层里的同款） */
+  document.addEventListener('click', (e) => {
+    const q = e.target.closest('[data-qs]');
+    if (!q) return;
+    runQuick(q.dataset.qs, q.dataset.name || '');
+  });
+
+  /* ---------------- 协作栏 ---------------- */
+  const cp = $('#copilot');
+  function openCopilot() { cp.classList.add('show'); document.body.classList.add('chat-open'); }
+  function closeCopilot() { cp.classList.remove('show'); document.body.classList.remove('chat-open'); }
+  $('#aiBtn').addEventListener('click', () => cp.classList.contains('show') ? closeCopilot() : openCopilot());
+  $('#cpClose').addEventListener('click', closeCopilot);
+
+  function pushMsg(role, html) {
+    const body = $('#cpBody');
+    const el = document.createElement('div');
+    el.className = 'cp-msg ' + (role === 'user' ? 'user' : '');
+    el.innerHTML = role === 'user' ? '<div class="bub">' + esc(html) + '</div>'
+      : '<div class="mk"><svg class="ic"><use href="#i-spark"/></svg></div><div><div class="bub">' + html + '</div></div>';
+    body.appendChild(el);
+    body.scrollTop = body.scrollHeight;
+    return el;
+  }
+  function appliedCard(title, sub, undo) {
+    const body = $('#cpBody');
+    const el = document.createElement('div');
+    el.className = 'cp-msg';
+    el.innerHTML = '<div class="mk"><svg class="ic"><use href="#i-spark"/></svg></div><div class="cp-card">'
+      + '<div class="ct"><svg class="ic"><use href="#i-check"/></svg>' + esc(title) + '</div>'
+      + '<div class="cs">' + esc(sub) + '</div>'
+      + (undo ? '<a class="ca" data-act="clear">' + esc(undo) + ' →</a>' : '') + '</div>';
+    body.appendChild(el);
+    body.scrollTop = body.scrollHeight;
+  }
+
+  function doAct(k) {
+    /* 协作栏的指令都是针对「项目表」的：先保证人还在项目管理页签上 */
+    if (TAB !== 'proj') setTab('proj');
+    if (k === 'me') {
+      state.view = 'all'; state.stage = null; state.me = true;
+      syncFilterUI();
+      const n = applyFilters();
+      pushMsg('user', '只看等我处理的');
+      appliedCard('已应用到左侧列表', '筛选：等待我处理 · 保留 ' + n + ' 行', '恢复全部');
+    } else if (k === 'stage') {
+      state.view = 'all'; state.me = false; state.stage = '综合评估';
+      syncFilterUI();
+      $$('.stage-card').forEach((c) => c.classList.toggle('on', c.dataset.stage === '综合评估'));
+      const n = applyFilters();
+      pushMsg('user', '只看综合评估阶段的');
+      appliedCard('已应用到左侧列表', '筛选：阶段 = 综合评估 · 保留 ' + n + ' 行', '恢复全部');
+    } else if (k === 'focus') {
+      const r = $$('#rows .row').find((x) => x.dataset.name.includes('宏发'));
+      pushMsg('user', '宏发机械现在什么情况？');
+      if (r) {
+        r.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        r.classList.remove('hit'); void r.offsetWidth; r.classList.add('hit');
+        appliedCard('已在列表中定位', '宏发机械 · 初步沟通 · 等你收资、资信初筛', null);
+      }
+      pushMsg('ai', '宏发机械停在「初步沟通」2 天：6 项里 5 项已静默带入，只差变压器容量。今天 10:30 拜访当面补上就能提交审核，别让单子在 01 停满 3 天。');
+    } else if (k === 'clear') {
+      state.view = 'all'; state.me = false; state.stage = null; state.q = '';
+      $('#q').value = '';
+      $$('.stage-card').forEach((c) => c.classList.remove('on'));
+      syncFilterUI();
+      applyFilters();
+      pushMsg('user', '恢复全部');
+      appliedCard('已恢复默认视图', '项目列表 · 无筛选', null);
+    }
+  }
+  function syncFilterUI() {
+    $('#chipMe').classList.toggle('on-filter', state.me);
+  }
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-act]');
+    if (a) doAct(a.dataset.act);
+  });
+  $('#cpSend').addEventListener('click', () => {
+    const v = $('#cpInput').value.trim();
+    if (!v) return;
+    $('#cpInput').value = '';
+    if (/等我|我的/.test(v)) doAct('me');
+    else if (/阶段|综合/.test(v)) doAct('stage');
+    else if (/恢复|全部/.test(v)) doAct('clear');
+    else if (/宏发/.test(v)) doAct('focus');
+    else { pushMsg('user', v); pushMsg('ai', '一期我只会对这张表做「筛选 / 定位 / 恢复」三类操作——试试下面那几颗按钮。'); }
+  });
+  $('#cpInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#cpSend').click(); });
+
+  /* 默认视图 = 项目列表（全量项目） */
+  boot().then(() => {
+    applyFilters();
+    if (CAN_LEAD) renderLeads();   /* 线索表先渲染好，切页签时不用等；无权限角色跳过 */
+    if (CAN_APPROVE) loadApprs(); /* 待审批先拉一次，页签徽标立刻有数 */
+    if (CAN_POOL) loadPool();     /* 认领池同理：徽标、下拉选项先就位 */
+    setTab('proj');          /* 默认选中「项目管理」 */
+    /* ?ai=1：落地即开协作栏（给深链 / 演示用，等价于点一下「问 CRM AI」） */
+    try { if (new URLSearchParams(location.search).get('ai') === '1') $('#aiBtn').click(); } catch (e) {}
+    /* ?tab=lead / ?tab=todo / ?tab=pool：直接落到线索管理 / 待办任务 / 认领池（给演示 / 深链） */
+    try {
+      const t = new URLSearchParams(location.search).get('tab');
+      if (t === 'lead' || t === 'todo' || t === 'appr' || t === 'pool') setTab(t);
+    } catch (e) {}
+  });
+})();
+</script>
+</body>
+</html>

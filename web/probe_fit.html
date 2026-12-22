@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<!-- 开发探针 6：冷启动首页「一屏装得下」量测（非产品入口）
+     在多种窗口尺寸下量 .ws-body 的 clientHeight / scrollHeight，以及各板块实际高度。 -->
+<html lang="zh-CN"><head><meta charset="UTF-8"><title>fit probe</title>
+<style>body{font:12px monospace}pre{white-space:pre-wrap}</style></head>
+<body>
+<iframe id="f" style="width:1280px;height:720px;border:0"></iframe>
+<pre id="log"></pre>
+<script>
+const log = m => document.getElementById("log").textContent += "FIT " + m + "\n";
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const F = document.getElementById("f");
+const q = (D, s) => D.querySelector(s);
+const h = el => el ? Math.round(el.getBoundingClientRect().height) : 0;
+
+const DEF = [[1440, 900], [1366, 768], [1280, 800], [1280, 720], [1152, 648], [1024, 640]];
+const MS = location.search.match(/[?&]s=([\d]+)x([\d]+)/);
+const SIZES = MS ? [[+MS[1], +MS[2]]] : DEF;
+const RS = location.search.match(/[?&]r=([a-z,]+)/);
+const ROLES = RS ? RS[1].split(",") : ["ism"];
+
+(async () => {
+  for (const role of ROLES) {
+  for (const [w, hh] of SIZES) {
+    F.style.width = w + "px"; F.style.height = hh + "px";
+    F.src = "/role/" + role + "?t=" + Date.now();
+    const t0 = Date.now();
+    await new Promise((res) => {
+      const t = setInterval(() => {
+        try { if (F.contentWindow && F.contentWindow.SUNFLOW_ROLE_VISIBLE !== undefined) { clearInterval(t); res(); } } catch (e) {}
+        if (Date.now() - t0 > 10000) { clearInterval(t); res(); }
+      }, 100);
+    });
+    await sleep(400);
+    const D = F.contentWindow.document;
+    const body = q(D, ".ws-body");
+    const kids = [...body.children].map((c) => `${c.className || c.id}=${h(c)}`).join(" ");
+    log(`[${role}] ${w}x${hh} client=${body.clientHeight} scroll=${body.scrollHeight} overflow=${body.scrollHeight - body.clientHeight}`);
+    log(`   hero=${h(q(D, ".sf-hero"))} caps=${h(q(D, ".sf-caps"))} kpi=${h(q(D, ".kpi-cards"))} grid=${h(q(D, ".ov-grid") || q(D, "#ovGrid"))} head=${h(q(D, ".ws-head"))} tabs=${h(q(D, ".ws-tabs"))}`);
+    log(`   kids: ${kids}`);
+    const wd = (s) => { const e = q(D, s); return e ? Math.round(e.getBoundingClientRect().width) : 0; };
+    log(`   widths: body=${wd(".ws-body")} hero=${wd(".sf-hero")} kpi=${wd(".kpi-cards")} grid=${wd(".ov-grid")} host=${wd(".sf-hero-host")}`);
+    const grid = q(D, ".ov-grid") || q(D, "#ovGrid");
+    if (grid) {
+      log(`   grid kids: ${[...grid.children].map((c) => `${(c.className || "").slice(0, 28)}=${h(c)}`).join(" ")}`);
+      const g2 = [...grid.children];
+      g2.forEach((c, i) => log(`     [${i}] inner: ${[...c.children].map((k) => `${(k.className || k.tagName).slice(0, 24)}=${h(k)}`).join(" ")}`));
+    }
+  }
+  }
+  document.title = "done";
+})();
+</script>
+</body></html>

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<!-- 开发探针：意向合同签署页「3 项飞书合同回读 → S12 技能卡待启用 → 唤起输出」链路，结果写入 <pre> 供 dump-dom 断言 -->
+<html lang="zh-CN"><head><meta charset="UTF-8"><title>contract.sign probe</title></head>
+<body>
+<iframe id="f" style="width:1200px;height:900px"></iframe>
+<pre id="log"></pre>
+<script>
+const log = m => document.getElementById("log").textContent += "PROBE " + m + "\n";
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const URL = "/role/ism?entry=home&todo=proj-hengli%3Acontract.sign";
+/* 截屏模式：?shot=entry|wake|status —— 只把页面停在指定状态，输出隐藏，供人工目视检查 */
+const SHOT = new URLSearchParams(location.search).get("shot");
+(async () => {
+  const f = document.getElementById("f");
+  if (SHOT) {
+    document.getElementById("log").style.display = "none";
+    document.body.style.margin = "0";
+    f.style.cssText = "width:100vw;height:1800px;border:0;display:block";
+  }
+  const load = async () => {
+    f.src = "about:blank"; await sleep(250); f.src = URL;
+    await sleep(3600);
+    return f.contentWindow;
+  };
+  if (SHOT) {
+    const W = await load();
+    const D = W.document;
+    if (SHOT === "wake") {
+      D.querySelector('[data-act="skill-run"]')?.click();
+      await sleep(1800);
+    } else if (SHOT === "status") {
+      /* 改合同状态 → 自动唤起技能 */
+      const sel = D.querySelector("select.fv-sel") || (() => {
+        const it = [...D.querySelectorAll(".rg-item")].find(r => (r.dataset.rname || "") === "合同状态");
+        if (it) it.querySelector(".ready-row").click();
+        return D.querySelector(".fld.open select, .fld:not([hidden]) select");
+      })();
+      const opts = [...D.querySelectorAll(".opt")];
+      if (opts.length) { opts[opts.length - 2] && opts[opts.length - 2].click(); }
+      await sleep(1500);
+    }
+    return;
+  }
+
+  /* A. 进入态：3 项合同信息 + 技能卡待启用 + 卡在表单之后 + 溯源指向飞书合同 */
+  let W = await load();
+  let D = W.document;
+  const rows = [...D.querySelectorAll(".rg-item")].map(r => r.dataset.rname);
+  log("A1 字段=" + rows.join(" | "));
+  const rr = [...D.querySelectorAll(".rg-item")].map(r => (r.querySelector(".rr-name") || {}).textContent + "=" +
+    (r.querySelector(".rr-val") || {}).textContent);
+  log("A2 字段值=" + rr.join(" | "));
+  const srcs = [...D.querySelectorAll("[data-src]")].map(e => e.dataset.src).filter(x => x.startsWith("FLD:"));
+  log("A3 溯源落点=" + [...new Set(srcs)].join(" | "));
+  log("A4 底部统计=" + (D.querySelector(".v3-foot .hint") || {}).textContent);
+  const dormant = D.querySelector(".ai-skill.as-dormant");
+  log("A5 技能卡待启用=" + !!dormant + " 标题=" + ((D.querySelector(".as-t") || {}).textContent || "-"));
+  log("A6 待启用说明=" + ((D.querySelector(".as-wait-body p") || {}).textContent || "-").slice(0, 40));
+  log("A7 候输出胶囊=" + [...D.querySelectorAll(".as-wait-chips span")].map(x => x.textContent).join(" / "));
+  const cards = D.querySelector(".v3-dcard");
+  log("A8 技能卡在表单之后=" + !!(dormant && cards && (cards.compareDocumentPosition(dormant) & Node.DOCUMENT_POSITION_FOLLOWING)));
+
+  /* B. 点启用 → 证据 / 差异清单 / 合同准备草稿 */
+  const runBtn = D.querySelector('[data-act="skill-run"]');
+  log("B0 唤起按钮=" + (runBtn ? runBtn.textContent : "-"));
+  if (runBtn) runBtn.click();
+  await sleep(1800);
+  D = W.document;
+  log("B1 已启用=" + !D.querySelector(".ai-skill.as-dormant") + " 证据行=" + D.querySelectorAll(".as-evi-row").length);
+  log("B2 证据摘要=" + [...D.querySelectorAll(".as-evi-row .as-k")].map(x => x.textContent).join("/"));
+  log("B3 差异清单=" + ((D.querySelector(".as-issues .as-h") || {}).textContent || "-") + " 条数=" + D.querySelectorAll(".as-issue").length);
+  log("B4 草稿标题=" + ((D.querySelector(".as-draft .as-h") || {}).textContent || "-"));
+  log("B5 草稿含边界=" + ((D.querySelector(".as-foot") || {}).textContent || "").includes("不代签"));
+  const evSrc = [...new Set([...D.querySelectorAll(".as-evi-row .as-src")].map(e => e.dataset.src))];
+  log("B6 证据来源=" + evSrc.join(" | "));
+  const firstEv = D.querySelector(".as-evi-row .as-src");
+  if (firstEv) firstEv.click();
+  await sleep(1200);
+  const chat = D.querySelector("#aiChat");
+  log("B7 点证据打开 chat=" + !!(chat && !chat.hidden));
+  log("B8 chat 说明含飞书/立项=" + /飞书|立项/.test((chat || {}).textContent || ""));
+
+  /* C. 改合同状态 → 自动唤起（不点按钮） */
+  W = await load(); D = W.document;
+  const item = [...D.querySelectorAll(".rg-item")].find(r => (r.dataset.rname || "") === "合同状态");
+  if (item) item.querySelector(".ready-row").click();
+  await sleep(500);
+  const pills = [...D.querySelectorAll(".fld.open .opt, .rg-item[data-rname='合同状态'] .opt")];
+  const target = pills.find(p => (p.dataset.key || p.textContent).includes("已签署"));
+  log("C0 合同状态选项数=" + pills.length + " 命中已签署=" + !!target);
+  if (target) target.click();
+  await sleep(1200);
+  D = W.document;
+  log("C1 改状态后自动启用=" + !D.querySelector(".ai-skill.as-dormant") + " 证据行=" + D.querySelectorAll(".as-evi-row").length);
+
+  /* D. 汇总复核：技能卡进复核视图 */
+  W = await load(); D = W.document;
+  const rv = D.querySelector('[data-act="review"]');
+  if (rv) rv.click();
+  await sleep(700);
+  log("D1 复核含技能卡=" + !!D.querySelector(".v3-review .as-card"));
+  log("D2 复核含草稿=" + ((D.querySelector(".v3-review") || {}).textContent || "").includes("合同准备草稿"));
+  log("PROBE DONE");
+})();
+</script>
+</body></html>

@@ -1,0 +1,30 @@
+# Routine 发布校验规则（发布前强制执行）
+# 任一「拒绝发布」规则不过 = 该 Routine 不得上线
+
+rules:
+  - { id: 1,  rule: "groups[].fields 并集 == fields 键集合（无未分组字段、无引用不存在字段）", on_fail: 拒绝发布，指出未分组/不存在的字段 }
+  - { id: 2,  rule: "key_decision=true 的字段必须出现在 view_spec.must_show", on_fail: 拒绝发布 }
+  - { id: 3,  rule: "key_decision=true 的字段必须有 authority_role", on_fail: 拒绝发布 }
+  - { id: 4,  rule: "compute_by 引用的 Skill 必须已注册", on_fail: 拒绝发布 }
+  - { id: 5,  rule: "extractable=false 与 sources 非空互斥", on_fail: 拒绝发布 }
+  - { id: 6,  rule: "conflict_policy.numeric_tolerance 仅对 number 类型字段生效", on_fail: 警告 }
+  - { id: 7,  rule: "字段名必须存在于 CRM 字段字典（或标记 pending_confirm）", on_fail: 警告 + 标记；运行时跳过该字段 }
+  - { id: 8,  rule: "groups[].order 唯一且连续", on_fail: 拒绝发布 }
+  - { id: 9,  rule: "字段缺 fill_strategy 或值非法（四种之外）", on_fail: 拒绝发布 }
+  - { id: 10, rule: "fill_strategy=skill_call 必须有 compute_by；fill_strategy=ai_extract 必须 extractable=true", on_fail: 拒绝发布 }
+  - { id: 11, rule: "decision 类字段所在任务的 owner_role 必须有审批权（domain/roles.yaml approval_right）", on_fail: 拒绝发布 }
+
+versioning:
+  format: routine-YYYY.NN
+  independent_of: SOP 结构版本
+  minor_changes: [synonyms 变更]
+  major_changes: [key_decision 变更, authority_role 变更, 字段删除, 分组重排, 门禁调整]
+  major_policy: 已开启的任务按旧版本办完（config_version 快照），新任务用新版本；不允许中途切换
+  rollback: 保留最近 5 个版本，回滚只影响新会话
+
+release:
+  gray_order: [草稿, 内部测试角色（1 个账号）, 单角色全量, 全角色]
+  min_duration_per_stage: 1 个工作日
+  record_each_release: [变更字段清单, 影响的 task_key, 发布人, 回滚点]
+  circuit_breaker: 发布后 5 分钟内错误率突增 → 自动熔断回上一版本并告警
+  single_account_rollback: 灰度账号反馈异常 → 按账号维度指定版本

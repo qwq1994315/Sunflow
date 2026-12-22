@@ -1,0 +1,37 @@
+# 权限模型：三层 + 字段级权威源
+# 唯一判定入口 = MCP（AGENTS.md §5）。主 Agent 不预校验，前端不旁路，子 Agent 拿到的已是过滤后数据。
+
+layers:
+  - name: 功能权限
+    decides: 能不能做这个操作（认领 / 提交 / 审批）
+    enforced_at: MCP
+    violation: 返回 403，按钮不可用
+  - name: 数据权限
+    decides: 能看哪几条数据（哪个项目、哪个任务池）
+    enforced_at: MCP
+    violation: 列表不返回该条，不置灰
+  - name: 字段权限
+    decides: 能看每条记录里的哪几个字段
+    enforced_at: MCP
+    violation: 字段不出现在响应体，且无空占位（避免通过缺值反推字段存在）
+
+principles:
+  - 无权即不可见，不是置灰
+  - 「不存在」与「无权限」统一返回 WS_404，不区分
+
+forbidden_patterns:
+  - pattern: 主 Agent 拿到权限清单后靠 prompt 遵守
+    reason: 软约束，模型可以不遵守，且不可测
+  - pattern: 前端根据角色隐藏按钮
+    reason: 接口仍可被直接调用
+  - pattern: 子 Agent 自行过滤字段
+    reason: 每个 Agent 实现一遍，口径必然不一致
+
+# 字段级权威源：多角色对同一字段给出不同值时，不由任一 Agent 裁决，按字段声明的 authority_role 决定
+# 实现：authority_role 写在 Routine 字段定义里；冲突判定由编排层执行，不依赖模型
+field_authority:
+  - { category: 合同金额/条款,   authority: FL,  on_conflict: "以法务确认值为准，其他值置「已失效」并留痕" }
+  - { category: 现场容量/屋顶面积, authority: SST, on_conflict: "以踏勘实测为准，前序估值标「已被实测覆盖」" }
+  - { category: 客户主体信息,     authority: ISM, on_conflict: "后续修改需二次确认，保留变更历史" }
+  - { category: 报价/测算结果,    authority: Skill, on_conflict: "人工覆盖需填写理由，记 override 事件" }
+  - { category: 项目排期,         authority: PMO, on_conflict: "其他角色的排期建议仅作参考，不写入" }

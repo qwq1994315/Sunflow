@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8"><title>任务认领/分配池回归</title>
+<style>html,body{margin:0;background:#fff}body{font:12px/1.5 ui-monospace,monospace}
+#log{position:fixed;left:0;top:0;width:440px;height:100%;overflow:auto;padding:10px;box-sizing:border-box;background:#fff;border-right:1px solid #ddd;white-space:pre-wrap;z-index:9}
+#fr{position:absolute;left:440px;top:0;border:0}</style>
+</head><body>
+<pre id="log">PROBE boot</pre>
+<iframe id="fr"></iframe>
+<script>
+/* 任务认领/分配池的回归：页签位置 / 表列口径 / 认领后池子消失 + 待办生成。
+   shot=pool|todo|sst 出图模式（隐藏日志、iframe 铺满、停在对应画面）。 */
+const SHOT = /[?&]shot/.test(location.search);
+const SHOT_KIND = (location.search.match(/shot=(\w+)/) || [])[1] || "";
+const W0 = SHOT ? innerWidth : innerWidth - 440, H0 = innerHeight;
+const fr = document.getElementById("fr");
+fr.style.width = W0 + "px"; fr.style.height = H0 + "px";
+if (SHOT) { document.getElementById("log").style.display = "none"; fr.style.left = "0"; }
+const log = [];
+let pass = 0, fail = 0;
+function say(s) { log.push(s); document.getElementById("log").textContent = log.join("\n"); }
+function chk(cond, name, extra) { cond ? pass++ : fail++; say((cond ? "PASS " : "FAIL ") + "PROBE " + name + (extra ? " · " + extra : "")); }
+const D = () => fr.contentDocument;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function waitFor(fn, ms) { const t0 = Date.now(); while (Date.now() - t0 < (ms || 8000)) { try { if (fn()) return true; } catch (e) {} await sleep(120); } return false; }
+function nav(url) { return new Promise((res) => { fr.addEventListener("load", () => res(), { once: true }); fr.src = url; }); }
+const txt = (el) => (el ? el.textContent.replace(/\s+/g, " ").trim() : "");
+const tabs = () => [...D().querySelectorAll("#ptabs .ptab")].map((b) => txt(b));
+const curTab = () => { const a = D().querySelector("#ptabs .ptab.on"); return a ? a.dataset.tab : ""; };
+const badge = (id) => { const e = D().getElementById(id); return e ? txt(e) : ""; };
+const poolRows = () => [...D().querySelectorAll("#poolRows .row")];
+const poolCells = (r) => [...r.children].map((c) => txt(c));
+
+/* 后端认领 / 派单都是进程内状态：先回到初始，本页才能重复跑 */
+async function resetPool() {
+  try { await fetch("/api/pool/reset", { method: "POST" }); } catch (e) {}
+  try { await fetch("/api/dispatch/reset", { method: "POST" }); } catch (e) {}
+}
+
+async function boot() {
+  await resetPool();
+  await nav("/home/iq?tab=pool");
+  await waitFor(() => poolRows().length > 0, 20000);
+  await sleep(500);
+
+  if (SHOT && SHOT_KIND === "pool") { document.title = "shot ready"; return; }
+
+  say("── 内部报价员 IQ ──");
+  chk(tabs().length === 3, "IQ 只有三颗页签（无线索管理 / 待审批）", JSON.stringify(tabs()));
+  chk(/待办任务/.test(tabs()[1]) && /任务认领\/分配池/.test(tabs()[2]),
+    "认领池在『待办任务』右边", JSON.stringify(tabs()));
+  chk(curTab() === "pool", "?tab=pool 直落认领池", curTab());
+
+  const heads = [...D().querySelectorAll("#poolHead > div")].map((d) => txt(d));
+  chk(JSON.stringify(heads) === JSON.stringify(
+    ["项目名称", "类型", "申请类型", "销售经理", "审批通过时间", "已用时长", "报价员", "操作", ""]),
+    "池子表头 8 列 + 齿轮", JSON.stringify(heads));
+
+  const n0 = poolRows().length;
+  chk(n0 >= 2, "池子里有可认领任务", n0 + " 条");
+  chk(badge("tabPoolN") === String(n0), "页签徽标 = 行数", badge("tabPoolN"));
+  chk(/共 \d+ 条/.test(txt(D().getElementById("poolCount"))), "页脚条数已渲染", txt(D().getElementById("poolCount")));
+
+  const cells = poolRows().map(poolCells);
+  chk(cells.every((c) => c[2] === "生成报价单（报价测算）"), "申请类型列 = 生成报价单（报价测算）");
+  chk(cells.every((c) => c[6] === "未分配"), "报价员列 = 未分配");
+  chk(cells.every((c) => /\d{2}-\d{2} \d{2}:\d{2}/.test(c[4])), "审批通过时间 = 月-日 时:分", cells[0][4]);
+  chk(cells.every((c) => /^\d+ 天$/.test(c[5])), "已用时长 = N 天", cells.map((c) => c[5]).join(" / "));
+  chk(!!D().querySelector("#poolRows .dur-cell.hot"), "停留久的行已标橙（≥14 天）");
+
+  /* 认领第一条：池子少一条、待办多一条 */
+  const pick = poolRows()[0];
+  const pickName = txt(pick.querySelector(".pn-t"));
+  const todoBefore = parseInt(badge("tabTodoN") || "0", 10);
+  pick.querySelector(".pclaim").click();
+  await waitFor(() => poolRows().length === n0 - 1, 8000);
+  await sleep(400);
+  chk(poolRows().length === n0 - 1, "认领后池子里那条消失", n0 + " → " + poolRows().length);
+  chk(badge("tabPoolN") === String(n0 - 1), "池子页签徽标 -1", badge("tabPoolN"));
+  chk(parseInt(badge("tabTodoN"), 10) === todoBefore + 1, "待办任务页签徽标 +1",
+    todoBefore + " → " + badge("tabTodoN"));
+  chk(D().querySelector("#lToast").classList.contains("show"), "有认领结果提示", txt(D().getElementById("lToast")));
+  chk(!poolRows().some((r) => txt(r.querySelector(".pn-t")) === pickName), "已认领的那条不再出现在池子");
+
+  /* 待办任务页：新增的待办就是「生成报价单」，属于刚认领的项目 */
+  D().querySelector('.ptab[data-tab=todo]').click();
+  await sleep(600);
+  const todoRows = [...D().querySelectorAll("#rows .row")].map((r) => [...r.children].map((c) => txt(c)));
+  chk(todoRows.some((c) => c[0] === "生成报价单" && c[1].includes(pickName)),
+    "待办任务里有『生成报价单 · " + pickName + "』", JSON.stringify(todoRows.slice(0, 3)));
+
+  if (SHOT && SHOT_KIND === "todo") { document.title = "shot ready"; return; }
+
+  /* ── 踏勘技术员 SST ──
+     2026-11-17 口径：SST 不再有「任务认领/分配池」，踏勘任务改成「派单 → 接单」，
+     直接以「维护踏勘结果」待办出现（一条待接单、一条处理中）。 */
+  say("── 踏勘技术员 SST ──");
+  await nav("/home/sst?tab=pool");
+  await waitFor(() => D().querySelectorAll("#ptabs .ptab").length > 0, 15000);
+  await sleep(600);
+  chk(!tabs().some((t) => /任务认领/.test(t)), "SST 没有认领池页签", JSON.stringify(tabs()));
+  chk(curTab() === "proj", "SST 带 ?tab=pool 落到项目管理", curTab());
+
+  D().querySelector('.ptab[data-tab=todo]').click();
+  await sleep(600);
+  /* 2026-11-18：SST 演示待办表驱动扩充到 6 条，条数从接口动态取，避免写死「2 条」 */
+  const sstN = await fetch("/api/todos?role=sst").then((r) => r.json()).then((d) => d.todos.length).catch(() => 0);
+  const todo2 = [...D().querySelectorAll("#rows .row")].map((r) => [...r.children].map((c) => txt(c)));
+  chk(todo2.length === sstN && sstN >= 5 && todo2.every((c) => c[0] === "维护踏勘结果"),
+    "SST 待办 " + sstN + " 条都是「维护踏勘结果」", JSON.stringify(todo2.map((c) => c[0])));
+  chk(todo2.some((c) => c[3] === "待接单") && todo2.some((c) => c[3] === "处理中"),
+    "待办状态区分待接单 / 处理中", JSON.stringify(todo2.map((c) => c[3])));
+
+  if (SHOT && SHOT_KIND === "sst") { document.title = "shot ready"; return; }
+
+  /* ── 别的角色不该看到这颗页签 ── */
+  say("── 内部销售经理 ISM ──");
+  await nav("/home/ism");
+  await waitFor(() => D().querySelectorAll("#ptabs .ptab").length > 0, 15000);
+  await sleep(500);
+  chk(!tabs().some((t) => /任务认领/.test(t)), "ISM 没有认领池页签", JSON.stringify(tabs()));
+  await nav("/home/ism?tab=pool");
+  await sleep(700);
+  chk(curTab() === "proj", "无权限角色带 ?tab=pool 也落到项目管理", curTab());
+
+  /* ── 布局：不横向溢出 ── */
+  await nav("/home/iq?tab=pool");
+  await waitFor(() => D().querySelectorAll("#poolRows .row").length > 0, 15000);
+  await sleep(400);
+  const de = D().documentElement;
+  chk(de.scrollWidth <= de.clientWidth + 1, "认领池页无整页横向溢出",
+    de.scrollWidth + " vs " + de.clientWidth);
+  const wrap = D().getElementById("poolTable");
+  chk(!!wrap && wrap.getBoundingClientRect().width > 600, "池子表格已撑开", Math.round(wrap.getBoundingClientRect().width) + "px");
+
+  await resetPool();
+  say("RESULT pass=" + pass + " fail=" + fail);
+  document.title = "done " + pass + "/" + (pass + fail);
+}
+
+boot().catch((e) => { say("ERR " + e); document.title = "err"; });
+</script>
+</body></html>

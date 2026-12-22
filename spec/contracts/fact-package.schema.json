@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "crm.contracts/fact-package",
+  "title": "facts.get — 项目全量确权事实包",
+  "description": "一次返回该项目全部权限内确权事实，不做字段裁剪（裁剪发生在子 Agent 侧）。唯一过滤：数据权限 + 字段权限，无权字段无空占位。",
+  "request": {
+    "type": "object",
+    "required": ["project_id"],
+    "properties": {
+      "project_id": { "type": "string" },
+      "include_history": { "type": "boolean", "default": false },
+      "entity_scope": { "type": "array", "items": { "type": "string", "enum": ["customer", "project", "survey", "quote", "contract"] }, "description": "实体白名单；不传返回全部实体" },
+      "refresh": { "type": "boolean", "default": false, "description": "跳过会话缓存强制重拉" },
+      "page": { "type": "integer", "description": "返回体 >5MB 时按实体分页" },
+      "page_size": { "type": "integer" }
+    },
+    "additionalProperties": false
+  },
+  "response": {
+    "type": "object",
+    "required": ["project_id", "entities", "field_meta", "field_count", "payload_bytes", "config_version", "degraded"],
+    "properties": {
+      "project_id": { "type": "string" },
+      "entities": {
+        "type": "object",
+        "description": "实体名 → 实体字段键值对。无权实体整块不出现；无权字段不出现且无空占位。",
+        "properties": {
+          "customer": { "type": "object", "additionalProperties": true },
+          "project": { "type": "object", "additionalProperties": true },
+          "survey": { "type": "object", "additionalProperties": true },
+          "quote": { "type": "object", "additionalProperties": true },
+          "contract": { "type": "object", "additionalProperties": true }
+        },
+        "additionalProperties": false
+      },
+      "field_meta": {
+        "type": "object",
+        "description": "字段名 → 元信息",
+        "additionalProperties": {
+          "type": "object",
+          "properties": {
+            "unit": { "type": "string" },
+            "updated_at": { "type": "integer" },
+            "authority_role": { "type": "string", "description": "跨角色冲突权威角色（见 domain/permissions.yaml）" },
+            "source": { "type": "string", "enum": ["CRM"], "description": "事实来源恒为 CRM（确权值），与 fills 的 AI 候选严格区分" }
+          }
+        }
+      },
+      "field_count": { "type": "integer" },
+      "payload_bytes": { "type": "integer", "description": "超 512KB 记 fact_payload_large 事件并告警，但仍不裁剪" },
+      "config_version": { "type": "string", "description": "routine-YYYY.NN" },
+      "degraded": { "type": "boolean", "description": "WS_503 超时时 entities={} 且 degraded=true；不得用过期缓存顶替" }
+    },
+    "additionalProperties": false
+  },
+  "errors": [
+    { "code": "WS_404", "when": "项目不存在或无权", "client": "不区分「不存在」与「无权限」" },
+    { "code": "WS_503", "when": "超时 >5s", "client": "entities={} + degraded=true，看板显示「事实拉取失败，点击重试」" },
+    { "code": "WS_413", "when": "返回体 >5MB", "client": "按实体分页，前端并行取完合并；仍不裁剪字段" }
+  ],
+  "cache": { "key": "facts:{project_id}", "scope": "session", "ttl_seconds": 300, "bypass": "refresh=true" }
+}
