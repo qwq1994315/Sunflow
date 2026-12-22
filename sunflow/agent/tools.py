@@ -81,6 +81,18 @@ TOOL_SCHEMAS: dict[str, dict[str, Any]] = {
          "user_value": {"type": "string"}, "reason": {"type": "string"},
          "task_key": {"type": "string"}, "project_id": {"type": "string"}},
         ["field", "ai_value", "user_value", "reason"]),
+    "list_projects": _fn(
+        "list_projects",
+        "查询当前角色可见的项目列表（真实业务数据：名称/客户/阶段/容量/IRR/进度/等待任务）。回答项目类问题前先调它。",
+        {"role": {"type": "string", "description": "角色缩写，如 ism / sm / pm"}}),
+    "list_todos": _fn(
+        "list_todos",
+        "查询当前角色的真实待办列表（任务名、所属项目、阶段、状态）。回答「我要办什么」类问题前先调它。",
+        {"role": {"type": "string", "description": "角色缩写"}}),
+    "list_approvals": _fn(
+        "list_approvals",
+        "查询当前角色的待审批列表。回答审批类问题前先调它。",
+        {"role": {"type": "string", "description": "角色缩写"}}),
 }
 
 # 写工具所需的能力标签（来自 AgentSpec.tools）；只读工具对所有角色开放
@@ -93,19 +105,32 @@ TOOL_REQUIRES: dict[str, str | None] = {
     "get_audit": None,
     "skill_invoke": "prefill.confirm",
     "skill_override": "prefill.confirm",
+    "list_projects": None,
+    "list_todos": None,
+    "list_approvals": None,
 }
 
+# 一阶段两个 Agent 的工具边界：SOP Agent 能产预填值，Work Agent 只读。
+SOP_TOOL_NAMES = ("list_source_cards", "get_skill_catalog", "get_skill_detail",
+                  "get_form_fields", "get_sop_meta", "get_audit",
+                  "skill_invoke", "skill_override")
+WORK_TOOL_NAMES = ("list_source_cards", "get_skill_catalog", "get_skill_detail",
+                   "get_form_fields", "get_sop_meta", "get_audit",
+                   "list_projects", "list_todos", "list_approvals")
 
-def tools_for(role: str) -> list[dict[str, Any]]:
-    """按角色权限返回工具 schema；role 为 ism/sm/… 或 ISM/SM/… 均可。"""
+
+def tools_for(role: str, agent: str | None = None) -> list[dict[str, Any]]:
+    """按 Agent 职责 + 角色权限返回工具 schema。agent=None 表示全部（调试用）。"""
     key = role.upper()
     try:
         spec = AGENTS[Role(key)]
     except (ValueError, KeyError):
         spec = AGENTS[Role.ISM]
     caps = set(spec.tools)
-    return [TOOL_SCHEMAS[n] for n, req in TOOL_REQUIRES.items()
-            if req is None or req in caps]
+    names = (SOP_TOOL_NAMES if agent == "sop" else
+             WORK_TOOL_NAMES if agent == "work" else tuple(TOOL_REQUIRES))
+    return [TOOL_SCHEMAS[n] for n in names
+            if TOOL_REQUIRES[n] is None or TOOL_REQUIRES[n] in caps]
 
 
 def role_caps(role: str) -> dict[str, Any]:
@@ -229,6 +254,35 @@ def _skill_invoke(args: dict[str, Any]) -> dict[str, Any]:
         return {"error": f"Skill 调用失败：{e}"}
 
 
+def _compact_rows(rows: list[Any], limit: int = 12) -> list[Any]:
+    """业务数据可能很大，只把前若干行、每行前若干字段交给模型，避免上下文膨胀。"""
+    out: list[Any] = []
+    for x in rows[:limit]:
+        if not isinstance(x, dict):
+            out.append(str(x)[:200])
+            continue
+        out.append({k: (v if isinstance(v, (int, float, bool, type(None)))
+                        else str(v)[:160])
+                    for k, v in list(x.items())[:14]})
+    return out
+
+
+def _biz_list(kind: str, args: dict[str, Any]) -> dict[str, Any]:
+    """只读业务数据：复用服务自己的 handler，保证与前端看到的是同一份数据。"""
+    role = str(args.get("role") or "ism").lower()
+    try:
+        from sunflow import server
+        fn = {"projects": server.api_projects, "todos": server.api_todos,
+              "approvals": server.api_approvals}[kind]
+        data = fn(role=role)
+        rows = next((v for v in data.values() if isinstance(v, list)), [])
+        return {"kind": kind, "role": role, "count": len(rows),
+                "rows": _compact_rows(rows),
+                "hint": "以上为真实业务数据；回答请引用具体名称，不要编造金额或容量。"}
+    except Exception as e:  # noqa: BLE001
+        return {"error": f"业务数据查询失败：{e}"}
+
+
 HANDLERS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
     "list_source_cards": lambda a: _compact_cards(a.get("material_ids")),
     "get_skill_catalog": lambda a: _compact_skills(),
@@ -241,12 +295,16 @@ HANDLERS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
         str(a.get("project_id") or "demo"), str(a.get("task_key") or ""),
         str(a.get("field") or ""), str(a.get("ai_value") or ""),
         str(a.get("user_value") or ""), str(a.get("reason") or "")),
+    "list_projects": lambda a: _biz_list("projects", a),
+    "list_todos": lambda a: _biz_list("todos", a),
+    "list_approvals": lambda a: _biz_list("approvals", a),
 }
 
 
-def execute(name: str, arguments: str | dict[str, Any], role: str) -> dict[str, Any]:
-    """执行一个工具调用，先做权限与注册校验，再解析参数。"""
-    allowed = {t["function"]["name"] for t in tools_for(role)}
+def execute(name: str, arguments: str | dict[str, Any], role: str,
+            agent: str | None = None) -> dict[str, Any]:
+    """执行一个工具调用，先做 Agent 边界与角色权限校验，再解析参数。"""
+    allowed = {t["function"]["name"] for t in tools_for(role, agent)}
     if name not in TOOL_SCHEMAS:
         return {"error": f"工具未注册：{name}"}
     if name not in allowed:

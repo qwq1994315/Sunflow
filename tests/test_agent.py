@@ -80,7 +80,12 @@ def test_agent_ability() -> None:
 
     # 3. 工具注册与角色权限：10 个角色、8 个工具；推进流程的动作不在其中
     s = status()
-    assert s["tools_registered"] == 8 and len(s["roles"]) == 10
+    assert s["tools_registered"] == 11 and len(s["roles"]) == 10
+    assert set(s["agents"]) == {"sop", "work"}
+    sop_names = {t["function"]["name"] for t in tools_for("ism", "sop")}
+    work_names = {t["function"]["name"] for t in tools_for("ism", "work")}
+    assert "skill_invoke" in sop_names and "skill_invoke" not in work_names
+    assert "list_projects" in work_names and "list_todos" in work_names
     names = {t["function"]["name"] for t in tools_for("ism")}
     assert "skill_invoke" in names and "get_audit" in names
     forbidden = {"confirm", "task_done", "approve", "pool_claim", "interrupt"}
@@ -91,6 +96,7 @@ def test_agent_ability() -> None:
     assert execute("no_such_tool", "{}", "ISM")["error"].startswith("工具未注册")
     assert execute("skill_override", "{}", "ISM").get("error") is None  # 有 prefill.confirm 能力
     assert execute("skill_invoke", "not-json", "ISM")["error"].startswith("工具参数")
+    assert execute("skill_invoke", "{}", "ISM", agent="work")["error"].startswith("当前角色无权")
 
     # 5. skill_invoke 走 crm.skill.invoke 协议：字段带溯源、有 audit_id、不代表已确认
     out = execute("skill_invoke",
@@ -143,6 +149,49 @@ def test_agent_ability() -> None:
           "多轮 tool loop · 降级/轮次上限 · 每轮审计")
 
 
+def test_two_agents() -> None:
+    """一阶段架构：SOP Agent 预填 + 两层溯源，Work Agent 只读对话。"""
+    from sunflow.agent import sop_agent, work_agent
+
+    # 1. SOP Agent：角色 + 任务即可自助预填，字段带溯源
+    p = sop_agent.prefill(role="sm", task_key="lead")
+    assert p["ok"] is True and p["agent"] == "sop" and p["task_key"] == "lead"
+    assert p["fills"] and all(f["source_ref"] for f in p["fills"]), "INV-3 每个值必须带溯源"
+    assert p["audit_id"]
+
+    # 2. 角色越权：PM 不负责 lead
+    bad = sop_agent.prefill(role="pm", task_key="lead")
+    assert bad["ok"] is False and "不负责" in bad["error"]
+
+    # 3. 点溯源：逻辑层 + 来源层都要有
+    e = sop_agent.explain("线索名称", role="sm", task_key="lead")
+    assert e["ok"] is True and e["agent"] == "sop"
+    assert e["logic"]["mode_cn"] and e["logic"]["rule_name"] and e["logic"]["flow_trace"]
+    assert e["source"]["ref_id"] and e["source"]["excerpt"]
+    assert e["narrative"] and e["channel"] in ("model", "rule_template")
+    assert e["audit_id"]
+
+    # 4. Work Agent：注入假通道，确认工具集为只读且能跑 loop
+    class Q:
+        def __init__(self): self.n = 0
+        def chat(self, messages, tools=None):
+            self.n += 1
+            if self.n == 1:
+                return {"role": "assistant", "content": "", "model": "fake", "mock": False,
+                        "tool_calls": [{"id": "w1", "name": "list_todos",
+                                        "arguments": '{"role":"ism"}'}]}
+            return {"role": "assistant", "content": "今天有 3 条待办，audit_id 见上。",
+                    "tool_calls": [], "model": "fake", "mock": False}
+
+    w = work_agent.chat("我今天要办什么", role="ism", llm=Q())
+    assert w["ok"] is True and w["agent"] == "work" and w["channel"] == "model"
+    assert w["tool_calls"] == ["list_todos"]
+    assert "skill_invoke" not in w["tools_available"]
+
+    print("✓ 两 Agent 架构通过：SOP 预填带溯源 · 角色越权拒绝 · 逻辑/来源两层解释 · Work 只读对话")
+
+
 if __name__ == "__main__":
     test_agent_ability()
+    test_two_agents()
     sys.exit(0)

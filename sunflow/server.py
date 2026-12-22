@@ -653,10 +653,18 @@ class AgentRunIn(BaseModel):
     messages: list[dict[str, Any]] = []
 
 
+class SopPrefillIn(BaseModel):
+    role: str = "ism"
+    task_key: str = ""
+    kind: str = ""
+    project_id: str = "demo"
+    material_ids: list[str] = []
+
+
 @app.get("/api/agent/status")
 def api_agent_status() -> dict[str, Any]:
-    from sunflow.agent import loop
-    return loop.status()
+    from sunflow.agent import loop, sop_agent, work_agent
+    return {**loop.status(), "sop": sop_agent.status(), "work": work_agent.status()}
 
 
 @app.get("/api/agent/tools")
@@ -685,6 +693,50 @@ def api_agent_audit(audit_id: str) -> dict[str, Any]:
     if not rec:
         raise HTTPException(status_code=404, detail="审计记录不存在")
     return rec
+
+
+# ---- 一阶段两个 Agent：SOP 任务处理 / 非 SOP 工作 ----
+@app.post("/api/agent/sop/prefill")
+def api_sop_prefill(body: SopPrefillIn) -> dict[str, Any]:
+    from sunflow.agent import sop_agent
+    if not body.task_key.strip() and not body.kind.strip():
+        return {"ok": False, "agent": "sop", "error": "task_key 或 kind 至少给一个"}
+    try:
+        return sop_agent.prefill(role=body.role, task_key=body.task_key, kind=body.kind,
+                                 project_id=body.project_id,
+                                 material_ids=body.material_ids or None)
+    except Exception as e:  # noqa: BLE001
+        return {"ok": False, "agent": "sop", "error": f"SOP 预填失败：{e}"}
+
+
+@app.get("/api/agent/sop/explain")
+def api_sop_explain(field: str, role: str = "ism", task_key: str = "",
+                    kind: str = "", audit_id: str = "",
+                    project_id: str = "demo") -> dict[str, Any]:
+    """点溯源：回答「预填逻辑是什么」+「来源是什么」两层。"""
+    from sunflow.agent import sop_agent
+    if not field.strip():
+        return {"ok": False, "agent": "sop", "error": "field 不能为空"}
+    if not task_key.strip() and not kind.strip():
+        return {"ok": False, "agent": "sop", "error": "task_key 或 kind 至少给一个"}
+    try:
+        return sop_agent.explain(field=field, role=role, task_key=task_key,
+                                  kind=kind, audit_id=audit_id, project_id=project_id)
+    except Exception as e:  # noqa: BLE001
+        return {"ok": False, "agent": "sop", "error": f"溯源解释失败：{e}"}
+
+
+@app.post("/api/agent/work/chat")
+def api_work_chat(body: AgentRunIn) -> dict[str, Any]:
+    from sunflow.agent import work_agent
+    if not body.message.strip():
+        raise HTTPException(status_code=400, detail="message 不能为空")
+    try:
+        return work_agent.chat(body.message, role=body.role,
+                               project_id=body.project_id, task_key=body.task_key,
+                               messages=body.messages or None)
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(status_code=500, detail=f"工作 Agent 对话失败: {e}") from None
 
 
 # ---------------------------------------------------------------- 真实报价方案（WiseGlow Preventivo）

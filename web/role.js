@@ -508,10 +508,11 @@
     return `<span style="font-weight:600; font-size:12.5px; color:var(--text-1); word-break:break-word;">${esc0(String(v))}</span>${unit}`;
   }
 
-  function srcPanel(p) {
+  function srcPanel(p, fields) {
     if (!p || !p.title) return "";
     return `
       <div class="proj-ex" style="display:none; margin:4px 0 6px; padding:8px 10px; background:#fff; border:1px dashed var(--border); border-radius:7px;">
+        <div class="sf-explain" data-explain="1" style="font-size:11px; color:var(--text-2); line-height:1.6; margin-bottom:6px; padding-bottom:6px; border-bottom:1px dashed var(--border);">正在读取预填逻辑…</div>
         <div style="font-size:10.5px; color:var(--text-3); margin-bottom:4px;">
           ${esc0(p.ref_id || "")} · ${p.verdict === "real" ? "原始记录可逐字核对" : (p.verdict === "none" ? "无原始数据" : "规则推导")}
           ${p.confidence != null ? " · 置信 " + p.confidence : ""}
@@ -519,6 +520,39 @@
         ${(p.excerpt || []).map((line) => `<div style="font-size:11.5px; color:var(--text-2); line-height:1.75; font-family:ui-monospace,Menlo,monospace;">${esc0(line)}</div>`).join("")}
         ${(p.meta || []).length ? `<div style="margin-top:5px; display:flex; flex-wrap:wrap; gap:4px 12px;">${(p.meta || []).map((kv) => `<span style="font-size:10.5px; color:var(--text-3);">${esc0(kv[0])}：${esc0(kv[1])}</span>`).join("")}</div>` : ""}
       </div>`;
+  }
+
+  /* 点「溯源」时向 SOP 任务 Agent 问两层：预填逻辑是什么 + 来源是什么。
+   * 来源原文由 srcPanel 静态展示，逻辑说明异步取（模型生成，无 key 时降级规则模板）。 */
+  async function loadSopExplain(ex, el, taskKey) {
+    const host = ex.querySelector("[data-explain]");
+    if (!host || host.dataset.loaded) return;
+    host.dataset.loaded = "1";
+    const sec = el.closest(".sf-rev-g") || el.closest(".rd-sec");
+    const row = sec && sec.querySelector(".sf-rev-r");
+    const field = el.getAttribute("data-srcfield") ||
+      (row && row.children[1] ? row.children[1].textContent.trim() : "");
+    if (!field) { host.innerHTML = "<b>预填逻辑</b>：当前节点无字段信息"; return; }
+    try {
+      const u = "/api/agent/sop/explain?field=" + encodeURIComponent(field) +
+        "&task_key=" + encodeURIComponent(taskKey || "") +
+        "&role=" + encodeURIComponent(ROLE);
+      const r = await fetch(u);
+      const d = await r.json();
+      if (!d.ok) { host.innerHTML = "<b>预填逻辑</b>：" + esc0(d.error || "暂不可用"); return; }
+      const bits = [];
+      if (d.logic && d.logic.rule_name) bits.push(esc0(d.logic.rule_name));
+      if (d.logic && d.logic.mode_cn) bits.push(esc0(d.logic.mode_cn));
+      if (d.source && d.source.ref_id) bits.push(esc0(d.source.ref_id));
+      host.innerHTML = "<b>预填逻辑</b> · " +
+        esc0(d.channel === "model" ? "SOP Agent 说明" : "规则说明") +
+        (bits.length ? '<div style="margin-top:3px">' + bits.join(" · ") + "</div>" : "") +
+        '<div style="margin-top:4px; line-height:1.6">' + esc0(d.narrative || "") + "</div>" +
+        (d.audit_id ? '<div style="margin-top:4px; font-size:10.5px; opacity:.7">' +
+          esc0(d.audit_id) + "</div>" : "");
+    } catch (e) {
+      host.innerHTML = "<b>预填逻辑</b>：读取失败（" + esc0(String(e)) + "）";
+    }
   }
 
   /* ---------- 节点回看 = 汇总复核：按来源分组 + 四列表格（状态 / 字段 / 取值 / 来源）----------
@@ -568,7 +602,7 @@
             <div class="sf-rev-th"><span>状态</span><span>字段</span><span>取值</span><span>来源</span></div>
             ${rows}
           </div>
-          ${srcPanel(p)}
+          ${srcPanel(p, gf)}
         </div>`;
     }).join("");
     const hint = prev
@@ -712,7 +746,11 @@
         }
         const sec = el.closest(".sf-rev-g") || el.closest(".rd-sec");
         const ex = sec && sec.querySelector(".proj-ex");
-        if (ex) ex.style.display = ex.style.display === "none" ? "block" : "none";
+        if (ex) {
+          const show = ex.style.display === "none";
+          ex.style.display = show ? "block" : "none";
+          if (show) loadSopExplain(ex, el, curKey);
+        }
       };
     });
     /* 下载本节点数据：只读回看里每个已流转节点都能导出一份（CSV，Excel 直接开） */

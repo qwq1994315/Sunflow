@@ -1144,7 +1144,7 @@ body.bulk-on .ltoast{bottom:112px}
       <div class="cp-msg">
         <div class="mk"><svg class="ic"><use href="#i-spark"/></svg></div>
         <div>
-          <div class="bub">我说的每一步都会直接改你左边这张表。试试：</div>
+          <div class="bub">我是工作 Agent，会查真实项目 / 待办 / 审批数据再回答你。下面的按钮仍可直接改这张表：</div>
           <div class="acts">
             <button class="act" data-act="me">只看等我的</button>
             <button class="act" data-act="stage">按阶段筛</button>
@@ -1155,8 +1155,8 @@ body.bulk-on .ltoast{bottom:112px}
       </div>
     </div>
     <div class="cp-foot">
-      <div class="cp-input"><input id="cpInput" placeholder="问点什么，或让我改这张表…"><div class="send" id="cpSend"><svg class="ic"><use href="#i-send"/></svg></div></div>
-      <div class="cp-hint">Enter 发送 · 每条指令都会作用到主区</div>
+      <div class="cp-input"><input id="cpInput" placeholder="问点什么，我会查真实数据回答…"><div class="send" id="cpSend"><svg class="ic"><use href="#i-send"/></svg></div></div>
+      <div class="cp-hint">Enter 发送 · 工作 Agent 回答，按钮直接作用到主区</div>
     </div>
   </aside>
   </div>
@@ -1603,8 +1603,7 @@ window.SUNFLOW_MCP_SOURCE = null;  /* server 注入：'local' | 'remote'（2026-
     /* agent：开协作栏，按这张卡的口径当场回一句 */
     if (!cp.classList.contains('show')) openCopilot();
     pushMsg('user', name);
-    const say = SAY[name] || ('已按「' + esc(name) + '」的口径准备好：' + esc((quickList().find((t) => t[1] === name) || [])[2] || '') + '。真实模块接入后，这里直接打开它自己的页面。');
-    setTimeout(() => pushMsg('ai', say), 320);
+    askWorkAgent(name, true);
   }
 
   /* ---------------- 阶段卡片 ----------------
@@ -2994,7 +2993,7 @@ window.SUNFLOW_MCP_SOURCE = null;  /* server 注入：'local' | 'remote'（2026-
         r.classList.remove('hit'); void r.offsetWidth; r.classList.add('hit');
         appliedCard('已在列表中定位', '宏发机械 · 初步沟通 · 等你收资、资信初筛', null);
       }
-      pushMsg('ai', '宏发机械停在「初步沟通」2 天：6 项里 5 项已静默带入，只差变压器容量。今天 10:30 拜访当面补上就能提交审核，别让单子在 01 停满 3 天。');
+      askWorkAgent('宏发机械现在什么情况？', true);
     } else if (k === 'clear') {
       state.view = 'all'; state.me = false; state.stage = null; state.q = '';
       $('#q').value = '';
@@ -3012,15 +3011,37 @@ window.SUNFLOW_MCP_SOURCE = null;  /* server 注入：'local' | 'remote'（2026-
     const a = e.target.closest('[data-act]');
     if (a) doAct(a.dataset.act);
   });
+  /* 「问 CRM AI」走非 SOP 工作 Agent：真实模型 + 只读业务数据，替换原来的关键词脚本回复 */
+  let CP_BUSY = false;
+  function fmtAgent(s) { return esc(s || '').replace(/\n/g, '<br>'); }
+  async function askWorkAgent(v, pushed) {
+    if (!pushed) pushMsg('user', v);
+    if (CP_BUSY) return;
+    CP_BUSY = true;
+    const el = pushMsg('ai', '<span style="opacity:.6">正在查真实数据…</span>');
+    const bub = el.querySelector('.bub');
+    try {
+      const r = await fetch('/api/agent/work/chat', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: v, role: ROLE, project_id: 'demo' })
+      });
+      const d = await r.json();
+      const meta = '<div style="margin-top:6px; font-size:10.5px; opacity:.65">' +
+        (d.channel === 'model' ? '工作 Agent · 真实模型' : '确定性降级') +
+        (d.audit_id ? ' · ' + esc(d.audit_id) : '') + '</div>';
+      bub.innerHTML = fmtAgent(d.answer || '（没有拿到回复）') + meta;
+    } catch (e) {
+      bub.innerHTML = '对话暂时不可用：' + esc(String(e)) + '<br>请确认服务在运行。';
+    } finally {
+      CP_BUSY = false;
+      $('#cpBody').scrollTop = $('#cpBody').scrollHeight;
+    }
+  }
   $('#cpSend').addEventListener('click', () => {
     const v = $('#cpInput').value.trim();
     if (!v) return;
     $('#cpInput').value = '';
-    if (/等我|我的/.test(v)) doAct('me');
-    else if (/阶段|综合/.test(v)) doAct('stage');
-    else if (/恢复|全部/.test(v)) doAct('clear');
-    else if (/宏发/.test(v)) doAct('focus');
-    else { pushMsg('user', v); pushMsg('ai', '一期我只会对这张表做「筛选 / 定位 / 恢复」三类操作——试试下面那几颗按钮。'); }
+    askWorkAgent(v);
   });
   $('#cpInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#cpSend').click(); });
 

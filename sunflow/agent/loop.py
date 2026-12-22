@@ -70,19 +70,20 @@ def _degraded_answer(trace: AgentTrace, reason: str) -> str:
 
 def run(message: str, role: str = "ism", project_id: str = "demo",
         task_key: str = "", llm: Any = None, messages: list[dict[str, Any]] | None = None,
-        max_turns: int | None = None, timeout: float | None = None) -> dict[str, Any]:
+        max_turns: int | None = None, timeout: float | None = None,
+        agent: str | None = None, system: str | None = None) -> dict[str, Any]:
     """跑一轮 Agent loop。llm 可注入假通道用于可复现测试。"""
     t0 = time.time()
     cfg = llm_config()
     caps = tools.role_caps(role)
     trace = AgentTrace(caps["role"], project_id, task_key, message,
                        cfg["model"], cfg["provider"])
-    schemas = tools.tools_for(role)
+    schemas = tools.tools_for(role, agent)
     turns_cap = int(max_turns or os.environ.get("SUNFLOW_AGENT_MAX_TURNS", DEFAULT_MAX_TURNS))
     budget = float(timeout or os.environ.get("SUNFLOW_AGENT_TIMEOUT", DEFAULT_TIMEOUT))
     client = llm if llm is not None else build_llm()
 
-    sys = SYSTEM_PROMPT.format(
+    sys = (system or SYSTEM_PROMPT).format(
         role_name=caps["display_name"], role=caps["role"],
         caps="、".join(caps["caps"]), project_id=project_id,
         task_key=task_key or "（未指定）")
@@ -137,7 +138,7 @@ def run(message: str, role: str = "ism", project_id: str = "demo",
                     error = f"总耗时超过 {budget:g}s 预算"
                     break
                 result = tools.execute(c.get("name", ""), c.get("arguments") or "{}",
-                                      caps["role"])
+                                      caps["role"], agent)
                 trace.tool_step(turn, c, result if isinstance(result, dict) else {"result": result})
                 convo.append({"role": "tool",
                               "tool_call_id": c.get("id") or f"call_{turn}_0",
@@ -167,6 +168,7 @@ def run(message: str, role: str = "ism", project_id: str = "demo",
         "max_turns": turns_cap,
         "timeout_s": budget,
         "role": caps["role"],
+        "agent": agent or "all",
         "tools_available": [t["function"]["name"] for t in schemas],
         "tool_calls": [s["name"] for s in trace.steps
                        if s["type"] == "tool" and s.get("name")],
@@ -187,6 +189,12 @@ def status() -> dict[str, Any]:
         "max_turns": int(os.environ.get("SUNFLOW_AGENT_MAX_TURNS", DEFAULT_MAX_TURNS)),
         "timeout_s": float(os.environ.get("SUNFLOW_AGENT_TIMEOUT", DEFAULT_TIMEOUT)),
         "tools_registered": len(tools.TOOL_SCHEMAS),
+        "agents": {
+            "sop": {"purpose": "SOP 任务表单字段预填 + 溯源解释",
+                    "tools": [t["function"]["name"] for t in tools.tools_for("ism", "sop")]},
+            "work": {"purpose": "非 SOP 工作对话（问 CRM AI）",
+                     "tools": [t["function"]["name"] for t in tools.tools_for("ism", "work")]},
+        },
         "roles": {r.value.lower(): tools.role_caps(r.value)["tools"] for r in Role},
         "boundaries": ["模型不直接写字段", "字段只经 crm.skill.invoke 产出",
                        "不暴露 confirm/task_done/approve", "每轮记入审计",
