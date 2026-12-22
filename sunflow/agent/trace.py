@@ -108,5 +108,8 @@ class AgentTrace:
         }
 
     def record(self, elapsed_ms: float, turns: int) -> str:
+        from sunflow import store
         engine.record_agent_audit(self.to_audit(elapsed_ms, turns))
+        store.save_chat(f"{self.role}:{self.project_id}", self.role, self.message,
+                        self.answer, self.run_id, self.channel)
         return self.run_id

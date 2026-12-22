@@ -66,6 +66,41 @@ MODE_ORDER = {"silent": 0, "suggest": 1, "calc": 2, "manual": 3}
 
 app = FastAPI(title="SunFlow AI-Native CRM", version="0.2.0")
 
+from sunflow import security, store  # noqa: E402  （部署层，置于 app 之后避免循环导入）
+
+security.install(app)
+
+
+class UnlockIn(BaseModel):
+    token: str = ""
+    next: str = "/"
+
+
+@app.get("/healthz")
+def healthz() -> dict[str, Any]:
+    """容器健康检查 + 部署状态自检（不返回任何密钥明文）。"""
+    from sunflow.llm.client import llm_config
+    cfg = llm_config()
+    return {
+        "ok": True, "service": "sunflow", "version": "0.2.0",
+        "agents": ["sop", "work"],
+        "db": store.stats(),
+        "llm": {"api_key_set": cfg["api_key_set"], "provider": cfg["provider"],
+                "model": cfg["model"]},
+        "security": {"access_token": bool(security.access_token()),
+                     "rpm": security.rpm(), "daily_cap": security.daily_cap()},
+    }
+
+
+@app.get("/unlock")
+def unlock_page():
+    return security.unlock_page()
+
+
+@app.post("/api/unlock")
+def api_unlock(body: UnlockIn):
+    return security.unlock_response(body.token, body.next)
+
 
 # ---------------------------------------------------------------- 会话管理
 class Session:
@@ -1502,6 +1537,9 @@ def serve(port: int = 8766, host: str = "127.0.0.1") -> None:
 
     import uvicorn
 
+    from sunflow.llm.client import load_dotenv
+    load_dotenv()      # 服务启动才载入 .env；纯库调用与回归测试保持零 token
+    store.init_db()    # .env 加载后再建 SQLite 表，保证 SUNFLOW_DB_PATH 生效
     port = int(os.environ.get("PORT") or port)
     host = os.environ.get("HOST") or ("0.0.0.0" if os.environ.get("PORT") else host)
     uvicorn.run(app, host=host, port=port, log_level="warning")

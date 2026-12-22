@@ -1,0 +1,14 @@
+.git
+.gitignore
+.env
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+.DS_Store
+*.bak
+web/*.bak
+.idea/
+.vscode/

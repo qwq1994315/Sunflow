@@ -30,6 +30,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from typing import Any
 
+from sunflow import store
 from sunflow.llm.client import MockLLM, build_llm, llm_config
 from sunflow.ontology.enums import FieldMode, ProvenanceKind
 from sunflow.ontology.fields import FieldFill, FieldSpec
@@ -370,7 +371,7 @@ def invoke(request: dict[str, Any]) -> dict[str, Any]:
     resp["audit_id"] = audit_id
     with _LOCK:
         _RESULTS[key] = dict(resp)
-        _AUDITS[audit_id] = {
+        rec = {
             "audit_id": audit_id, "idempotency_key": key,
             "skill": skill, "call_name": catalog.skill_call_name(skill),
             "kind": kind, "task_key": task_key, "project_id": project_id,
@@ -382,17 +383,21 @@ def invoke(request: dict[str, Any]) -> dict[str, Any]:
             "degraded": meta["degraded"], "elapsed_ms": meta["elapsed_ms"],
             "created_at": _now(), "replays": 0,
         }
+        _AUDITS[audit_id] = rec
+    store.save_audit(rec)
     return resp
 
 
 def _rejected(request: dict[str, Any], code: str, msg: str, key: str) -> dict[str, Any]:
     audit_id = "AUD-" + uuid.uuid4().hex[:12].upper()
+    rec = {"audit_id": audit_id, "idempotency_key": key,
+           "rejected": True, "error_code": code, "detail": msg,
+           "request": {k: request.get(k) for k in
+                       ("skill_name", "params", "project_id", "task_key", "idempotency_key")},
+           "created_at": _now()}
     with _LOCK:
-        _AUDITS[audit_id] = {"audit_id": audit_id, "idempotency_key": key,
-                             "rejected": True, "error_code": code, "detail": msg,
-                             "request": {k: request.get(k) for k in
-                                         ("skill_name", "params", "project_id", "task_key", "idempotency_key")},
-                             "created_at": _now()}
+        _AUDITS[audit_id] = rec
+    store.save_audit(rec)
     return {"result": {"fills": [], "unresolved": [], "rejected": True, "detail": msg},
             "confidence": 0.0, "explain": f"调用被拒绝：{msg}",
             "audit_id": audit_id, "error_code": code}
@@ -454,10 +459,13 @@ def override(project_id: str, task_key: str, field: str,
 
 def audit(audit_id: str) -> dict[str, Any] | None:
     with _LOCK:
-        return _AUDITS.get(audit_id)
+        rec = _AUDITS.get(audit_id)
+    return rec or store.get_audit(audit_id)
 
 
 def audit_log(limit: int = 50) -> list[dict[str, Any]]:
+    if store.enabled():
+        return store.list_audits(limit)
     with _LOCK:
         return list(reversed(list(_AUDITS.values())))[:limit]
 
@@ -466,6 +474,7 @@ def record_agent_audit(rec: dict[str, Any]) -> str:
     """登记一次 Agent 运行轨迹，与 Skill 调用共用 _AUDITS（供 /api/skills/audit 查询）。"""
     with _LOCK:
         _AUDITS[rec["audit_id"]] = rec
+    store.save_audit(rec)
     return rec["audit_id"]
 
 
