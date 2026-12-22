@@ -651,6 +651,7 @@ class AgentRunIn(BaseModel):
     project_id: str = "demo"
     task_key: str = ""
     messages: list[dict[str, Any]] = []
+    context: str = ""
 
 
 class SopPrefillIn(BaseModel):
@@ -734,7 +735,7 @@ def api_work_chat(body: AgentRunIn) -> dict[str, Any]:
     try:
         return work_agent.chat(body.message, role=body.role,
                                project_id=body.project_id, task_key=body.task_key,
-                               messages=body.messages or None)
+                               messages=body.messages or None, context=body.context)
     except Exception as e:  # noqa: BLE001
         raise HTTPException(status_code=500, detail=f"工作 Agent 对话失败: {e}") from None
 

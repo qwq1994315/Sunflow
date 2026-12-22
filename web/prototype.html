@@ -5473,14 +5473,27 @@ function openAiChat(id, fieldName, el) {
                 : `「${AC.field || "这一项"}」${id === "__NONE__" ? ((window.__SOPF && AC.field && window.__SOPF[AC.field] && window.__SOPF[AC.field].aiMiss) ? "为什么 AI 拿不到这一项？" : "为什么没有预填？") : "这个值是怎么来的？"}`));
   openAgentRail();
   addUser(q);
-  agentAnswer(acAnswerFor(id, AC.field, AC.value) + acQuickHTML(id));
+  /* 溯源解释也交给 SOP 任务 Agent 的模型叙述，失败时才落回确定性文本 */
+  const t = addTyping("sop");
+  const ctx = agentCtx();
+  const params = new URLSearchParams({ field: AC.field || "线索名称", role: ctx.role,
+                                       task_key: "lead", kind: "lead", project_id: ctx.project_id });
+  fetch("/api/agent/sop/explain?" + params.toString())
+    .then(r => r.json()).then(d => {
+      t.remove();
+      if (!d.ok) { addAgent("sop", acAnswerFor(id, AC.field, AC.value) + acQuickHTML(id)); return; }
+      const lg = d.logic || {}, src = d.source || {};
+      const meta = `<div class="ws-note" style="opacity:.72">${d.channel === "model" ? "SOP Agent · 真实模型" : "确定性文本"} · 规则 ${esc(lg.rule_name || lg.rule_id || "—")} · ${esc(lg.mode_cn || "—")} · 来源 ${esc(src.ref_id || "—")}</div>`;
+      addAgent("sop", `<p class="agent-msg">${esc(String(d.narrative || "")).replace(/\n/g, "<br>")}</p>${meta}${acQuickHTML(id)}`);
+    })
+    .catch(() => { t.remove(); addAgent("sop", acAnswerFor(id, AC.field, AC.value) + acQuickHTML(id)); });
 }
 function acSend(text) {
-  const t = String(text || "").trim();
-  if (!t) return;
-  acPush("me", esc(t));
+  const s = String(text || "").trim();
+  if (!s) return;
   $("#acInput").value = "";
-  acThink(() => acPush("ai", acReply(t)));
+  addUser(s);
+  askWorkAgent(s);
 }
 
 /* ================= 字段渲染：text / number / select / multi / upload ================= */
@@ -10941,6 +10954,100 @@ function freeReply() {
 
 /* ================= 路由 ================= */
 let lastSend = 0;
+/* ================= 真实 Agent 对话层：所有 chat 问答都走模型 =================
+   工作区动作（打开看板 / 切图表 / 打开表单）仍由本地确定性代码执行，
+   但气泡里的回答文本一律来自后端 Agent：
+     - 非 SOP 工作问答 → POST /api/agent/work/chat（工作 Agent · 百炼 qwen-plus tool loop）
+     - 字段溯源问答     → GET  /api/agent/sop/explain（SOP 任务 Agent · 模型叙述）
+   无 key / 超时 / 异常时后端返回确定性降级文本，界面标注「确定性降级」。 */
+const CHAT_HISTORY = [];
+function agentCtx() {
+  const u = new URLSearchParams(location.search);
+  const todo = u.get("todo") || "";
+  return {
+    role: String(window.SUNFLOW_ROLE || "ism").toLowerCase(),
+    project_id: u.get("proj") || u.get("project") || curCtxKey || "P-DEMO",
+    task_key: todo.indexOf(":") >= 0 ? todo.split(":").pop() : ""
+  };
+}
+function chatMeta(d) {
+  const tag = d.channel === "model" ? "工作 Agent · 真实模型" : "确定性降级";
+  const aid = d.audit_id ? " · " + esc(d.audit_id) : "";
+  const calls = d.tool_calls != null ? " · " + d.tool_calls + " 次工具" : "";
+  const refs = d.source_refs != null ? " · " + d.source_refs + " 处依据" : "";
+  return `<div class="ws-note" style="opacity:.72">${tag}${aid}${calls}${refs}</div>`;
+}
+/* 本地工作区动作：只切视图，不吐脚本播报；返回给模型/界面看的动作说明 */
+function localAction(text) {
+  const t = String(text || "");
+  let note = "";
+  try {
+    if (/录入线索|新建线索|录一条线索|新线索/.test(t)) {
+      if (LEAD.created || LEAD.converted) {
+        if (LEAD.converted) showNewLeadView(); else showFormView("convert");
+        note = "→ 已在中间工作区打开「线索转商机」";
+      } else { showFormView("lead"); note = "→ 已在中间工作区打开「录入线索」"; }
+    }
+    else if (/转商机|转为商机|线索转/.test(t)) {
+      if (LEAD.converted) showNewLeadView(); else showFormView("convert");
+      note = "→ 已在中间工作区打开「线索转商机」";
+    }
+    else if (/跟进记录|沟通记录|拜访记录|会议记录|纪要|聊过什么|跟进情况/.test(t)) { recordsView(); note = "→ 已在中间工作区打开「跟进记录」"; }
+    else if (/拜访|见客户|话术/.test(t)) { showProfileView(); note = "→ 已在中间工作区打开「客户画像」"; }
+    else if (/新客户|华威|建档/.test(t)) { showNewLeadView(); note = "→ 已在中间工作区打开「华威科技 · 线索」"; }
+    else if (/画像|客户资料|客户信息|客户情况|什么来头|客户.*(情况|背景|资料|画像|介绍)/.test(t)) { showProfileView(); note = "→ 已在中间工作区打开「客户画像」"; }
+    else if (/饼|占比|构成|来源拆分|分布图/.test(t)) { showDashView("pie"); note = "→ 已在中间工作区打开「数据看板 · 饼图」"; }
+    else if (/曲线|折线|趋势|走势/.test(t)) { showDashView("line"); note = "→ 已在中间工作区打开「数据看板 · 曲线」"; }
+    else if (/柱状|看板|报表|数据|统计/.test(t)) { showDashView("bar"); note = "→ 已在中间工作区打开「数据看板 · 柱状」"; }
+    else {
+      const m = { "踏勘|尽调": "survey", "恒力|报价": "quote", "盛丰|综合评估|合规": "assess", "逆变器|宏发|收资": "intake" };
+      for (const k in m) if (new RegExp(k).test(t)) {
+        silentOpen = false; showFormView(m[k]);
+        note = "→ 已在中间工作区打开「" + ((SOP_FORMS[m[k]] || {}).wsTitle || m[k]) + "」";
+        break;
+      }
+    }
+  } catch (e) { note = ""; }
+  return note;
+}
+async function askWorkAgent(text, actionNote) {
+  const t = addTyping("free");
+  const ctx = agentCtx();
+  const hist = CHAT_HISTORY.slice(-8);
+  const noteHTML = actionNote ? `<div class="ws-note">${esc(actionNote)}</div>` : "";
+  try {
+    const r = await fetch("/api/agent/work/chat", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: text, role: ctx.role, project_id: ctx.project_id,
+                             task_key: ctx.task_key, messages: hist, context: actionNote || "" })
+    });
+    const d = await r.json();
+    t.remove();
+    const ans = String(d.answer || d.error || "（无回答）");
+    CHAT_HISTORY.push({ role: "user", content: text }, { role: "assistant", content: ans });
+    if (CHAT_HISTORY.length > 12) CHAT_HISTORY.splice(0, CHAT_HISTORY.length - 12);
+    addAgent("free", `<p class="agent-msg">${esc(ans).replace(/\n/g, "<br>")}</p>${noteHTML}${chatMeta(d)}`);
+  } catch (e) {
+    t.remove();
+    addAgent("free", `<p class="agent-msg">[对话失败] ${esc((e && e.message) || e)}</p>${noteHTML}`);
+  }
+}
+async function askSopExplain(text) {
+  const t = addTyping("sop");
+  const ctx = agentCtx();
+  const params = new URLSearchParams({ field: AC.field || "线索名称", role: ctx.role,
+                                       task_key: "lead", kind: "lead", project_id: ctx.project_id });
+  try {
+    const r = await fetch("/api/agent/sop/explain?" + params.toString());
+    const d = await r.json();
+    t.remove();
+    if (!d.ok) throw new Error(d.error || "解释失败");
+    const lg = d.logic || {}, src = d.source || {};
+    const meta = `<div class="ws-note" style="opacity:.72">${d.channel === "model" ? "SOP Agent · 真实模型" : "确定性文本"} · 规则 ${esc(lg.rule_name || lg.rule_id || "—")} · ${esc(lg.mode_cn || "—")} · 来源 ${esc(src.ref_id || "—")}</div>`;
+    addAgent("sop", `<p class="agent-msg">${esc(String(d.narrative || "")).replace(/\n/g, "<br>")}</p>${meta}` +
+      (typeof acQuickHTML === "function" ? acQuickHTML(AC.id) : ""));
+  } catch (e) { t.remove(); askWorkAgent(text); }
+}
 function send(text) {
   const now = Date.now();
   if (now - lastSend < 500) return;
@@ -10949,23 +11056,10 @@ function send(text) {
   if (!text) return;
   addUser(text);
   $("#cmdInput").value = "";
-  /* 刚看过的那个预填值：用「这个值 / 这一项」指代时仍由溯源引擎答，别掉回通用助手 */
-  if (AC.asked && /这个值|这一项|这个字段|这条依据|这个预填|刚才那/.test(text)) { agentAnswer(acReply(text)); return; }
-  /* 自由意图优先：同一句话可能指向任意形态的工作区内容 */
-  if (/录入线索|新建线索|录一条线索|新线索/.test(text)) leadAsk();
-  else if (/转商机|转为商机|线索转/.test(text)) convertAsk();
-  else if (/跟进记录|沟通记录|拜访记录|会议记录|纪要|聊过什么|跟进情况/.test(text)) openRecords();
-  else if (/拜访|见客户|话术/.test(text)) visitPrep(text);
-  else if (/新客户|华威|建档/.test(text)) newLeadAsk();
-  else if (/画像|客户资料|客户信息|客户情况|什么来头|客户.*(情况|背景|资料|画像|介绍)/.test(text)) profileAsk();
-  else if (/饼|占比|构成|来源拆分|分布图/.test(text)) openDash("pie");
-  else if (/曲线|折线|趋势|走势/.test(text)) openDash("line");
-  else if (/柱状|看板|报表|数据|统计/.test(text)) openDash("bar");
-  else if (/踏勘|尽调/.test(text)) doSop("survey");
-  else if (/恒力|报价/.test(text)) doSop("quote");
-  else if (/盛丰|综合评估|合规/.test(text)) doSop("assess");
-  else if (/逆变器|宏发|收资/.test(text)) doSop("intake");
-  else freeReply();
+  /* 刚看过的预填值：溯源问答交给 SOP 任务 Agent 的模型叙述 */
+  if (AC.asked && /这个值|这一项|这个字段|这条依据|这个预填|刚才那/.test(text)) { askSopExplain(text); return; }
+  /* 工作区动作照常执行（静默），回答文本一律由工作 Agent 的模型生成 */
+  askWorkAgent(text, localAction(text));
 }
 $("#btnSend").onclick = () => send();
 $("#cmdInput").addEventListener("keydown", e => { if (e.key === "Enter") send(); });
@@ -11102,7 +11196,7 @@ document.addEventListener("click", e => {
   /* 来源溯源：AI 预填提示 → 打开 chat，由 AI 解释这个值的来路 */
   /* 对话里的溯源追问胶囊（.ac-q 长在 #chatArea 里，不是旧浮窗） */
   const aq = e.target.closest("#chatArea .ac-q");
-  if (aq) { e.preventDefault(); e.stopPropagation(); agentAnswer(acReply(aq.textContent.trim())); return; }
+  if (aq) { e.preventDefault(); e.stopPropagation(); const q = aq.textContent.trim(); addUser(q); askSopExplain(q); return; }
   const sl = e.target.closest("[data-src]");
   if (sl) { e.preventDefault(); e.stopPropagation(); openSrcOrJump(sl.dataset.src, sl.dataset.srcfield || "", sl); return; }
   const sc = e.target.closest("[data-srcclose]");

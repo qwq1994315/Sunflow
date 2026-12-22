@@ -3496,6 +3496,8 @@
     /* 非 CRM 域：给这个领域的「动作」而不是 CRM 的动作，并说明它的单据不在这套表单里 */
     function hubOtherReply(terr, text) {
       const t = HUB_TERR[terr];
+      /* 所有 chat 问答统一走真实工作 Agent；本地脚本回复只在 Agent 不可用时兜底 */
+      if (typeof askWorkAgent === "function") { askWorkAgent("【" + t.name + "域】" + String(text || "")); return; }
       const ACT = {
         sc: { a: "已按采购口径核对：PO-2841 到货批次抽检不合格，供应商 48h 内需给出 8D 报告。", b: ["催供应商回复", "冻结该批入库", "转质检复核"] },
         prj: { a: "已按项目口径核对：并网验收资料缺 3 项（消防验收、并网申请、竣工图），需先定验收排期。", b: ["补齐验收资料", "约电网验收", "调整并网计划"] },

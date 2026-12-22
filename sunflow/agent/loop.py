@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 from typing import Any
 
@@ -56,6 +57,16 @@ def _looks_like_plan_only(text: str) -> bool:
     if not t or len(t) > 400:
         return False
     return any(m in t for m in _PLAN_MARKERS) and any(a in t for a in _ACTION_MARKERS)
+
+
+_UNSOURCED_NUM = re.compile(
+    r"\d+(?:\.\d+)?\s*(?:MW|kW|%|k€|万元|万|元|个|条|天|项|次)|\b(?:AUD|AGT|CT|LD|O|P)-?\d{4,}",
+    re.IGNORECASE)
+
+
+def _looks_like_unsourced_numbers(text: str) -> bool:
+    """回答里出现具体数值/编号，但本轮之前没有任何工具调用 → 幻觉风险。"""
+    return bool(_UNSOURCED_NUM.search(text or ""))
 
 
 def _degraded_answer(trace: AgentTrace, reason: str) -> str:
@@ -119,6 +130,16 @@ def run(message: str, role: str = "ism", project_id: str = "demo",
                     convo.append({"role": "user", "content":
                                   "请立即用 tool_calls 执行上述计划，不要再用文字复述计划；"
                                   "完成后基于工具返回的真实结果给出最终答复。"})
+                    continue
+                # 工作 Agent：一次工具都没调就报具体数字/编号 → 逼它先查再答
+                has_tool = any(s["type"] == "tool" for s in trace.steps)
+                if (agent == "work" and not has_tool and turn < turns_cap
+                        and _looks_like_unsourced_numbers(content)):
+                    convo.append({"role": "assistant", "content": content})
+                    convo.append({"role": "user", "content":
+                                  "你没有调用任何查询工具就给出了具体数字或编号，违反「只依据真实数据回答」的铁律。"
+                                  "请立即发起 tool_calls 查询真实数据，再基于工具返回结果作答；"
+                                  "若查不到相关数据，就明确说没有数据，不要编造。"})
                     continue
                 answer = content.strip()
                 channel = "model"
