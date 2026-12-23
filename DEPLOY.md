@@ -21,6 +21,11 @@ AI-Native CRM 作品集的可上线交付物。架构是 **FastAPI 单体 + 原�
 **不想用域名时**：可用 `docker-compose.ip.yml` 走 IP + 端口直连（`http://<公网IP>:8766/`），
 无需 DNS 与证书，但需在云控制台放行 TCP 8766 入站。见 `deploy/README.md` 第零节。
 
+**作品集正式入口（推荐）**：`https://helen-better.top/sunflow/` → 直接进 `/home/ism`，
+复用主站域名与证书、无需 DNS/安全组/口令、任何设备点击即达；由
+`deploy/nginx-sunflow-locations.conf` 以 `include` 方式接入主站 443 server。
+详见 `deploy/README.md` 首节。
+
 ## 二、一键部署
 
 ```bash

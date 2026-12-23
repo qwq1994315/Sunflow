@@ -2,6 +2,32 @@
 
 把 SunFlow 作为作品集的一个线上项目挂到已有服务器与域名体系下，**不动主站**。
 
+## ★ 正式形态（已上线）：挂在 helen-better.top 域名下
+
+作品集链接填 **`https://helen-better.top/sunflow/`** → 301 → `/home/ism`（WiseGlow 工作台）。
+
+- 复用主站域名与 Let's Encrypt 证书 → HTTPS 小锁，**无「不是私密连接」警告**
+- 443 本就对所有 IP 放行 → 面试官任何设备点击即达，无需 DNS、安全组、certbot 操作
+- 已去掉访问口令（`.env` 中 `SUNFLOW_ACCESS_TOKEN=` 置空），点开直接看，**不弹解锁页**
+- 保留应用层限流：每 IP 10 次/分、全站 200 次/日，防止被刷百炼 token
+
+实现：`deploy/nginx-sunflow-locations.conf` 由主站 `personalWeb.conf` 的 443 server block 内
+一行 `include /etc/nginx/snippets/sunflow-locations.conf;` 引入，按前缀把
+`/api/ /static/ /home/ /role/ /probe` 及 `/unlock /healthz /calc /app /ainative2` 反代到
+`127.0.0.1:8766`；主站原有 `location /` 与 `/assets/` 不受影响。
+
+```bash
+sudo mkdir -p /etc/nginx/snippets
+sudo cp /opt/sunflow/deploy/nginx-sunflow-locations.conf /etc/nginx/snippets/
+# 在 /etc/nginx/conf.d/personalWeb.conf 的 443 server block 内加一行：
+#     include /etc/nginx/snippets/sunflow-locations.conf;
+sudo nginx -t && sudo systemctl reload nginx
+# 去口令：.env 中 SUNFLOW_ACCESS_TOKEN= 置空后重建容器
+cd /opt/sunflow && docker compose -f docker-compose.ip.yml up -d
+```
+
+作品集首页加卡片见第五节，`href` 填 `/sunflow/`。
+
 ## 零、最简形态：IP + 端口（无需域名 / DNS / 证书）
 
 不想动 DNSPod、不想签证书时，直接用 `docker-compose.ip.yml`：容器绑 `0.0.0.0:8766`，
@@ -140,7 +166,7 @@ const works = [
 
 ```js
 ,{ src:'/works/sunflow.webp', title:'SunFlow', subtitle:'AI-Native CRM',
-   hint:'点击进入 · 真实 Agent 驱动的 CRM 工作台', href:'https://sunflow.helen-better.top' }
+   hint:'点击进入 · 真实 Agent 驱动的 CRM 工作台', href:'/sunflow/' }
 
 onItemClick: (item, n) => {
   if (works[n].href) { window.open(works[n].href, '_blank', 'noopener'); return; }
@@ -154,6 +180,9 @@ onItemClick: (item, n) => {
 
 | 检查 | 期望 |
 |---|---|
+| `curl -I https://helen-better.top/sunflow/` | 301 → `https://helen-better.top/home/ism` |
+| 无 cookie 访问 `https://helen-better.top/home/ism` | 200，直接进工作台，无解锁页 |
+| 无 cookie 访问 `https://helen-better.top/api/agent/status` | 200 |
 | `curl -I https://sunflow.helen-better.top/` | 302 → `/unlock`（未解锁）或 200 |
 | `curl -s https://sunflow.helen-better.top/healthz` | `ok:true`、`db.enabled:true`、`llm.api_key_set:true` |
 | 解锁后访问 `/home/ism` | WiseGlow 工作台，点「问 CRM AI」得到模型回答且带 `audit_id` |
