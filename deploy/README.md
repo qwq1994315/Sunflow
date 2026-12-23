@@ -22,6 +22,21 @@ curl http://49.232.60.103:8766/healthz
 数据卷与子域名方案共用 `sunflow_sunflow-data`，两种形态切换不丢审计数据。
 注意：HTTP 明文传口令，作品集场景可接受；下面的子域名方案提供 HTTPS。
 
+### 兜底：控制台未放行 8766 时也能对所有 IP 开放
+
+`deploy/nginx-sunflow-ip.conf` 复用**已放行的 443**，按 `Host = 公网 IP` 反代到 `127.0.0.1:8766`，
+无需动云控制台、无需 DNS、不改主站配置（只新增一个 conf 文件）：
+
+```bash
+sudo cp /opt/sunflow/deploy/nginx-sunflow-ip.conf /etc/nginx/conf.d/sunflow-ip.conf
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+访问 `https://49.232.60.103/`，输入同一口令。证书沿用主站的 `helen-better.top`，
+浏览器会提示域名不匹配，点「高级 → 继续」即可（这是复用 443 的唯一代价）。
+主站 `https://helen-better.top/` 不受影响。控制台放行 8766 后，原
+`http://49.232.60.103:8766/` 恢复且无证书警告，兜底配置可删。
+
 ## 一、现状（已探测，2026-12-22）
 
 | 项 | 值 |
